@@ -118,12 +118,6 @@ public class MapWnd extends Window implements Console.Directory {
 			markcfg = MarkerConfig.hideall;
 		})
 	    .settip("Hide markers").setgkey(kb_hmark);
-	toolbar.add(new ICheckBox("gfx/hud/mmap/wnd", "", "-d", "-h", "-dh"))
-	    .state(this::compact).set(a -> {
-		    compact(a);
-		    Utils.setprefb("compact-map", a);
-		})
-	    .settip("Compact mode").setgkey(kb_compact);
 	toolbar.add(new ICheckBox("gfx/hud/mmap/prov", "", "-d", "-h", "-dh") {
 		public boolean mousewheel(MouseWheelEvent ev) {
 		    if(!checkhit(ev.c) || !ui.modshift || !a)
@@ -136,7 +130,8 @@ public class MapWnd extends Window implements Console.Directory {
 	    .settip("Display provinces").setgkey(kb_prov);
 	toolbar.pack();
 	tool = add(new Toolbox());
-	compact(Utils.getprefb("compact-map", false));
+	/* The minimap card is the small map; this window is always the full one. */
+	compact(false);
 	resize(sz);
     }
 

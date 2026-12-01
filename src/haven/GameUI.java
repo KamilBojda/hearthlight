@@ -323,6 +323,20 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	return(meters);
     }
 
+    /* The claim and province overlays, by name: claim, vil or rlm. */
+    boolean olstate(String nm) {
+	return(nm.equals("claim") ? olclaim : nm.equals("vil") ? olvil : olrlm);
+    }
+
+    void oltoggle(String nm) {
+	if(nm.equals("claim"))
+	    olclaim = toggleol("cplot", !olclaim);
+	else if(nm.equals("vil"))
+	    olvil = toggleol("vlg", !olvil);
+	else
+	    olrlm = toggleol("prov", !olrlm);
+    }
+
     private boolean toggleol(String tag, boolean a) {
 	if(map != null) {
 	    if(a)
@@ -359,13 +373,13 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	palette.scope(p);
     }
 
-    private void togglemap() {
+    void togglemap() {
 	togglewnd(mapfile);
 	if(mapfile != null)
 	    Utils.setprefb("wndvis-map", mapfile.visible());
     }
 
-    private void toggleicons() {
+    void toggleicons() {
 	if(iconconf == null)
 	    return;
 	if(iconwnd == null) {
@@ -857,8 +871,6 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	    child.resize(sz);
 	    map = add((MapView)child, Coord.z);
 	    map.lower();
-	    if(mmap != null)
-		ui.destroy(mmap);
 	    if(mapfile != null) {
 		ui.destroy(mapfile);
 		mapfile = null;
@@ -876,7 +888,9 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 		     * existing mapfile with a new one is better. */
 		    throw(new RuntimeException("failed to load mapfile", e));
 		}
-		mmap = mapcard.set(new CornerMap(UI.scale(new Coord(190, 190)), file));
+		CornerMap cm = new CornerMap(UI.scale(new Coord(196, 196)), file);
+		mapcard.set(new HlMapPanel(this, cm));
+		mmap = cm;
 		mapcard.show();
 		hllayout();
 		mapfile = new MapWnd(file, map, Utils.getprefc("wndsz-map", UI.scale(new Coord(700, 500))), "Map");

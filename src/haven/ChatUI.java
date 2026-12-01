@@ -432,7 +432,7 @@ public class ChatUI extends Widget {
 	    }
 	    dy = sb.val;
 	    if(cb != null) {
-		cb.c = new Coord(sz.x + marg.x - cb.sz.x, -marg.y);
+		cb.c = new Coord(sz.x - cb.sz.x - UI.scale(2), UI.scale(2));
 	    }
 	}
 
