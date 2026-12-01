@@ -14,6 +14,8 @@ public class HlKeys {
     public static final KeyBinding kb_refill = KeyBinding.get("client-refill", KeyMatch.nil);
     public static final KeyBinding kb_dropjunk = KeyBinding.get("client-dropjunk", KeyMatch.nil);
     public static final KeyBinding kb_autodrink = KeyBinding.get("client-autodrink", KeyMatch.nil);
+    public static final KeyBinding kb_craftwin = KeyBinding.get("client-craftwin", KeyMatch.nil);
+    public static final KeyBinding kb_book = KeyBinding.get("client-recipebook", KeyMatch.nil);
 
     public static void toggletrees(GameUI gui) {
 	TreeHide.toggle();
@@ -46,6 +48,10 @@ public class HlKeys {
 	    toggleobjinfo(gui);
 	} else if(kb_cleardmg.key().match(ev)) {
 	    cleardmg(gui);
+	} else if(kb_craftwin.key().match(ev)) {
+	    CraftWindow.toggle(gui);
+	} else if(kb_book.key().match(ev)) {
+	    CraftWindow.open(gui, CraftWindow.TAB_BOOK);
 	} else if(kb_light.key().match(ev)) {
 	    LightFire.run(gui);
 	} else if(kb_autopick.key().match(ev)) {

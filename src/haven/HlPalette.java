@@ -259,7 +259,10 @@ public class HlPalette extends Widget {
 	if(q.isEmpty()) {
 	    Set<String> seen = new HashSet<>();
 	    if(scope == null) {
-		for(String k : pins) {
+		List<String> pk = new ArrayList<>(pins);
+		for(String r : RecipeFavorites.all())
+		    pk.add("a:" + r);
+		for(String k : pk) {
 		    Entry e = resolve(k, bykey);
 		    if((e != null) && seen.add(k)) {
 			e.tag = "Pinned";
@@ -307,7 +310,7 @@ public class HlPalette extends Widget {
 	    /* Pinned and recent entries come first among equally good matches. */
 	    for(Object[] o : ranked) {
 		String k = ((Entry)o[1]).key();
-		if((k != null) && (pins.contains(k) || recent.contains(k)))
+		if((k != null) && (pinned((Entry)o[1]) || recent.contains(k)))
 		    o[0] = (Integer)o[0] - 1;
 	    }
 	    ranked.sort(Comparator.comparing((Object[] o) -> (Integer)o[0]).thenComparing(o -> ((Entry)o[1]).name));
@@ -316,7 +319,7 @@ public class HlPalette extends Widget {
 	}
 	for(Entry e : ret) {
 	    String k = e.key();
-	    if((e.tag == null) && (k != null) && pins.contains(k))
+	    if((e.tag == null) && (k != null) && pinned(e))
 		e.tag = "Pinned";
 	}
 	shown = ret;
@@ -358,13 +361,26 @@ public class HlPalette extends Widget {
 	Utils.setprefsl("hl-palette-recent", recent);
     }
 
-    private void togglepin(Entry e) {
+    /* Actions are pinned by starring them, the same stars as in the craft
+     * window; commands have a list of their own. */
+    private boolean pinned(Entry e) {
+	if(e.btn != null)
+	    return(RecipeFavorites.is(e.btn));
 	String k = e.key();
-	if(k == null)
-	    return;
-	if(!pins.remove(k))
-	    pins.add(k);
-	Utils.setprefsl("hl-palette-pins", pins);
+	return((k != null) && pins.contains(k));
+    }
+
+    private void togglepin(Entry e) {
+	if(e.btn != null) {
+	    RecipeFavorites.toggle(e.btn);
+	} else {
+	    String k = e.key();
+	    if(k == null)
+		return;
+	    if(!pins.remove(k))
+		pins.add(k);
+	    Utils.setprefsl("hl-palette-pins", pins);
+	}
 	lq = null;
     }
 

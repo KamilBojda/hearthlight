@@ -290,7 +290,7 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	ri.add(new HlRail.Item("equ", "Equipment (Ctrl+E)", () -> wndstate(equwnd), () -> dockwnd(equwnd)));
 	ri.add(new HlRail.Item("chr", "Character (Ctrl+T)", () -> wndstate(chrwdg), () -> dockwnd(chrwdg)));
 	ri.add(new HlRail.Item("bud", "Kith & Kin (Ctrl+B)", () -> wndstate(zerg), () -> dockwnd(zerg)));
-	ri.add(new HlRail.Item("hammer", "Crafting", () -> false, this::opencraft));
+	ri.add(new HlRail.Item("hammer", "Crafting", () -> (CraftWindow.get() != null) && CraftWindow.get().visible(), () -> CraftWindow.toggle(this)));
 	ri.add(new HlRail.Item("map", "Map (Ctrl+A)", () -> wndstate(mapfile), this::togglemap));
 	ri.add(new HlRail.Item("tools", "Tools", () -> wndstate(toolswnd), this::toggletools));
 	ri.add(new HlRail.Item("opt", "Options (Ctrl+O)", () -> wndstate(opts), () -> dockwnd(opts)));
@@ -332,6 +332,10 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	l.add(new HlPalette.Command("Refill all drinks", "drop", "Tool", () -> DrinkRefill.run(this)));
 	l.add(new HlPalette.Command("Drop junk", "trash", "Tool", () -> JunkDrop.run(this)));
 	l.add(new HlPalette.Command("Junk list", "list", "Window", () -> JunkWindow.toggle(this)));
+	l.add(new HlPalette.Command("Crafting window", "hammer", "Window", () -> CraftWindow.toggle(this)));
+	l.add(new HlPalette.Command("Recipe book", "book", "Window", () -> CraftWindow.open(this, CraftWindow.TAB_BOOK)));
+	l.add(new HlPalette.Command("Craft the recipe book", "book", "Tool", () -> BookCraft.craftbook(this)));
+	l.add(new HlPalette.Command("Ingredient groups", "list", "Window", () -> GroupsWindow.toggle(this)));
 	l.add(new HlPalette.Command("Auto drink", "cup", "Toggle", () -> {
 		    AutoDrink.enabled(!AutoDrink.enabled);
 		    ui.msg("Auto drink: " + (AutoDrink.enabled ? "on" : "off") + ".", Color.WHITE, null);
@@ -414,6 +418,9 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 
     /* The crafting panel that is open, if any. */
     public Makewindow makewindow() {
+	CraftWindow cw = CraftWindow.get();
+	if((cw != null) && cw.visible() && (cw.mk != null))
+	    return(cw.mk);
 	if(makewnd == null)
 	    return(null);
 	for(Widget w = makewnd.child; w != null; w = w.next) {
@@ -999,6 +1006,11 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	    chrwdg = add((CharWnd)child, Utils.getprefc("wndc-chr", new Coord(300, 50)));
 	    chrwdg.reqclose(chrwdg::hide).hide();
 	} else if(place == "craft") {
+	    CraftWindow cw = CraftWindow.get();
+	    if((child instanceof Makewindow) && (cw != null) && cw.visible()) {
+		cw.setmake((Makewindow)child);
+		return;
+	    }
 	    String cap = "";
 	    Widget mkwdg = child;
 	    if(mkwdg instanceof Makewindow)
@@ -1358,6 +1370,7 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	AutoPick.tick(this);
 	JunkDrop.tick(this);
 	DrinkRefill.tick(this);
+	BookCraft.tick(this);
 	ObjInfo.timertick(this);
 	hllayout();
     }
@@ -1378,6 +1391,8 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 		    prog.set(p);
 	    } else {
 		if(prog != null) {
+		    if(prog.prog >= 0.8)
+			RecipeBook.progressdone(this);
 		    prog.reqdestroy();
 		    prog = null;
 		}

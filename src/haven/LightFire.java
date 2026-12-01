@@ -151,6 +151,12 @@ public class LightFire {
 		HlTasks.status("crafting");
 		if(recipeopen()) {
 		    if(now - t > 0.7) {
+			for(Makewindow.Input in : gui.makewindow().inputs) {
+			    if(in.missing()) {
+				fail("missing ingredients for the recipe.");
+				return;
+			    }
+			}
 			gui.makewindow().wdgmsg("make", 0);
 			stage = 3;
 			sawprog = false;

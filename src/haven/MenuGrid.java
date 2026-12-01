@@ -167,6 +167,7 @@ public class MenuGrid extends Widget implements KeyBinding.Bindable {
 	    return(KeyBinding.get("scm/" + res.name, hotkey()));
 	}
 	public void use(Interaction iact) {
+	    RecipeBook.lastpag = res.name;
 	    Object[] eact = new Object[] {pag.scm.ui.modflags()};
 	    if(iact.mc != null) {
 		eact = Utils.extend(eact, iact.mc.floor(OCache.posres));
@@ -548,6 +549,30 @@ public class MenuGrid extends Widget implements KeyBinding.Bindable {
 	    if(h != pressed)
 		dragging = pressed.pag;
 	}
+    }
+
+    /* All the entries by their parent (null for the top level), sorted by name. */
+    public Map<Pagina, List<PagButton>> tree() {
+	Map<Pagina, List<PagButton>> ret = new HashMap<>();
+	Deque<Pagina> open = new ArrayDeque<>();
+	synchronized(paginae) {
+	    open.addAll(paginae);
+	}
+	/* The categories are not in the list themselves; they are found as the parents of entries. */
+	Set<Pagina> seen = new HashSet<>(open);
+	while(!open.isEmpty()) {
+	    Pagina pag = open.poll();
+	    try {
+		Pagina parent = pag.parent();
+		ret.computeIfAbsent(parent, k -> new ArrayList<>()).add(pag.button());
+		if((parent != null) && seen.add(parent))
+		    open.add(parent);
+	    } catch(Loading e) {
+	    }
+	}
+	for(List<PagButton> l : ret.values())
+	    l.sort(Comparator.comparing(PagButton::sortkey));
+	return(ret);
     }
 
     /* The buttons directly under a category (null for the top level), sorted. */

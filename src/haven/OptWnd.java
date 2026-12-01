@@ -579,6 +579,8 @@ public class OptWnd extends Window {
 	    y = addbtn(cont, "Refill all drinks", HlKeys.kb_refill, y);
 	    y = addbtn(cont, "Drop junk", HlKeys.kb_dropjunk, y);
 	    y = addbtn(cont, "Toggle auto drink", HlKeys.kb_autodrink, y);
+	    y = addbtn(cont, "Crafting window", HlKeys.kb_craftwin, y);
+	    y = addbtn(cont, "Recipe book", HlKeys.kb_book, y);
 	    y = cont.adda(new Label("Camera control"), cont.sz.x / 2, y + UI.scale(10), 0.5, 0.0).pos("bl").adds(0, 5).y;
 	    y = addbtn(cont, "Rotate left", MapView.kb_camleft, y);
 	    y = addbtn(cont, "Rotate right", MapView.kb_camright, y);

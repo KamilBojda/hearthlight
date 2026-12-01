@@ -39,6 +39,10 @@ public class Makewindow extends Widget {
     public static final Text tooll = Text.render("Tools:");
     public static final Coord boff = UI.scale(new Coord(7, 9));
     public String rcpnm;
+    private TextEntry nentry;
+    private Widget infobtn;
+    /* The menu entry that was last used when this panel was opened. */
+    public final String pagres = RecipeBook.lastpag;
     public List<Input> inputs = Collections.emptyList();
     public List<SpecWidget> outputs = Collections.emptyList();
     public List<Indir<Resource>> qmod = Collections.emptyList();
@@ -144,10 +148,90 @@ public class Makewindow extends Widget {
     public Makewindow(String rcpnm) {
 	add(new Label("Input:"), new Coord(0, UI.scale(8)));
 	add(new Label("Result:"), new Coord(0, outy + UI.scale(8)));
-	add(new Button(UI.scale(85), "Craft"), UI.scale(new Coord(265, 75))).action(() -> wdgmsg("make", 0)).setgkey(kb_make);
-	add(new Button(UI.scale(85), "Craft All"), UI.scale(new Coord(360, 75))).action(() -> wdgmsg("make", 1)).setgkey(kb_makeall);
+	craftbtn = add(new Button(UI.scale(85), "Craft"), UI.scale(new Coord(265, 75)));
+	craftbtn.action(() -> {RecipeBook.starting(rcpnm); wdgmsg("make", 0);}).setgkey(kb_make).settip("Craft once (" + kb_make.key().name() + ")");
+	add(new Button(UI.scale(85), "Craft All"), UI.scale(new Coord(360, 75))).action(() -> {RecipeBook.starting(rcpnm); wdgmsg("make", 1);}).setgkey(kb_makeall).settip("Craft as many as possible (" + kb_makeall.key().name() + ")");
+	infoopen = Utils.getprefb("makewnd-info", false);
+	infobtn = add(new Button(UI.scale(85), "Info", () -> {
+		infoopen = !infoopen;
+		Utils.setprefb("makewnd-info", infoopen);
+	    }), UI.scale(new Coord(360, 38))).settip("Show recipe details");
+	add(new Button(UI.scale(85), "To book", this::tobook), UI.scale(new Coord(265, 38))).settip("Add this recipe to the recipe book (once more per click)");
+	nentry = add(new TextEntry(UI.scale(40), "5"), UI.scale(new Coord(265, 106)));
+	nentry.settip("How many times to craft");
+	add(new Button(UI.scale(140), "Craft this many"), UI.scale(new Coord(310, 106))).action(() -> {
+		int n;
+		try {
+		    n = Integer.parseInt(nentry.text().trim());
+		} catch(NumberFormatException e) {
+		    n = 0;
+		}
+		GameUI gui = getparent(GameUI.class);
+		if((gui != null) && (n > 0))
+		    BookCraft.craftn(gui, this, n);
+		else
+		    ui.error("Enter how many times to craft.");
+	    }).settip("Craft the recipe the given number of times (Esc stops)");
 	pack();
+	this.basesz = sz;
 	this.rcpnm = rcpnm;
+    }
+
+    private double learnt = 0;
+    private void learnrecipes() {
+	/* Teach the recipe book what counts for an ingredient, from what the server counts. */
+	double now = Utils.rtime();
+	if(now - learnt > 1.0) {
+	    learnt = now;
+	    GameUI gui = getparent(GameUI.class);
+	    if(gui != null) {
+		try {
+		    for(Input in : inputs) {
+			if(in.opt || (in.spec.num <= 0) || (in.using <= 0))
+			    continue;
+			String res = in.spec.item.res.get().name, name = res;
+			ItemInfo.Name nm = ItemInfo.find(ItemInfo.Name.class, in.spec.info());
+			if(nm != null)
+			    name = nm.str.text;
+			RecipeBook.learn(gui, res, name);
+		    }
+		} catch(Loading l) {
+		}
+	    }
+	}
+    }
+
+    /* In the big craft window the details are always shown. */
+    public void embed() {
+	infoopen = true;
+	if(infobtn != null)
+	    infobtn.hide();
+    }
+
+    /* Put the recipe in the recipe book, with the inputs that are currently shown. */
+    private void tobook() {
+	List<RecipeBook.Ing> ings = new ArrayList<>();
+	try {
+	    for(Input in : inputs) {
+		if(in.opt || (in.spec.num <= 0))
+		    continue;
+		String res = in.spec.item.res.get().name;
+		String name = res;
+		ItemInfo.Name nm = ItemInfo.find(ItemInfo.Name.class, in.spec.info());
+		if(nm != null)
+		    name = nm.str.text;
+		ings.add(new RecipeBook.Ing(res, name, in.spec.num));
+	    }
+	} catch(Loading l) {
+	    ui.error("The recipe is still loading, try again in a moment.");
+	    return;
+	}
+	if(ings.isEmpty()) {
+	    ui.error("This recipe has no ingredients to add.");
+	    return;
+	}
+	int q = RecipeBook.add(rcpnm, pagres, ings);
+	ui.msg("Recipe book: " + rcpnm + " x" + q, Color.WHITE, null);
     }
 
     private Spec parsespec(Object[] desc) {
@@ -339,6 +423,24 @@ public class Makewindow extends Widget {
 	    this.idx = idx;
 	}
 
+	private Tex cnt = null;
+	private int cusing = -1;
+	public void draw(GOut g) {
+	    super.draw(g);
+	    if(!opt && (spec.num > 0)) {
+		if((cnt == null) || (cusing != using)) {
+		    Color col = (using >= spec.num) ? new Color(128, 255, 128) : new Color(255, 112, 112);
+		    cnt = new TexI(Utils.outline2(Text.render(Math.min(using, spec.num) + "/" + spec.num, col).img, Utils.contrast(col)));
+		    cusing = using;
+		}
+		g.aimage(cnt, Inventory.sqsz, 1.0, 1.0);
+	    }
+	}
+
+	public boolean missing() {
+	    return(!opt && (using < spec.num));
+	}
+
 	public void drawbg(GOut g) {
 	    super.drawbg(g);
 	    if(!opt && (using < spec.num)) {
@@ -393,7 +495,77 @@ public class Makewindow extends Widget {
 	}
     }
 
+    private final Button craftbtn;
+    private Coord basesz;
+    private boolean infoopen;
+    private Tex infotex = null;
+
+    /* The same details the menu grid shows when hovering the recipe. */
+    private Tex infotex() {
+	if(infotex != null)
+	    return(infotex);
+	try {
+	    BufferedImage img = null;
+	    GameUI gui = getparent(GameUI.class);
+	    if((gui != null) && (gui.menu != null)) {
+		synchronized(gui.menu.paginae) {
+		    for(MenuGrid.Pagina pag : gui.menu.paginae) {
+			MenuGrid.PagButton btn = pag.button();
+			if(rcpnm.equals(btn.name())) {
+			    img = btn.rendertt(true);
+			    break;
+			}
+		    }
+		}
+	    }
+	    if((img == null) && !outputs.isEmpty()) {
+		Tex t = outputs.get(0).spec.longtip().get();
+		return(infotex = t);
+	    }
+	    if(img != null)
+		infotex = new TexI(img);
+	} catch(Loading l) {
+	}
+	return(infotex);
+    }
+
+    public void tick(double dt) {
+	super.tick(dt);
+	learnrecipes();
+	Coord want = basesz;
+	if(infoopen) {
+	    Tex t = infotex();
+	    if(t != null)
+		want = Coord.of(Math.max(basesz.x, t.sz().x), infoy() + t.sz().y + UI.scale(6));
+	}
+	if(!sz.equals(want))
+	    resize(want);
+    }
+
+    private int infoy() {
+	return(craftbtn.c.y + craftbtn.sz.y + UI.scale(8));
+    }
+
+    private Text status = null;
+    private String statustxt = null;
+    private void drawstatus(GOut g) {
+	if(inputs.isEmpty())
+	    return;
+	int missing = 0;
+	for(Input in : inputs) {
+	    if(in.missing())
+		missing++;
+	}
+	String txt = (missing == 0) ? "Ready to craft" : ("Missing " + missing + ((missing == 1) ? " ingredient" : " ingredients"));
+	if(!txt.equals(statustxt)) {
+	    status = Text.render(txt, (missing == 0) ? new Color(128, 255, 128) : new Color(255, 112, 112));
+	    statustxt = txt;
+	}
+	g.aimage(status.tex(), new Coord(craftbtn.c.x - UI.scale(10), craftbtn.c.y + (craftbtn.sz.y / 2)), 1.0, 0.5);
+    }
+
     public void draw(GOut g) {
+	drawstatus(g);
 	int x = 0;
 	if(!qmod.isEmpty()) {
 	    g.aimage(qmodl.tex(), new Coord(x, qmy + (qmodsz.y / 2)), 0, 0.5);
@@ -426,6 +598,11 @@ public class Makewindow extends Widget {
 	    x += UI.scale(25);
 	}
 	super.draw(g);
+	if(infoopen) {
+	    Tex t = infotex();
+	    if(t != null)
+		g.image(t, Coord.of(0, infoy()));
+	}
     }
 
     private int qmx, toolx;
