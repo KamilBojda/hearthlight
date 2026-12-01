@@ -99,7 +99,7 @@ public class Inventory extends Widget implements DTarget {
 		String nm = "";
 		try {
 		    ItemInfo.Name inf = ItemInfo.find(ItemInfo.Name.class, w.item.info());
-		    nm = (inf != null) ? inf.str.text : w.item.getres().name;
+		    nm = (inf != null) ? inf.str.text : "";
 		} catch(Loading l) {
 		}
 		this.name = nm.toLowerCase();
@@ -151,12 +151,32 @@ public class Inventory extends Widget implements DTarget {
 	    return(true);
 	}
 
+	/* Every item must show and have its name known; a freshly dropped
+	 * item has its information loading for a moment, and sorting on a
+	 * stand-in name would plan a different layout every other step. */
 	private boolean ready() {
 	    for(WItem w : wmap.values()) {
 		if(w.item.spr() == null)
 		    return(false);
+		try {
+		    if(ItemInfo.find(ItemInfo.Name.class, w.item.info()) == null)
+			return(false);
+		} catch(Loading l) {
+		    return(false);
+		}
 	    }
 	    return(true);
+	}
+
+	/* The layouts seen so far; seeing one again means going in circles. */
+	private final Set<String> seen = new HashSet<>();
+
+	private String layoutkey() {
+	    List<String> l = new ArrayList<>();
+	    for(WItem w : wmap.values())
+		l.add(w.item.getres().name + "@" + w.c);
+	    Collections.sort(l);
+	    return(String.join(";", l));
 	}
 
 	/* The next single move toward the sorted layout, null if sorted
@@ -166,8 +186,10 @@ public class Inventory extends Widget implements DTarget {
 	    for(WItem w : wmap.values())
 		es.add(new Entry(w));
 	    List<Entry> order = new ArrayList<>(es);
+	    /* Ties keep a fixed order (by resource), not the current place,
+	     * so that the plan does not change as items move. */
 	    order.sort(Comparator.<Entry, String>comparing(e -> e.name)
-		       .thenComparing(e -> -e.q)
+		       .thenComparing(e -> e.w.item.getres().name)
 		       .thenComparing(e -> e.cur.y).thenComparing(e -> e.cur.x));
 	    Map<Entry, Coord> plan = new HashMap<>();
 	    boolean[][] pocc = occupancy(Collections.<Entry>emptyList(), null);
@@ -261,6 +283,10 @@ public class Inventory extends Widget implements DTarget {
 		    return;
 		if(steps++ > (4 * total) + 10) {
 		    finish("Sorting stopped: could not finish.");
+		    return;
+		}
+		if(!seen.add(layoutkey())) {
+		    finish("Sorting stopped: it was going in circles.");
 		    return;
 		}
 		boolean[] stuck = {false};
