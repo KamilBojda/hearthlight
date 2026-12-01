@@ -46,6 +46,8 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
     private HlActionBar bar;
     private HlPalette palette;
     private Widget party;
+    public Equipory equipory;
+    private HlTasks.Card taskcard;
     private Window toolswnd;
     private final List<Window> docked = new ArrayList<>();
     private final Map<Window, Coord> dockpos = new HashMap<>();
@@ -301,6 +303,7 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	toolswnd.add(new HlTools(this), Coord.z);
 	toolswnd.pack();
 	toolswnd.hide();
+	taskcard = add(new HlTasks.Card());
 	palette = add(new HlPalette(this, commands()));
 	palette.hide();
     }
@@ -324,6 +327,15 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	l.add(new HlPalette.Command("Hitboxes", "box", "Tool", () -> HlKeys.cyclehitboxes(this)));
 	l.add(new HlPalette.Command("Object information", "info", "Tool", () -> HlKeys.toggleobjinfo(this)));
 	l.add(new HlPalette.Command("Clear damage numbers", "burst", "Tool", () -> HlKeys.cleardmg(this)));
+	l.add(new HlPalette.Command("Light fire", "fire", "Tool", () -> LightFire.run(this)));
+	l.add(new HlPalette.Command("Auto-pick nearby", "hand", "Tool", () -> AutoPick.run(this)));
+	l.add(new HlPalette.Command("Refill all drinks", "drop", "Tool", () -> DrinkRefill.run(this)));
+	l.add(new HlPalette.Command("Drop junk", "trash", "Tool", () -> JunkDrop.run(this)));
+	l.add(new HlPalette.Command("Junk list", "list", "Window", () -> JunkWindow.toggle(this)));
+	l.add(new HlPalette.Command("Auto drink", "cup", "Toggle", () -> {
+		    AutoDrink.enabled(!AutoDrink.enabled);
+		    ui.msg("Auto drink: " + (AutoDrink.enabled ? "on" : "off") + ".", Color.WHITE, null);
+		}));
 	l.add(new HlPalette.Command("Hide interface", "eye", "Toggle", this::toggleui));
 	l.add(new HlPalette.Command("Switch character", "chr", "Session", () -> act("lo", "cs")));
 	l.add(new HlPalette.Command("Log out", "x", "Session", () -> act("lo")));
@@ -332,6 +344,22 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 
     public List<Widget> meterlist() {
 	return(meters);
+    }
+
+    /* The fill (0 to 1) of the first status meter whose resource ends with the given text. */
+    public double meterfill(String suffix) {
+	for(Widget m : meters) {
+	    if(m instanceof IMeter) {
+		try {
+		    if(((IMeter)m).bg.get().name.endsWith(suffix)) {
+			List<LayerMeter.Meter> l = ((IMeter)m).meters;
+			return(l.isEmpty() ? 0 : l.get(0).a);
+		    }
+		} catch(Loading e) {
+		}
+	    }
+	}
+	return(0);
     }
 
     /* The claim and province overlays, by name: claim, vil or rlm. */
@@ -382,6 +410,17 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 
     private void paletteScope(MenuGrid.Pagina p) {
 	palette.scope(p);
+    }
+
+    /* The crafting panel that is open, if any. */
+    public Makewindow makewindow() {
+	if(makewnd == null)
+	    return(null);
+	for(Widget w = makewnd.child; w != null; w = w.next) {
+	    if(w instanceof Makewindow)
+		return((Makewindow)w);
+	}
+	return(null);
     }
 
     void toggletools() {
@@ -498,6 +537,7 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	int qy = chat.visible() ? chat.c.y : sz.y - m;
 	qqcard.c = Coord.of(m, qy - qqcard.sz.y - gap);
 	palette.c = Coord.of((sz.x - palette.sz.x) / 2, (int)(sz.y * 0.16));
+	taskcard.c = Coord.of(bar.c.x + ((bar.sz.x - taskcard.sz.x) / 2), bar.c.y - taskcard.sz.y - HlTheme.gap);
 	docklayout();
     }
 
@@ -946,7 +986,7 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	    equwnd = new Hidewnd(Coord.z, "Equipment");
 	    equwnd.add(child, Coord.z);
 	    if(child instanceof Equipory)
-		bar.hands.equ = (Equipory)child;
+		bar.hands.equ = equipory = (Equipory)child;
 	    equwnd.pack();
 	    equwnd.hide();
 	    add(equwnd, Coord.z);
@@ -1313,6 +1353,11 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	mapfiletick();
 	Radar.tick(this);
 	CombatHelpers.tick(this);
+	AutoDrink.tick(this);
+	LightFire.tick(this);
+	AutoPick.tick(this);
+	JunkDrop.tick(this);
+	DrinkRefill.tick(this);
 	ObjInfo.timertick(this);
 	hllayout();
     }
@@ -1505,6 +1550,8 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	    return(true);
 	} else if(kb_switchchr.key().match(ev)) {
 	    act("lo", "cs");
+	    return(true);
+	} else if((ev.code == KeyEvent.VK_ESCAPE) && HlTasks.cancel()) {
 	    return(true);
 	} else if(HlKeys.globtype(this, ev)) {
 	    return(true);

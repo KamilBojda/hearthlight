@@ -16,6 +16,7 @@ public class HlTools extends Widget {
 	final Supplier<String> state;
 	final Runnable click;
 	final boolean head, newcol;
+	Runnable dec, inc;
 	Text tx;
 	Coord c;
 
@@ -32,6 +33,13 @@ public class HlTools extends Widget {
 	rows.add(new Row(label, icon, null, state, click, false, false));
     }
     private void act(String label, String icon, Runnable click) {rows.add(new Row(label, icon, null, null, click, false, false));}
+    /* A number with - and + buttons. */
+    private void val(String label, String icon, Supplier<String> show, Runnable dec, Runnable inc) {
+	Row r = new Row(label, icon, null, show, null, false, false);
+	r.dec = dec;
+	r.inc = inc;
+	rows.add(r);
+    }
 
     public HlTools(GameUI gui) {
 	super(Coord.z);
@@ -51,6 +59,27 @@ public class HlTools extends Widget {
 	sw("Clear my damage after a fight", "burst", () -> DamageNumbers.clearmine, DamageNumbers::clearmine);
 	sw("Clear all damage after a fight", "burst", () -> DamageNumbers.clearall, DamageNumbers::clearall);
 	act("Clear damage numbers now", "x", DamageNumbers::clearall);
+	head("Automation", true);
+	sw("Auto drink", "cup", () -> AutoDrink.enabled, AutoDrink::enabled);
+	val("Drink below stamina", "cup", () -> AutoDrink.threshold + "%",
+	    () -> AutoDrink.threshold(AutoDrink.threshold - 5), () -> AutoDrink.threshold(AutoDrink.threshold + 5));
+	val("Auto-pick radius", "hand", () -> String.format("%.0f tiles", AutoPick.radius),
+	    () -> AutoPick.radius(AutoPick.radius - 1), () -> AutoPick.radius(AutoPick.radius + 1));
+	for(int i = 0; i < AutoPick.kinds.length; i++) {
+	    final String k = AutoPick.kinds[i];
+	    sw("Pick " + AutoPick.kindnames[i].toLowerCase(), "hand", () -> AutoPick.kind(k), v -> AutoPick.kind(k, v));
+	}
+	sw("Pick only what the minimap shows", "radar", () -> AutoPick.onlyicons, AutoPick::onlyicons);
+	val("Light fire range", "fire", () -> String.format("%.1f tiles", LightFire.range),
+	    () -> LightFire.range(LightFire.range - 0.5), () -> LightFire.range(LightFire.range + 0.5));
+	val("Water search range", "drop", () -> DrinkRefill.seekrange() + " tiles",
+	    () -> DrinkRefill.seekrange(Math.max(1, DrinkRefill.seekrange() - 1)), () -> DrinkRefill.seekrange(Math.min(25, DrinkRefill.seekrange() + 1)));
+	head("Actions", false);
+	act("Light fire", "fire", () -> LightFire.run(gui));
+	act("Auto-pick nearby", "hand", () -> AutoPick.run(gui));
+	act("Refill all drinks", "drop", () -> DrinkRefill.run(gui));
+	act("Drop junk", "trash", () -> JunkDrop.run(gui));
+	act("Junk list...", "list", () -> JunkWindow.toggle(gui));
 	head("Object information shows", true);
 	for(int i = 0; i < ObjInfo.partids.length; i++) {
 	    final String pid = ObjInfo.partids[i];
@@ -102,6 +131,17 @@ public class HlTools extends Widget {
 		g.chcolor(on ? HlTheme.hot : HlTheme.dim);
 		g.fellipse(kc, Coord.of(kd / 2, kd / 2));
 		g.chcolor();
+	    } else if(r.dec != null) {
+		Text st = HlTheme.body.render(r.state.get(), HlTheme.hot);
+		int bs = UI.scale(18);
+		HlDraw.panel(g, Coord.of(rx - bs, cy - (bs / 2)), Coord.of(bs, bs), HlDraw.lighter(HlTheme.bg, 0.1), HlTheme.bg2, HlTheme.edge, 3, false);
+		HlIcons.draw(g, "plus", Coord.of(rx - (bs / 2), cy), UI.scale(10), HlTheme.text);
+		int vx = rx - bs - UI.scale(4);
+		g.aimage(st.tex(), Coord.of(vx, cy), 1.0, 0.5);
+		int mx = vx - st.sz().x - UI.scale(4) - bs;
+		HlDraw.panel(g, Coord.of(mx, cy - (bs / 2)), Coord.of(bs, bs), HlDraw.lighter(HlTheme.bg, 0.1), HlTheme.bg2, HlTheme.edge, 3, false);
+		HlIcons.draw(g, "minus", Coord.of(mx + (bs / 2), cy), UI.scale(10), HlTheme.text);
+		st.dispose();
 	    } else if(r.state != null) {
 		Text st = HlTheme.body.render(r.state.get(), HlTheme.hot);
 		g.aimage(st.tex(), Coord.of(rx, cy), 1.0, 0.5);
@@ -123,6 +163,17 @@ public class HlTools extends Widget {
     public boolean mousedown(MouseDownEvent ev) {
 	Row r = at(ev.c);
 	if((ev.b == 1) && (r != null)) {
+	    if(r.dec != null) {
+		/* the right half increases, the left half of the value decreases */
+		int rx = r.c.x + colw - UI.scale(4), bs = UI.scale(18);
+		int tw = HlTheme.body.strsize(r.state.get()).x;
+		int mx = rx - bs - UI.scale(4) - tw - UI.scale(4) - bs;
+		if(ev.c.x >= rx - bs)
+		    r.inc.run();
+		else if((ev.c.x >= mx) && (ev.c.x < mx + bs))
+		    r.dec.run();
+		return(true);
+	    }
 	    r.click.run();
 	    return(true);
 	}

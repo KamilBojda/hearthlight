@@ -7,7 +7,7 @@ import java.awt.event.KeyEvent;
 public class HlInvBar extends Widget {
     public final Inventory inv;
     private final TextEntry field;
-    private final HlIconButton sort;
+    private final HlIconButton sort, stack;
     private final int h = UI.scale(24), gap = UI.scale(4);
 
     public HlInvBar(Inventory inv) {
@@ -33,14 +33,17 @@ public class HlInvBar extends Widget {
 	    }, Coord.z);
 	sort = add(new HlIconButton(h, "sort", "Sort by name (click again to stop)", inv::sort), Coord.z);
 	sort.on(inv::sorting);
+	stack = add(new HlIconButton(h, "stack", "Stack loose items of a kind (click again to stop)", inv::stackall), Coord.z);
+	stack.on(inv::stacking);
 	fit();
     }
 
     /* Match the width of the inventory. */
     public void fit() {
 	int w = Math.max(inv.sz.x, UI.scale(120));
-	field.resize(w - h - gap, h);
+	field.resize(w - (h * 2) - (gap * 2), h);
 	field.c = Coord.z;
+	stack.c = Coord.of(w - (h * 2) - gap, 0);
 	sort.c = Coord.of(w - h, 0);
 	resize(Coord.of(w, h));
     }

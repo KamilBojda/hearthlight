@@ -1,5 +1,7 @@
 package haven;
 
+import java.util.*;
+
 /* Small helpers shared by the client's tools. */
 public class HlUtil {
     /* The action with the given resource name, e.g. "paginae/act/atk". */
@@ -16,5 +18,126 @@ public class HlUtil {
 	    }
 	}
 	return(null);
+    }
+
+    /* The action with the given name as shown in the menu, e.g. "Light fire". */
+    public static MenuGrid.Pagina paginabyname(GameUI gui, String name) {
+	if(gui.menu == null)
+	    return(null);
+	synchronized(gui.menu.paginae) {
+	    for(MenuGrid.Pagina p : gui.menu.paginae) {
+		try {
+		    if(p.button().name().equalsIgnoreCase(name))
+			return(p);
+		} catch(Loading l) {
+		}
+	    }
+	}
+	return(null);
+    }
+
+    /* The open right-click (petal) menu, if any. */
+    public static FlowerMenu flower(Widget w) {
+	for(Widget ch = w.child; ch != null; ch = ch.next) {
+	    if(ch instanceof FlowerMenu)
+		return((FlowerMenu)ch);
+	    FlowerMenu r = flower(ch);
+	    if(r != null)
+		return(r);
+	}
+	return(null);
+    }
+
+    /* Choose the first petal whose name contains one of the words. */
+    public static boolean choose(FlowerMenu fm, String... words) {
+	for(FlowerMenu.Petal p : fm.opts) {
+	    String n = p.name.toLowerCase();
+	    for(String w : words) {
+		if(n.contains(w)) {
+		    fm.choose(p);
+		    return(true);
+		}
+	    }
+	}
+	return(false);
+    }
+
+    /* Where a point on the ground is on the screen. */
+    public static Coord screen(GameUI gui, Coord2d p) {
+	try {
+	    double z = gui.ui.sess.glob.map.getcz(p.x, p.y);
+	    Coord3f sc = gui.map.screenxf(new Coord3f((float)p.x, (float)p.y, (float)z));
+	    return((sc == null) ? Coord.z : Coord.of((int)sc.x, (int)sc.y));
+	} catch(Loading l) {
+	    Coord3f sc = gui.map.screenxf(p);
+	    return((sc == null) ? Coord.z : Coord.of((int)sc.x, (int)sc.y));
+	}
+    }
+
+    /* Right-click an object, as the mouse would; mods as in UI.MOD_*. */
+    public static void rclick(GameUI gui, Gob g, int mods) {
+	Coord2d rc = g.rc;
+	gui.map.wdgmsg("click", screen(gui, rc), rc.floor(OCache.posres), 3, mods, 0, (int)g.id, rc.floor(OCache.posres), 0, -1);
+    }
+
+    /* Use the held item on an object. */
+    public static void itemact(GameUI gui, Gob g) {
+	Coord2d rc = g.rc;
+	gui.map.wdgmsg("itemact", screen(gui, rc), rc.floor(OCache.posres), 0, 0, (int)g.id, rc.floor(OCache.posres), 0, -1);
+    }
+
+    /* All objects within a number of tiles of the player, nearest first. */
+    public static List<Gob> near(GameUI gui, double tiles) {
+	List<Gob> ret = new ArrayList<>();
+	if(gui.map == null)
+	    return(ret);
+	Gob pl = gui.map.player();
+	if(pl == null)
+	    return(ret);
+	double max = tiles * MCache.tilesz.x;
+	OCache oc = gui.ui.sess.glob.oc;
+	synchronized(oc) {
+	    for(Gob g : oc) {
+		if((g != pl) && (g.rc.dist(pl.rc) <= max))
+		    ret.add(g);
+	    }
+	}
+	ret.sort(Comparator.comparingDouble(g -> g.rc.dist(pl.rc)));
+	return(ret);
+    }
+
+    /* The resource name of an object, or null if it has none or is loading. */
+    public static String resname(Gob g) {
+	Drawable d = g.getattr(Drawable.class);
+	if(d == null)
+	    return(null);
+	try {
+	    Resource r = d.getres();
+	    return((r == null) ? null : r.name);
+	} catch(Loading l) {
+	    return(null);
+	}
+    }
+
+    /* Small animals that can be picked up by clicking them. */
+    public static final String[] critters = {"/bayshrimp", "/bogturtle", "/brimstonebutterfly", "/bullfinch", "/cavecentipede", "/cavemoth",
+	"/chicken", "/crab", "/cranefly", "/dragonfly", "/dumbledore", "/earthworm", "/firefly", "/forestlizard", "/forestsnail", "/frog",
+	"/grasshopper", "/hedgehog", "/irrbloss", "/items/grub", "/items/hoppedcow", "/items/mandrakespirited", "/jellyfish", "/kritter/tick/tick",
+	"/ladybug", "/lobster", "/magpie", "/mallard", "/mole", "/monarchbutterfly", "/moonmoth", "/opiumdragon", "/ptarmigan", "/quail", "/rabbit",
+	"/rat/rat", "/rockdove", "/sandflea", "/seagull", "/silkmoth", "/springbumblebee", "/squirrel", "/stagbeetle", "/stalagoomba", "/toad",
+	"/waterstrider", "/whirlingsnowflake", "/woodgrouse-f", "/woodworm"};
+
+    public static boolean contains(String name, String[] pats) {
+	for(String p : pats) {
+	    if(name.contains(p))
+		return(true);
+	}
+	return(false);
+    }
+
+    /* How many inventory cells an item covers. Item images are a pixel or
+     * two smaller than the cells they cover, so round to the nearest. */
+    public static Coord cells(WItem w) {
+	return(Coord.of(Math.max(1, (w.sz.x + 2) / Inventory.sqsz.x), Math.max(1, (w.sz.y + 2) / Inventory.sqsz.y)));
     }
 }

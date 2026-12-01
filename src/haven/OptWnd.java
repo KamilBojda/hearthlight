@@ -574,6 +574,11 @@ public class OptWnd extends Window {
 	    y = addbtn(cont, "Cycle hitboxes", HlKeys.kb_hitboxes, y);
 	    y = addbtn(cont, "Object information", HlKeys.kb_objinfo, y);
 	    y = addbtn(cont, "Clear damage numbers", HlKeys.kb_cleardmg, y);
+	    y = addbtn(cont, "Light fire", HlKeys.kb_light, y);
+	    y = addbtn(cont, "Auto-pick nearby", HlKeys.kb_autopick, y);
+	    y = addbtn(cont, "Refill all drinks", HlKeys.kb_refill, y);
+	    y = addbtn(cont, "Drop junk", HlKeys.kb_dropjunk, y);
+	    y = addbtn(cont, "Toggle auto drink", HlKeys.kb_autodrink, y);
 	    y = cont.adda(new Label("Camera control"), cont.sz.x / 2, y + UI.scale(10), 0.5, 0.0).pos("bl").adds(0, 5).y;
 	    y = addbtn(cont, "Rotate left", MapView.kb_camleft, y);
 	    y = addbtn(cont, "Rotate right", MapView.kb_camright, y);

@@ -282,6 +282,7 @@ public class Inventory extends Widget implements DTarget {
 
 	private void finish(String err) {
 	    sorter = null;
+	    HlTasks.end("Sorting");
 	    GameUI gui = getparent(GameUI.class);
 	    if((err != null) && (gui != null))
 		gui.error(err);
@@ -349,7 +350,12 @@ public class Inventory extends Widget implements DTarget {
 		gui.error("Put down the item in your hand before sorting.");
 	    return;
 	}
-	sorter = (sorter == null) ? new Sorter() : null;
+	if(sorter != null) {
+	    sorter.finish(null);
+	    return;
+	}
+	if(HlTasks.begin(gui, "Sorting", () -> {Sorter s = sorter; if(s != null) s.finish("Sorting stopped.");}))
+	    sorter = new Sorter();
     }
 
     public boolean sorting() {
@@ -361,6 +367,29 @@ public class Inventory extends Widget implements DTarget {
 	Sorter s = sorter;
 	if(s != null)
 	    s.tick();
+	ContainerStacker st = stacker;
+	if(st != null)
+	    st.tick();
+    }
+
+    private ContainerStacker stacker = null;
+
+    /* Stack the loose items of a kind, one kind after another. */
+    public void stackall() {
+	if(stacker != null) {
+	    stacker.stop();
+	    return;
+	}
+	stacker = new ContainerStacker(this);
+	stacker.start();
+    }
+
+    void stackdone() {
+	stacker = null;
+    }
+
+    public boolean stacking() {
+	return(stacker != null);
     }
 
     /* Lowercased search text; items whose name does not contain it are dimmed. */

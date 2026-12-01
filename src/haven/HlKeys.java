@@ -9,6 +9,11 @@ public class HlKeys {
     public static final KeyBinding kb_hitboxes = KeyBinding.get("client-hitboxes", KeyMatch.nil);
     public static final KeyBinding kb_objinfo = KeyBinding.get("client-objinfo", KeyMatch.nil);
     public static final KeyBinding kb_cleardmg = KeyBinding.get("client-cleardmg", KeyMatch.nil);
+    public static final KeyBinding kb_light = KeyBinding.get("client-lightfire", KeyMatch.nil);
+    public static final KeyBinding kb_autopick = KeyBinding.get("client-autopick", KeyMatch.nil);
+    public static final KeyBinding kb_refill = KeyBinding.get("client-refill", KeyMatch.nil);
+    public static final KeyBinding kb_dropjunk = KeyBinding.get("client-dropjunk", KeyMatch.nil);
+    public static final KeyBinding kb_autodrink = KeyBinding.get("client-autodrink", KeyMatch.nil);
 
     public static void toggletrees(GameUI gui) {
 	TreeHide.toggle();
@@ -41,6 +46,17 @@ public class HlKeys {
 	    toggleobjinfo(gui);
 	} else if(kb_cleardmg.key().match(ev)) {
 	    cleardmg(gui);
+	} else if(kb_light.key().match(ev)) {
+	    LightFire.run(gui);
+	} else if(kb_autopick.key().match(ev)) {
+	    AutoPick.run(gui);
+	} else if(kb_refill.key().match(ev)) {
+	    DrinkRefill.run(gui);
+	} else if(kb_dropjunk.key().match(ev)) {
+	    JunkDrop.run(gui);
+	} else if(kb_autodrink.key().match(ev)) {
+	    AutoDrink.enabled(!AutoDrink.enabled);
+	    gui.ui.msg("Auto drink: " + (AutoDrink.enabled ? "on" : "off") + ".", Color.WHITE, null);
 	} else {
 	    return(false);
 	}
