@@ -90,7 +90,11 @@ public class MapWnd extends Window implements Console.Directory {
 	toolbar = add(new Widget(Coord.z));
 	toolbar.add(new Img(Resource.loadtex("gfx/hud/mmap/fgwdg")) {
 		public void draw(GOut g) {
-		    HlDraw.panel(g, Coord.of(0, sz.y / 3), Coord.of(sz.x, sz.y - (sz.y / 3)), HlTheme.bg, HlTheme.bg2, HlTheme.edge, 6, false);
+		    HlDraw.panel(g, Coord.z, sz, HlTheme.bg, HlTheme.bg2, HlTheme.edge, 6, false);
+		}
+
+		public boolean checkhit(Coord c) {
+		    return(c.isect(Coord.z, sz));
 		}
 
 		public boolean mousedown(MouseDownEvent ev) {
@@ -128,7 +132,7 @@ public class MapWnd extends Window implements Console.Directory {
 	    })
 	    .changed(a -> toggleol("realm", a))
 	    .settip("Display provinces").setgkey(kb_prov);
-	toolbar.pack();
+	hltoolbar();
 	tool = add(new Toolbox());
 	/* The minimap card is the small map; this window is always the full one. */
 	compact(false);
@@ -799,6 +803,35 @@ public class MapWnd extends Window implements Console.Directory {
 	}
 	view.resize(viewf.inner());
 	toolbar.c = viewf.c.add(0, viewf.sz.y - toolbar.sz.y).add(UI.scale(2), UI.scale(-2));
+    }
+
+    /* Lay the tool bar buttons out evenly on one strip. Each button's art
+     * covers the whole bar with the button drawn at its own place, so a
+     * button is moved by the offset of that place. */
+    private void hltoolbar() {
+	int slot = UI.scale(30), pad = UI.scale(4), h = UI.scale(30);
+	Widget bg = null;
+	int n = 0;
+	for(Widget w : toolbar.children()) {
+	    java.awt.image.BufferedImage img = null;
+	    if(w instanceof IButton)
+		img = ((IButton)w).up;
+	    else if((w instanceof ICheckBox) && (((ICheckBox)w).up instanceof TexI))
+		img = ((TexI)((ICheckBox)w).up).back;
+	    if(img == null) {
+		bg = w;
+		continue;
+	    }
+	    int[] box = HlIcons.bbox(img);
+	    Coord want = Coord.of(pad + (n * slot) + (slot / 2), h / 2);
+	    w.c = want.sub(box[0], box[1]);
+	    n++;
+	}
+	toolbar.resize(Coord.of((pad * 2) + (n * slot), h));
+	if(bg != null) {
+	    bg.c = Coord.z;
+	    bg.resize(toolbar.sz);
+	}
     }
 
     private boolean compact() {

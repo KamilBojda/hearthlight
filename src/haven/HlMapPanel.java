@@ -4,7 +4,7 @@ import java.awt.*;
 import java.awt.geom.*;
 import java.awt.image.BufferedImage;
 
-/* The minimap module: a round minimap with a compass mark, and a row of
+/* The minimap module: a square minimap with a compass mark, and a row of
  * buttons under it for the claim overlays, the icon settings and the full
  * map. */
 public class HlMapPanel extends Widget {
@@ -26,8 +26,7 @@ public class HlMapPanel extends Widget {
 	north = HlTheme.label.render("N", HlTheme.hot);
     }
 
-    /* Covers the corners of the square map in the card's colors and draws
-     * the rim, so that the map reads as a disc. */
+    /* Rounds the corners of the map in the card's colors and draws its rim. */
     private Tex mask() {
 	if(mask == null) {
 	    Coord s = map.sz;
@@ -35,16 +34,17 @@ public class HlMapPanel extends Widget {
 	    Graphics2D g = img.createGraphics();
 	    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 	    java.awt.geom.Area out = new java.awt.geom.Area(new Rectangle2D.Double(0, 0, s.x, s.y));
-	    out.subtract(new java.awt.geom.Area(new Ellipse2D.Double(1, 1, s.x - 2, s.y - 2)));
+	    int r = UI.scale(6);
+	    out.subtract(new java.awt.geom.Area(new RoundRectangle2D.Double(1, 1, s.x - 2, s.y - 2, r * 2, r * 2)));
 	    g.setPaint(new GradientPaint(0, 0, HlTheme.bg, 0, s.y, HlTheme.bg2));
 	    g.fill(out);
 	    float w = Math.max(2f, UI.scale(2));
-	    g.setColor(new Color(0, 0, 0, 90));
+	    g.setColor(new Color(0, 0, 0, 80));
 	    g.setStroke(new BasicStroke(w * 2));
-	    g.draw(new Ellipse2D.Double(w * 1.5, w * 1.5, s.x - (w * 3), s.y - (w * 3)));
+	    g.draw(new RoundRectangle2D.Double(w * 1.5, w * 1.5, s.x - (w * 3), s.y - (w * 3), r * 2 - w * 2, r * 2 - w * 2));
 	    g.setColor(HlTheme.edge);
 	    g.setStroke(new BasicStroke(w));
-	    g.draw(new Ellipse2D.Double(w / 2, w / 2, s.x - w, s.y - w));
+	    g.draw(new RoundRectangle2D.Double(w / 2, w / 2, s.x - w, s.y - w, r * 2, r * 2));
 	    g.dispose();
 	    mask = new TexI(img);
 	}
