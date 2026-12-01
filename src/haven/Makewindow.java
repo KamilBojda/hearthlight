@@ -277,10 +277,10 @@ public class Makewindow extends Widget {
 	public void drawbg(GOut g) {
 	    if(opt) {
 		g.chcolor(0, 255, 0, 255);
-		g.image(invsq, Coord.z);
+		Inventory.drawsq(g, Coord.z);
 		g.chcolor();
 	    } else {
-		g.image(invsq, Coord.z);
+		Inventory.drawsq(g, Coord.z);
 	    }
 	}
 

@@ -32,6 +32,11 @@ import java.awt.image.WritableRaster;
 public class Inventory extends Widget implements DTarget {
     public static final Coord sqsz = UI.scale(new Coord(32, 32)).add(1, 1);
     public static final Tex invsq;
+
+    /* An item slot in the Hearthlight style: a dark sunken square. */
+    public static void drawsq(GOut g, Coord c) {
+	HlDraw.slot(g, c, invsq.sz());
+    }
     public boolean dropul = true;
     public Coord isz;
     public boolean[] sqmask = null;
@@ -70,10 +75,10 @@ public class Inventory extends Widget implements DTarget {
 	    for(c.x = 0; c.x < isz.x; c.x++) {
 		if((sqmask != null) && sqmask[mo++]) {
 		    g.chcolor(64, 64, 64, 255);
-		    g.image(invsq, c.mul(sqsz));
+		    drawsq(g, c.mul(sqsz));
 		    g.chcolor();
 		} else {
-		    g.image(invsq, c.mul(sqsz));
+		    drawsq(g, c.mul(sqsz));
 		}
 	    }
 	}

@@ -114,7 +114,7 @@ public class Window extends Widget {
     }
 
     protected Deco makedeco() {
-	return(new DefaultDeco(this.large));
+	return(new HlDeco());
     }
 
     protected void added() {

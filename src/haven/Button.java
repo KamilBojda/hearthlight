@@ -119,24 +119,43 @@ public class Button extends SIWidget {
 	return(this);
     }
 
+    private boolean hover = false;
+    private Text hltext = null;
+    private String hlkey = null;
+
+    public boolean mousehover(MouseHoverEvent ev, boolean on) {
+	if(on != hover) {
+	    hover = on;
+	    redraw();
+	}
+	return(super.mousehover(ev, on));
+    }
+
+    /* The label in the Hearthlight style, or the custom image. */
+    private BufferedImage hlcont() {
+	if((text == null) || (text.text == null))
+	    return(cont);
+	Color col = (hover || a) ? HlTheme.hot : HlTheme.text;
+	String key = text.text + "|" + col.getRGB() + "|" + sz.x;
+	if((hltext == null) || !key.equals(hlkey)) {
+	    hltext = HlTheme.bold.renderwrap(text.text, col, Math.max(UI.scale(10), sz.x - margin));
+	    hlkey = key;
+	}
+	return(hltext.img);
+    }
+
     public void draw(BufferedImage img) {
 	Graphics g = img.getGraphics();
 	int yo = lg?((hl - hs) / 2):0;
-
-	g.drawImage(a?dt:ut, UI.scale(4), yo + UI.scale(4), sz.x - UI.scale(8), hs - UI.scale(8), null);
-
-	Coord tc = sz.sub(Utils.imgsz(cont)).div(2);
+	Color base = a ? HlDraw.darker(HlTheme.bg, 0.3) : (hover ? HlDraw.lighter(HlTheme.bg, 0.16) : HlDraw.lighter(HlTheme.bg, 0.07));
+	BufferedImage face = HlDraw.panelimg(Coord.of(sz.x, hs), a ? base : HlDraw.lighter(base, 0.06), a ? base : HlDraw.darker(base, 0.15),
+					      (hover || a) ? HlTheme.accent : HlTheme.edge, 4);
+	g.drawImage(face, 0, yo, null);
+	BufferedImage ci = hlcont();
+	Coord tc = Coord.of((sz.x - ci.getWidth()) / 2, yo + ((hs - ci.getHeight()) / 2));
 	if(a)
 	    tc = tc.add(UI.scale(1), UI.scale(1));
-	g.drawImage(cont, tc.x, tc.y, null);
-
-	g.drawImage(bl, 0, yo, null);
-	g.drawImage(br, sz.x - br.getWidth(), yo, null);
-	g.drawImage(bt, bl.getWidth(), yo, sz.x - bl.getWidth() - br.getWidth(), bt.getHeight(), null);
-	g.drawImage(bb, bl.getWidth(), yo + hs - bb.getHeight(), sz.x - bl.getWidth() - br.getWidth(), bb.getHeight(), null);
-	if(lg)
-	    g.drawImage(bm, (sz.x - bm.getWidth()) / 2, 0, null);
-
+	g.drawImage(ci, tc.x, tc.y, null);
 	g.dispose();
 
 	if(dis)

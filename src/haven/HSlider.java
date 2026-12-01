@@ -53,13 +53,14 @@ public class HSlider extends Widget {
     }
 
     public void draw(GOut g) {
-	int ew = sz.x + chcut, cw = schain.sz().x;
-	int n = Math.max((ew + cw - 1) / cw, 2);
-	int cy = (sflarp.sz().y - schain.sz().y) / 2;
-	for(int i = 0; i < n; i++)
-	    g.image(schain, Coord.of(((ew - cw) * i) / (n - 1), cy));
-	int fx = ((sz.x - sflarp.sz().x) * (val - min)) / (max - min);
-	g.image(sflarp, new Coord(fx, 0));
+	int th = Math.max(2, UI.scale(4)), hw = UI.scale(9);
+	int fx = ((sz.x - hw) * (val - min)) / Math.max(1, max - min);
+	int cy = (sz.y - th) / 2;
+	HlDraw.field(g, Coord.of(0, cy), Coord.of(sz.x, th), HlTheme.slot, HlTheme.slotedge, 2);
+	g.chcolor(HlTheme.alpha(HlTheme.accent, 200));
+	g.frect(Coord.of(1, cy + 1), Coord.of(Math.max(0, fx + (hw / 2)), Math.max(1, th - 2)));
+	g.chcolor();
+	HlDraw.panel(g, Coord.of(fx, 0), Coord.of(hw, sz.y), HlTheme.hot, HlTheme.accent, HlDraw.darker(HlTheme.accent, 0.4), 4, false);
     }
     
     private void update(Coord c) {

@@ -62,14 +62,11 @@ public class Scrollbar extends Widget {
 	    val = ctl.scrollval();
 	}
 	if(vis()) {
-	    int cx = (sflarp.sz().x / 2) - (schain.sz().x / 2);
-	    int eh = sz.y + chcut, ch = schain.sz().y;
-	    int n = Math.max((eh + ch - 1) / ch, 2);
-	    for(int i = 0; i < n; i++)
-		g.image(schain, Coord.of(cx, ((eh - ch) * i) / (n - 1)));
+	    int tw = Math.max(2, UI.scale(4)), hw = UI.scale(8);
 	    double a = (double)val / (double)(max - min);
 	    int fy = (int)((sz.y - sflarp.sz().y) * a);
-	    g.image(sflarp, new Coord(0, fy));
+	    HlDraw.field(g, Coord.of((sz.x - tw) / 2, 0), Coord.of(tw, sz.y), HlTheme.slot, HlTheme.slotedge, 2);
+	    HlDraw.panel(g, Coord.of((sz.x - hw) / 2, fy), Coord.of(hw, sflarp.sz().y), HlTheme.hot, HlTheme.accent, HlDraw.darker(HlTheme.accent, 0.4), 4, false);
 	}
     }
 

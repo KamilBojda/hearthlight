@@ -825,7 +825,7 @@ public class MapWnd extends Window implements Console.Directory {
     }
 
     protected Deco makedeco() {
-	return(new DefaultDeco(true).dragsize(true));
+	return(new HlDeco(true));
     }
 
     public static class MarkerObjs extends RenderTree.Node.Track1 implements TickList.TickNode, TickList.Ticking {

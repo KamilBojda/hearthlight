@@ -45,7 +45,7 @@ public class CheckBox extends ACheckBox {
     }
 
     public CheckBox(String lbl, boolean lg) {
-	this.lbl = (lbl.length() > 0) ? Text.std.render(lbl, java.awt.Color.WHITE) : null;
+	this.lbl = (lbl.length() > 0) ? HlTheme.body.render(lbl, HlTheme.text) : null;
 	if(lg) {
 	    box = lbox; mark = lmark;
 	    loff = UI.scale(0, 6);
@@ -66,9 +66,18 @@ public class CheckBox extends ACheckBox {
     public void draw(GOut g) {
 	if(lbl != null)
 	    g.image(lbl.tex(), loff.add(box.sz().x, (sz.y - lbl.sz().y) / 2));
-        g.image(box, Coord.z.add(0, (sz.y - box.sz().y) / 2));
-        if(state())
-            g.image(mark, Coord.z.add(0, (sz.y - mark.sz().y) / 2));
+	Coord bs = box.sz(), bc = Coord.of(0, (sz.y - bs.y) / 2);
+	HlDraw.field(g, bc, bs, HlTheme.field, state() ? HlTheme.accent : HlTheme.edge, 3);
+	if(state()) {
+	    g.chcolor(HlTheme.hot);
+	    double w = Math.max(1.5, UI.scale(2.0));
+	    Coord a1 = bc.add((int)(bs.x * 0.22), (int)(bs.y * 0.52));
+	    Coord a2 = bc.add((int)(bs.x * 0.44), (int)(bs.y * 0.76));
+	    Coord a3 = bc.add((int)(bs.x * 0.80), (int)(bs.y * 0.26));
+	    g.line(a1, a2, w);
+	    g.line(a2, a3, w);
+	    g.chcolor();
+	}
         super.draw(g);
     }
     public boolean mousedown(MouseDownEvent ev) {

@@ -156,11 +156,8 @@ public abstract class UILoop implements Console.Directory {
 		pos.y = 0;
 	    Coord br = pos.add(sz);
 	    Coord m = UI.scale(2, 2);
-	    g.chcolor(244, 247, 21, 192);
-	    g.rect2(pos.sub(m).sub(1, 1), br.add(m));
-	    g.chcolor(35, 35, 35, 192);
-	    g.frect2(pos.sub(m), br.add(m));
-	    g.chcolor();
+	    Coord pm = UI.scale(5, 4);
+	    HlDraw.panel(g, pos.sub(pm), sz.add(pm.mul(2)), HlDraw.lighter(HlTheme.bg, 0.04), HlDraw.darker(HlTheme.bg2, 0.2), HlTheme.edge, 5, true);
 	    g.image(tex, pos);
 	}
 	ui.lasttip = tooltip;

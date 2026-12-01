@@ -164,7 +164,7 @@ public class Profchart extends Widget {
 	    }
 
 	    protected Deco makedeco() {
-		return(new DefaultDeco(true).dragsize(true));
+		return(new HlDeco(true));
 	    }
 	};
 	wnd.add(chart);

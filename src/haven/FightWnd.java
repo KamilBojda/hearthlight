@@ -353,7 +353,7 @@ public class FightWnd extends Widget {
 	    for(int io = 0; io < order.length; io++) {
 		int i = (reo == null)?io:reo[io];
 		Coord c = itemc(i);
-		g.image(invsq, c);
+		Inventory.drawsq(g, c);
 		Action act = order[i];
 		try {
 		    if(act != null) {
