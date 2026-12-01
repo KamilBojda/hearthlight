@@ -166,6 +166,11 @@ public class WItem extends Widget implements DTarget {
 	} else {
 	    g.image(missing.layer(Resource.imgc).tex(), Coord.z, sz);
 	}
+	if((parent instanceof Inventory) && !((Inventory)parent).matches(item)) {
+	    g.chcolor(10, 7, 5, 175);
+	    g.frect(Coord.z, sz);
+	    g.chcolor();
+	}
 	double lit = HlPalette.litfor(item);
 	if(lit > 0) {
 	    /* Found through the palette: a pulsing amber outline. */

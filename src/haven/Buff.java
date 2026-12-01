@@ -101,13 +101,16 @@ public class Buff extends Widget implements ItemInfo.ResOwner, Bufflist.Managed 
 
     public void draw(GOut g) {
 	g.chcolor(255, 255, 255, a);
+	/* A sunken slot for the icon, and a slim bar under it for the meter. */
+	Coord fsz = frame.sz();
+	HlDraw.field(g, Coord.z, fsz, HlTheme.slot, HlTheme.slotedge, 4);
 	Double ameterv = ameteri.get();
 	if(ameterv != null) {
-	    g.image(cframe, Coord.z);
-	    int w = (int)Math.floor((ameterx2 - ameterx1) * ameterv);
-	    g.image(ameter, Coord.z, Coord.of(ameterx1, 0), Coord.of(ameterx1 + w, ameter.sz().y));
-	} else {
-	    g.image(frame, Coord.z);
+	    Coord bu = Coord.of(UI.scale(2), fsz.y + UI.scale(3)), bs = Coord.of(fsz.x - UI.scale(4), UI.scale(5));
+	    HlDraw.field(g, bu, bs, HlTheme.slot, HlTheme.slotedge, 2);
+	    g.chcolor(HlTheme.alpha(HlTheme.accent, a));
+	    g.frect(bu.add(1, 1), Coord.of((int)Math.floor((bs.x - 2) * Utils.clip(ameterv, 0, 1)), bs.y - 2));
+	    g.chcolor(255, 255, 255, a);
 	}
 	try {
 	    Tex img = res.get().flayer(Resource.imgc).tex();

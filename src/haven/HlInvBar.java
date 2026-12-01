@@ -1,0 +1,55 @@
+package haven;
+
+import java.awt.event.KeyEvent;
+
+/* The bar under an inventory: a search field that dims the items that do
+ * not match, and a button that sorts the items. */
+public class HlInvBar extends Widget {
+    public final Inventory inv;
+    private final TextEntry field;
+    private final HlIconButton sort;
+    private final int h = UI.scale(24), gap = UI.scale(4);
+
+    public HlInvBar(Inventory inv) {
+	super(Coord.z);
+	this.inv = inv;
+	field = add(new TextEntry(UI.scale(80), "") {
+		protected void changed() {
+		    super.changed();
+		    HlInvBar.this.inv.filter = text().trim().toLowerCase();
+		}
+
+		public boolean keydown(KeyDownEvent ev) {
+		    if(ev.code == KeyEvent.VK_ESCAPE) {
+			settext("");
+			HlInvBar.this.inv.filter = "";
+			parent.setfocus(null);
+			return(true);
+		    }
+		    return(super.keydown(ev));
+		}
+	    }, Coord.z);
+	sort = add(new HlIconButton(h, "sort", "Sort by name (click again to stop)", inv::sort), Coord.z);
+	sort.on(inv::sorting);
+	fit();
+    }
+
+    /* Match the width of the inventory. */
+    public void fit() {
+	int w = Math.max(inv.sz.x, UI.scale(120));
+	field.resize(w - h - gap, h);
+	field.c = Coord.z;
+	sort.c = Coord.of(w - h, 0);
+	resize(Coord.of(w, h));
+    }
+
+    public void draw(GOut g) {
+	super.draw(g);
+	if(field.text().isEmpty() && !field.hasfocus) {
+	    Text t = HlTheme.small.render("Search", HlTheme.faint);
+	    HlIcons.draw(g, "search", Coord.of(UI.scale(12), h / 2), UI.scale(12), HlTheme.faint);
+	    g.image(t.tex(), Coord.of(UI.scale(22), (h - t.sz().y) / 2));
+	    t.dispose();
+	}
+    }
+}

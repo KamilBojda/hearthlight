@@ -923,6 +923,7 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 		    }
 		};
 	    invwnd.add(maininv = (Inventory)child, Coord.z);
+	    maininv.addbar();
 	    invwnd.pack();
 	    invwnd.hide();
 	    add(invwnd, Coord.z);
