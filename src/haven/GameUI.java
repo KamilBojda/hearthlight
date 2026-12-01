@@ -36,10 +36,19 @@ import static haven.Inventory.invsq;
 import static haven.PType.*;
 
 public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.Handler {
-    private static final int blpw = UI.scale(142), brpw = UI.scale(142);
     public final String chrid, genus;
     public final long plid;
-    private final Hidepanel ulpanel, umpanel, urpanel, blpanel, mapmenupanel, brpanel, menupanel;
+    /* The Hearthlight shell. */
+    private HlRail rail;
+    private HlStatus status;
+    private HlVitals vitals;
+    private HlCard mapcard, qqcard, fightcard;
+    private HlActionBar bar;
+    private HlPalette palette;
+    private Widget party;
+    private final List<Window> docked = new ArrayList<>();
+    private final Map<Window, Coord> dockpos = new HashMap<>();
+    private boolean olclaim = false, olvil = false, olrlm = false;
     public Widget portrait;
     public MenuGrid menu;
     public MapView map;
@@ -49,14 +58,14 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
     private List<Widget> meters = new LinkedList<Widget>();
     private Text lastmsg;
     private double msgtime;
-    private Window invwnd, equwnd, makewnd, srchwnd, iconwnd;
+    private Window invwnd, equwnd, makewnd, iconwnd;
     private Coord makewndc = Utils.getprefc("makewndc", new Coord(400, 200));
     public Inventory maininv;
     public CharWnd chrwdg;
     public MapWnd mapfile;
     private Widget qqview;
     public BuddyWnd buddies;
-    private final Zergwnd zerg;
+    private Zergwnd zerg;
     public HelpWnd help;
     public OptWnd opts;
     public Collection<DraggedItem> hand = new LinkedList<DraggedItem>();
@@ -252,8 +261,6 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	}
     }
     
-    private final Coord minimapc;
-    private final Coord menugridc;
     public GameUI(String chrid, long plid, String genus) {
 	this.chrid = chrid;
 	this.plid = plid;
@@ -262,183 +269,203 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	setfocusctl(true);
 	chat = add(new ChatUI());
 	chat.show(Utils.getprefb("chatvis", true));
-	beltwdg.raise();
-	blpanel = add(new Hidepanel("gui-bl", null, new Coord(-1,  1)) {
-		public void move(double a) {
-		    super.move(a);
-		    mapmenupanel.move();
-		}
-	    });
-	mapmenupanel = add(new Hidepanel("mapmenu", new Indir<Coord>() {
-		public Coord get() {
-		    return(new Coord(0, Math.min(blpanel.c.y - mapmenupanel.sz.y + UI.scale(33), GameUI.this.sz.y - mapmenupanel.sz.y)));
-		}
-	    }, new Coord(-1, 0)));
-	brpanel = add(new Hidepanel("gui-br", null, new Coord( 1,  1)) {
-		public void move(double a) {
-		    super.move(a);
-		    menupanel.move();
-		}
-	    });
-	menupanel = add(new Hidepanel("menu", new Indir<Coord>() {
-		public Coord get() {
-		    return(new Coord(GameUI.this.sz.x, Math.min(brpanel.c.y - UI.scale(79), GameUI.this.sz.y - menupanel.sz.y)));
-		}
-	    }, new Coord(1, 0)));
-	ulpanel = add(new Hidepanel("gui-ul", null, new Coord(-1, -1)));
-	umpanel = add(new Hidepanel("gui-um", null, new Coord( 0, -1)));
-	urpanel = add(new Hidepanel("gui-ur", null, new Coord( 1, -1)));
-	mapmenupanel.add(new MapMenu(), 0, 0);
-	blpanel.add(new Img(Resource.loadtex("gfx/hud/blframe")), 0, 0);
-	minimapc = new Coord(UI.scale(4), UI.scale(34));
-	Tex rbtnbg = Resource.loadtex("gfx/hud/csearch-bg");
-	Img brframe = brpanel.add(new Img(Resource.loadtex("gfx/hud/brframe")), rbtnbg.sz().x - UI.scale(22), 0);
-	menugridc = brframe.c.add(UI.scale(20), UI.scale(34));
-	Img rbtnimg = brpanel.add(new Img(rbtnbg), 0, brpanel.sz.y - rbtnbg.sz().y);
-	menupanel.add(new MainMenu(), 0, 0);
-	menubuttons(rbtnimg);
-	foldbuttons();
-	portrait = ulpanel.add(Frame.with(new Avaview(Avaview.dasz, plid, "avacam"), false), UI.scale(10, 10));
-	buffs = ulpanel.add(new Bufflist(), portrait.c.x + portrait.sz.x + UI.scale(10), portrait.c.y + ((IMeter.fsz.y + UI.scale(2)) * 2) + UI.scale(5 - 2));
-	umpanel.add(new Cal(), Coord.z);
 	syslog = chat.add(new ChatUI.Log("System"));
+	portrait = add(Frame.with(new Avaview(Avaview.dasz, plid, "avacam"), false), Coord.of(-10000, -10000));
+	portrait.hide();
+	status = add(new HlStatus());
+	vitals = add(new HlVitals(this));
+	buffs = add(new Bufflist());
+	mapcard = add(new HlCard(null));
+	qqcard = add(new HlCard("Objectives"));
+	qqcard.hide();
+	fightcard = add(new HlCard(null));
+	fightcard.hide();
+	bar = add(new HlActionBar(this));
+	beltwdg = bar;
+	List<HlRail.Item> ri = new ArrayList<>();
+	ri.add(new HlRail.Item("inv", "Inventory (Tab)", () -> wndstate(invwnd), () -> dockwnd(invwnd)));
+	ri.add(new HlRail.Item("equ", "Equipment (Ctrl+E)", () -> wndstate(equwnd), () -> dockwnd(equwnd)));
+	ri.add(new HlRail.Item("chr", "Character (Ctrl+T)", () -> wndstate(chrwdg), () -> dockwnd(chrwdg)));
+	ri.add(new HlRail.Item("bud", "Kith & Kin (Ctrl+B)", () -> wndstate(zerg), () -> dockwnd(zerg)));
+	ri.add(new HlRail.Item("hammer", "Crafting", () -> false, this::opencraft));
+	ri.add(new HlRail.Item("map", "Map (Ctrl+A)", () -> wndstate(mapfile), this::togglemap));
+	ri.add(new HlRail.Item("opt", "Options (Ctrl+O)", () -> wndstate(opts), () -> dockwnd(opts)));
+	rail = add(new HlRail(ri));
 	opts = add(new OptWnd());
 	opts.hide();
 	zerg = add(new Zergwnd(), Utils.getprefc("wndc-zerg", UI.scale(new Coord(187, 50))));
 	zerg.hide();
+	palette = add(new HlPalette(this, commands()));
+	palette.hide();
+    }
+
+    /* The commands that the palette offers besides the actions. */
+    private List<HlPalette.Command> commands() {
+	List<HlPalette.Command> l = new ArrayList<>();
+	l.add(new HlPalette.Command("Inventory", "inv", "Window", () -> dockwnd(invwnd)));
+	l.add(new HlPalette.Command("Equipment", "equ", "Window", () -> dockwnd(equwnd)));
+	l.add(new HlPalette.Command("Character sheet", "chr", "Window", () -> dockwnd(chrwdg)));
+	l.add(new HlPalette.Command("Kith & Kin", "bud", "Window", () -> dockwnd(zerg)));
+	l.add(new HlPalette.Command("Map", "map", "Window", this::togglemap));
+	l.add(new HlPalette.Command("Options", "opt", "Window", () -> dockwnd(opts)));
+	l.add(new HlPalette.Command("Icon settings", "ico", "Window", this::toggleicons));
+	l.add(new HlPalette.Command("Chat", "chat", "Toggle", this::togglechat));
+	l.add(new HlPalette.Command("Personal claims", "claim", "Overlay", () -> olclaim = toggleol("cplot", !olclaim)));
+	l.add(new HlPalette.Command("Village claims", "vil", "Overlay", () -> olvil = toggleol("vlg", !olvil)));
+	l.add(new HlPalette.Command("Provinces", "rlm", "Overlay", () -> olrlm = toggleol("prov", !olrlm)));
+	l.add(new HlPalette.Command("Hide interface", "eye", "Toggle", this::toggleui));
+	l.add(new HlPalette.Command("Switch character", "chr", "Session", () -> act("lo", "cs")));
+	l.add(new HlPalette.Command("Log out", "x", "Session", () -> act("lo")));
+	return(l);
+    }
+
+    public List<Widget> meterlist() {
+	return(meters);
+    }
+
+    private boolean toggleol(String tag, boolean a) {
+	if(map != null) {
+	    if(a)
+		map.enol(tag);
+	    else
+		map.disol(tag);
+	}
+	return(a);
+    }
+
+    public void palette(boolean show) {
+	if(show)
+	    palette.open();
+	else
+	    palette.close();
+    }
+
+    private void opencraft() {
+	palette.open();
+	if(menu != null) {
+	    for(MenuGrid.PagButton b : menu.children((MenuGrid.Pagina)null)) {
+		try {
+		    if(b.name().equalsIgnoreCase("Craft")) {
+			paletteScope(b.pag);
+			break;
+		    }
+		} catch(Loading l) {
+		}
+	    }
+	}
+    }
+
+    private void paletteScope(MenuGrid.Pagina p) {
+	palette.scope(p);
+    }
+
+    private void togglemap() {
+	togglewnd(mapfile);
+	if(mapfile != null)
+	    Utils.setprefb("wndvis-map", mapfile.visible());
+    }
+
+    private void toggleicons() {
+	if(iconconf == null)
+	    return;
+	if(iconwnd == null) {
+	    iconwnd = new GobIcon.SettingsWindow(iconconf).reqclose(() -> {
+		    if(iconwnd != null)
+			iconwnd.reqdestroy();
+		    iconwnd = null;
+		});
+	    fitwdg(GameUI.this.add(iconwnd, Utils.getprefc("wndc-icon", new Coord(200, 200))));
+	} else {
+	    iconwnd.reqclose();
+	}
+    }
+
+    private void togglechat() {
+	if(chat.targetshow) {
+	    chat.sshow(false);
+	} else {
+	    chat.sshow(true);
+	    setfocus(chat);
+	}
+	Utils.setprefb("chatvis", chat.targetshow);
+	hllayout();
+    }
+
+    /* Open a window docked next to the rail, or close it. A docked window
+     * that is dragged away floats from then on, until it is opened from
+     * the rail again. */
+    private void dockwnd(Window wnd) {
+	if(wnd == null)
+	    return;
+	if(wnd.visible()) {
+	    wnd.hide();
+	    return;
+	}
+	if(!docked.contains(wnd))
+	    docked.add(wnd);
+	dockpos.remove(wnd);
+	wnd.show();
+	wnd.raise();
+	setfocus(wnd);
+	docklayout();
+    }
+
+    private void docklayout() {
+	if(rail == null)
+	    return;
+	int x = rail.c.x + rail.sz.x + HlTheme.gap, y = rail.c.y;
+	for(Window w : new ArrayList<>(docked)) {
+	    if(w.parent == null) {
+		docked.remove(w);
+		continue;
+	    }
+	    if(!w.visible())
+		continue;
+	    Coord had = dockpos.get(w);
+	    if((had != null) && (had.dist(w.c) > UI.scale(16))) {
+		docked.remove(w);
+		dockpos.remove(w);
+		continue;
+	    }
+	    Coord want = Coord.of(x, y);
+	    w.c = want;
+	    dockpos.put(w, want);
+	    x += w.sz.x + HlTheme.gap;
+	}
+    }
+
+    /* Place the shell around the edges of the screen. */
+    public void hllayout() {
+	if((rail == null) || (sz.x == 0))
+	    return;
+	int m = HlTheme.marg, gap = HlTheme.gap;
+	status.c = Coord.of((sz.x - status.sz.x) / 2, m);
+	vitals.c = Coord.of(m, m);
+	buffs.c = Coord.of(m, vitals.c.y + vitals.sz.y + gap);
+	if(party != null)
+	    party.c = Coord.of(m, buffs.c.y + Math.max(buffs.sz.y, UI.scale(36)) + gap);
+	rail.c = Coord.of(m, Math.max(UI.scale(170), (sz.y - rail.sz.y) / 2 - UI.scale(60)));
+	int rx = sz.x - m, ry = m;
+	for(HlCard c : new HlCard[] {mapcard, qqcard, fightcard}) {
+	    if((c.cont == null) || !c.visible())
+		continue;
+	    c.c = Coord.of(rx - c.sz.x, ry);
+	    ry += c.sz.y + gap;
+	}
+	int cw = Math.min(UI.scale(440), sz.x / 3);
+	chat.resize(cw);
+	chat.move(Coord.of(m, sz.y - m));
+	int bx = (sz.x - bar.sz.x) / 2;
+	if(chat.visible())
+	    bx = Math.max(bx, m + cw + gap);
+	bar.c = Coord.of(Math.min(bx, sz.x - bar.sz.x - m), sz.y - bar.sz.y - m);
+	palette.c = Coord.of((sz.x - palette.sz.x) / 2, (int)(sz.y * 0.16));
+	docklayout();
     }
 
     protected void attached() {
 	iconconf = loadiconconf();
 	super.attached();
-    }
-
-    public static final KeyBinding kb_srch = KeyBinding.get("scm-srch", KeyMatch.forchar('Z', KeyMatch.C));
-    private void menubuttons(Widget bg) {
-	brpanel.add(new MenuButton("csearch", kb_srch, "Search actions...") {
-		public void click() {
-		    if(srchwnd == null)
-			return;
-		    if(srchwnd.visible() && !srchwnd.hasfocus)
-			this.setfocus(srchwnd);
-		    else
-			togglewnd(srchwnd);
-		}
-	    }, bg.c);
-    }
-
-    /* Ice cream */
-    private final IButton[] fold_br = new IButton[4];
-    private final IButton[] fold_bl = new IButton[4];
-    private void updfold(boolean reset) {
-	int br;
-	if(brpanel.tvis && menupanel.tvis)
-	    br = 0;
-	else if(brpanel.tvis && !menupanel.tvis)
-	    br = 1;
-	else if(!brpanel.tvis && !menupanel.tvis)
-	    br = 2;
-	else
-	    br = 3;
-	for(int i = 0; i < fold_br.length; i++)
-	    fold_br[i].show(i == br);
-
-	int bl;
-	if(blpanel.tvis && mapmenupanel.tvis)
-	    bl = 0;
-	else if(blpanel.tvis && !mapmenupanel.tvis)
-	    bl = 1;
-	else if(!blpanel.tvis && !mapmenupanel.tvis)
-	    bl = 2;
-	else
-	    bl = 3;
-	for(int i = 0; i < fold_bl.length; i++)
-	    fold_bl[i].show(i == bl);
-
-	if(reset)
-	    resetui();
-    }
-
-    private void foldbuttons() {
-	final Tex rdnbg = Resource.loadtex("gfx/hud/rbtn-maindwn");
-	final Tex rupbg = Resource.loadtex("gfx/hud/rbtn-upbg");
-	fold_br[0] = new IButton("gfx/hud/rbtn-dwn", "", "-d", "-h") {
-		public void draw(GOut g) {g.image(rdnbg, Coord.z); super.draw(g);}
-		public void click() {
-		    menupanel.cshow(false);
-		    updfold(true);
-		}
-	    };
-	fold_br[1] = new IButton("gfx/hud/rbtn-dwn", "", "-d", "-h") {
-		public void draw(GOut g) {g.image(rdnbg, Coord.z); super.draw(g);}
-		public void click() {
-		    brpanel.cshow(false);
-		    updfold(true);
-		}
-	    };
-	fold_br[2] = new IButton("gfx/hud/rbtn-up", "", "-d", "-h") {
-		public void draw(GOut g) {g.image(rupbg, Coord.z); super.draw(g);}
-		public void click() {
-		    menupanel.cshow(true);
-		    updfold(true);
-		}
-		public void presize() {
-		    this.c = parent.sz.sub(this.sz);
-		}
-	    };
-	fold_br[3] = new IButton("gfx/hud/rbtn-dwn", "", "-d", "-h") {
-		public void draw(GOut g) {g.image(rdnbg, Coord.z); super.draw(g);}
-		public void click() {
-		    brpanel.cshow(true);
-		    updfold(true);
-		}
-	    };
-	menupanel.add(fold_br[0], 0, 0);
-	fold_br[0].lower();
-	brpanel.adda(fold_br[1], brpanel.sz.x, UI.scale(32), 1, 1);
-	adda(fold_br[2], 1, 1);
-	fold_br[2].lower();
-	menupanel.add(fold_br[3], 0, 0);
-	fold_br[3].lower();
-
-	final Tex ldnbg = Resource.loadtex("gfx/hud/lbtn-bgs");
-	final Tex lupbg = Resource.loadtex("gfx/hud/lbtn-upbg");
-	fold_bl[0] = new IButton("gfx/hud/lbtn-dwn", "", "-d", "-h") {
-		public void click() {
-		    mapmenupanel.cshow(false);
-		    updfold(true);
-		}
-	    };
-	fold_bl[1] = new IButton("gfx/hud/lbtn-dwn", "", "-d", "-h") {
-		public void draw(GOut g) {g.image(ldnbg, Coord.z); super.draw(g);}
-		public void click() {
-		    blpanel.cshow(false);
-		    updfold(true);
-		}
-	    };
-	fold_bl[2] = new IButton("gfx/hud/lbtn-up", "", "-d", "-h") {
-		public void draw(GOut g) {g.image(lupbg, Coord.z); super.draw(g);}
-		public void click() {
-		    mapmenupanel.cshow(true);
-		    updfold(true);
-		}
-		public void presize() {
-		    this.c = new Coord(0, parent.sz.y - sz.y);
-		}
-	    };
-	fold_bl[3] = new IButton("gfx/hud/lbtn-dwn", "", "-d", "-h") {
-		public void click() {
-		    blpanel.cshow(true);
-		    updfold(true);
-		}
-	    };
-	mapmenupanel.add(fold_bl[0], 0, 0);
-	blpanel.adda(fold_bl[1], 0, UI.scale(33), 0, 1);
-	adda(fold_bl[2], 0, 1);
-	fold_bl[2].lower();
-	mapmenupanel.add(fold_bl[3], 0, 0);
-
-	updfold(false);
     }
 
     protected void added() {
@@ -476,94 +503,6 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	super.dispose();
     }
     
-    public class Hidepanel extends Widget {
-	public final String id;
-	public final Coord g;
-	public final Indir<Coord> base;
-	public boolean tvis;
-	private double cur;
-
-	public Hidepanel(String id, Indir<Coord> base, Coord g) {
-	    this.id = id;
-	    this.base = base;
-	    this.g = g;
-	    cur = show(tvis = Utils.getprefb(id + "-visible", true))?0:1;
-	}
-
-	public <T extends Widget> T add(T child) {
-	    super.add(child);
-	    pack();
-	    if(parent != null)
-		move();
-	    return(child);
-	}
-
-	public Coord base() {
-	    if(base != null) return(base.get());
-	    return(new Coord((g.x > 0)?parent.sz.x:(g.x < 0)?0:((parent.sz.x - this.sz.x) / 2),
-			     (g.y > 0)?parent.sz.y:(g.y < 0)?0:((parent.sz.y - this.sz.y) / 2)));
-	}
-
-	public void move(double a) {
-	    cur = a;
-	    Coord c = new Coord(base());
-	    if(g.x < 0)
-		c.x -= (int)(sz.x * a);
-	    else if(g.x > 0)
-		c.x -= (int)(sz.x * (1 - a));
-	    if(g.y < 0)
-		c.y -= (int)(sz.y * a);
-	    else if(g.y > 0)
-		c.y -= (int)(sz.y * (1 - a));
-	    this.c = c;
-	}
-
-	public void move() {
-	    move(cur);
-	}
-
-	public void presize() {
-	    move();
-	}
-
-	public void cresize(Widget ch) {
-	    sz = contentsz();
-	}
-
-	public boolean mshow(final boolean vis) {
-	    clearanims(Anim.class);
-	    if(vis)
-		show();
-	    new NormAnim(0.25) {
-		final double st = cur, f = vis?0:1;
-
-		public void ntick(double a) {
-		    if((a == 1.0) && !vis)
-			hide();
-		    move(st + (Utils.smoothstep(a) * (f - st)));
-		}
-	    };
-	    tvis = vis;
-	    updfold(false);
-	    return(vis);
-	}
-
-	public boolean mshow() {
-	    return(mshow(Utils.getprefb(id + "-visible", true)));
-	}
-
-	public boolean cshow(boolean vis) {
-	    Utils.setprefb(id + "-visible", vis);
-	    if(vis != tvis)
-		mshow(vis);
-	    return(vis);
-	}
-
-	public void cdestroy(Widget w) {
-	    parent.cdestroy(w);
-	}
-    }
-
     public static class Hidewnd extends Window {
 	public Hidewnd(Coord sz, String cap, boolean lg) {
 	    super(sz, cap, lg);
@@ -932,8 +871,9 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 		     * existing mapfile with a new one is better. */
 		    throw(new RuntimeException("failed to load mapfile", e));
 		}
-		mmap = blpanel.add(new CornerMap(UI.scale(new Coord(133, 133)), file), minimapc);
-		mmap.lower();
+		mmap = mapcard.set(new CornerMap(UI.scale(new Coord(190, 190)), file));
+		mapcard.show();
+		hllayout();
 		mapfile = new MapWnd(file, map, Utils.getprefc("wndsz-map", UI.scale(new Coord(700, 500))), "Map");
 		mapfile.reqclose(() -> {
 		    Utils.setprefb("wndvis-map", false);
@@ -943,11 +883,14 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 		add(mapfile, Utils.getprefc("wndc-map", new Coord(50, 50)));
 	    }
 	} else if(place == "menu") {
-	    menu = (MenuGrid)brpanel.add(child, menugridc);
-	    fitwdg(srchwnd = GameUI.this.add(new MenuSearch.Main(menu), Utils.getprefc("wndc-srch", UI.scale(200, 200))));
-	    srchwnd.reqclose(srchwnd::hide).hide();
+	    /* The grid itself is not shown; the palette browses it, and its
+	     * hotkeys keep working while it is hidden. */
+	    menu = add((MenuGrid)child, Coord.of(-10000, -10000));
+	    menu.hide();
 	} else if(place == "fight") {
-	    fv = urpanel.add((Fightview)child, 0, 0);
+	    fv = fightcard.set((Fightview)child);
+	    fightcard.show();
+	    hllayout();
 	} else if(place == "fsess") {
 	    add(child, Coord.z);
 	} else if(place == "inv") {
@@ -959,13 +902,15 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	    invwnd.add(maininv = (Inventory)child, Coord.z);
 	    invwnd.pack();
 	    invwnd.hide();
-	    add(invwnd, Utils.getprefc("wndc-inv", new Coord(100, 100)));
+	    add(invwnd, Coord.z);
 	} else if(place == "equ") {
 	    equwnd = new Hidewnd(Coord.z, "Equipment");
 	    equwnd.add(child, Coord.z);
+	    if(child instanceof Equipory)
+		bar.hands.equ = (Equipory)child;
 	    equwnd.pack();
 	    equwnd.hide();
-	    add(equwnd, Utils.getprefc("wndc-equ", new Coord(400, 10)));
+	    add(equwnd, Coord.z);
 	} else if(place == "hand") {
 	    GItem g = add((GItem)child);
 	    Coord lc = (Coord)args[1];
@@ -1010,30 +955,19 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	} else if(place == "chat") {
 	    chat.addchild(child);
 	} else if(place == "party") {
-	    add(child, portrait.pos("bl").adds(0, 10));
+	    party = add(child, Coord.z);
+	    hllayout();
 	} else if(place == "meter") {
-	    int x = (meters.size() % 3) * (IMeter.fsz.x + UI.scale(5));
-	    int y = (meters.size() / 3) * (IMeter.fsz.y + UI.scale(2));
-	    ulpanel.add(child, portrait.c.x + portrait.sz.x + UI.scale(10) + x, portrait.c.y + y);
+	    /* Shown by the vitals card. */
+	    add(child, Coord.of(-10000, -10000));
+	    child.hide();
 	    meters.add(child);
 	} else if(place == "buff") {
 	    buffs.addchild(child);
 	} else if(place == "qq") {
-	    if(qqview != null)
-		qqview.reqdestroy();
-	    final Widget cref = qqview = child;
-	    add(new AlignPanel() {
-		    {add(cref);}
-
-		    protected Coord getc() {
-			return(new Coord(10, mapmenupanel.c.y - this.sz.y - 10));
-		    }
-
-		    public void cdestroy(Widget ch) {
-			qqview = null;
-			destroy();
-		    }
-		});
+	    qqview = qqcard.set(child);
+	    qqcard.show();
+	    hllayout();
 	} else if(place == "misc") {
 	    Coord c;
 	    int a = 1;
@@ -1147,6 +1081,8 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	    }
 	} else if(w == chrwdg) {
 	    chrwdg = null;
+	} else if(w == party) {
+	    party = null;
 	}
 	meters.remove(w);
     }
@@ -1187,27 +1123,23 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
     }
 
     public void draw(GOut g) {
-	beltwdg.c = new Coord(chat.c.x, Math.min(chat.c.y - beltwdg.sz.y, sz.y - beltwdg.sz.y));
 	super.draw(g);
-	int by = sz.y;
-	if(chat.visible())
-	    by = Math.min(by, chat.c.y);
-	if(beltwdg.visible())
-	    by = Math.min(by, beltwdg.c.y);
+	/* Messages and the command line appear above the action bar. */
+	int mx = bar.c.x, by = bar.visible() ? bar.c.y - HlTheme.gap : sz.y - HlTheme.marg;
 	if(cmdline != null) {
-	    drawcmd(g, new Coord(blpw + UI.scale(10), by -= UI.scale(20)));
+	    drawcmd(g, new Coord(mx + UI.scale(4), by -= UI.scale(20)));
 	} else if(lastmsg != null) {
 	    if((Utils.rtime() - msgtime) > 3.0) {
 		lastmsg = null;
 	    } else {
-		g.chcolor(0, 0, 0, 192);
-		g.frect(new Coord(blpw + UI.scale(8), by - UI.scale(22)), lastmsg.sz().add(UI.scale(4), UI.scale(4)));
-		g.chcolor();
-		g.image(lastmsg.tex(), new Coord(blpw + UI.scale(10), by -= UI.scale(20)));
+		Coord tsz = lastmsg.sz(), pm = UI.scale(8, 4);
+		Coord ul = Coord.of(mx, by - tsz.y - (pm.y * 2));
+		HlDraw.panel(g, ul, tsz.add(pm.mul(2)), HlTheme.bg, HlTheme.bg2, HlTheme.edge, 5, false);
+		g.image(lastmsg.tex(), ul.add(pm));
 	    }
 	}
 	if(!chat.visible()) {
-	    chat.drawsmall(g, new Coord(blpw + UI.scale(10), by), UI.scale(100));
+	    chat.drawsmall(g, new Coord(HlTheme.marg + UI.scale(4), sz.y - HlTheme.marg), UI.scale(100));
 	}
     }
     
@@ -1340,6 +1272,7 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	    afk = false;
 	}
 	mapfiletick();
+	hllayout();
     }
     
     public void uimsg(String msg, Object... args) {
@@ -1504,71 +1437,12 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
     public static final KeyBinding kb_chr = KeyBinding.get("chr", KeyMatch.forchar('T', KeyMatch.C));
     public static final KeyBinding kb_bud = KeyBinding.get("bud", KeyMatch.forchar('B', KeyMatch.C));
     public static final KeyBinding kb_opt = KeyBinding.get("opt", KeyMatch.forchar('O', KeyMatch.C));
-    private static final Tex menubg = Resource.loadtex("gfx/hud/rbtn-bg");
-    public class MainMenu extends Widget {
-	public MainMenu() {
-	    super(menubg.sz());
-	    add(new MenuCheckBox("rbtn-inv", kb_inv, "Inventory"), 0, 0).state(() -> wndstate(invwnd)).click(() -> togglewnd(invwnd));
-	    add(new MenuCheckBox("rbtn-equ", kb_equ, "Equipment"), 0, 0).state(() -> wndstate(equwnd)).click(() -> togglewnd(equwnd));
-	    add(new MenuCheckBox("rbtn-chr", kb_chr, "Character Sheet"), 0, 0).state(() -> wndstate(chrwdg)).click(() -> togglewnd(chrwdg));
-	    add(new MenuCheckBox("rbtn-bud", kb_bud, "Kith & Kin"), 0, 0).state(() -> wndstate(zerg)).click(() -> togglewnd(zerg));
-	    add(new MenuCheckBox("rbtn-opt", kb_opt, "Options"), 0, 0).state(() -> wndstate(opts)).click(() -> togglewnd(opts));
-	}
-
-	public void draw(GOut g) {
-	    g.image(menubg, Coord.z);
-	    super.draw(g);
-	}
-    }
-
     public static final KeyBinding kb_map = KeyBinding.get("map", KeyMatch.forchar('A', KeyMatch.C));
     public static final KeyBinding kb_claim = KeyBinding.get("ol-claim", KeyMatch.nil);
     public static final KeyBinding kb_vil = KeyBinding.get("ol-vil", KeyMatch.nil);
     public static final KeyBinding kb_rlm = KeyBinding.get("ol-rlm", KeyMatch.nil);
     public static final KeyBinding kb_ico = KeyBinding.get("map-icons", KeyMatch.nil);
-    private static final Tex mapmenubg = Resource.loadtex("gfx/hud/lbtn-bg");
-    public class MapMenu extends Widget {
-	private void toggleol(String tag, boolean a) {
-	    if(map != null) {
-		if(a)
-		    map.enol(tag);
-		else
-		    map.disol(tag);
-	    }
-	}
-
-	public MapMenu() {
-	    super(mapmenubg.sz());
-	    add(new MenuCheckBox("lbtn-claim", kb_claim, "Display personal claims"), 0, 0).changed(a -> toggleol("cplot", a));
-	    add(new MenuCheckBox("lbtn-vil", kb_vil, "Display village claims"), 0, 0).changed(a -> toggleol("vlg", a));
-	    add(new MenuCheckBox("lbtn-rlm", kb_rlm, "Display provinces"), 0, 0).changed(a -> toggleol("prov", a));
-	    add(new MenuCheckBox("lbtn-map", kb_map, "Map")).state(() -> wndstate(mapfile)).click(() -> {
-		    togglewnd(mapfile);
-		    if(mapfile != null)
-			Utils.setprefb("wndvis-map", mapfile.visible());
-		});
-	    add(new MenuCheckBox("lbtn-ico", kb_ico, "Icon settings"), 0, 0).state(() -> wndstate(iconwnd)).click(() -> {
-		    if(iconconf == null)
-			return;
-		    if(iconwnd == null) {
-			iconwnd = new GobIcon.SettingsWindow(iconconf).reqclose(() -> {
-			    if(iconwnd != null)
-				iconwnd.reqdestroy();
-			    iconwnd = null;
-			});
-			fitwdg(GameUI.this.add(iconwnd, Utils.getprefc("wndc-icon", new Coord(200, 200))));
-		    } else {
-			iconwnd.reqclose();
-		    }
-		});
-	}
-
-	public void draw(GOut g) {
-	    g.image(mapmenubg, Coord.z);
-	    super.draw(g);
-	}
-    }
-
+    public static final KeyBinding kb_palette = KeyBinding.get("hl-palette", KeyMatch.forcode(KeyEvent.VK_SPACE, 0));
     public static final KeyBinding kb_shoot = KeyBinding.get("screenshot", KeyMatch.forchar('S', KeyMatch.M));
     public static final KeyBinding kb_chat = KeyBinding.get("chat-toggle", KeyMatch.forchar('C', KeyMatch.C));
     public static final KeyBinding kb_hide = KeyBinding.get("ui-toggle", KeyMatch.nil);
@@ -1589,6 +1463,39 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	    return(true);
 	} else if(kb_switchchr.key().match(ev)) {
 	    act("lo", "cs");
+	    return(true);
+	} else if(kb_palette.key().match(ev)) {
+	    palette(!palette.visible());
+	    return(true);
+	} else if(kb_inv.key().match(ev)) {
+	    dockwnd(invwnd);
+	    return(true);
+	} else if(kb_equ.key().match(ev)) {
+	    dockwnd(equwnd);
+	    return(true);
+	} else if(kb_chr.key().match(ev)) {
+	    dockwnd(chrwdg);
+	    return(true);
+	} else if(kb_bud.key().match(ev)) {
+	    dockwnd(zerg);
+	    return(true);
+	} else if(kb_opt.key().match(ev)) {
+	    dockwnd(opts);
+	    return(true);
+	} else if(kb_map.key().match(ev)) {
+	    togglemap();
+	    return(true);
+	} else if(kb_ico.key().match(ev)) {
+	    toggleicons();
+	    return(true);
+	} else if(kb_claim.key().match(ev)) {
+	    olclaim = toggleol("cplot", !olclaim);
+	    return(true);
+	} else if(kb_vil.key().match(ev)) {
+	    olvil = toggleol("vlg", !olvil);
+	    return(true);
+	} else if(kb_rlm.key().match(ev)) {
+	    olrlm = toggleol("prov", !olrlm);
 	    return(true);
 	} else if(kb_chat.key().match(ev)) {
 	    if(chat.visible() && !chat.hasfocus) {
@@ -1611,44 +1518,45 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
     }
 
     private int uimode = 1;
+    private Widget[] shell() {
+	return(new Widget[] {rail, status, vitals, buffs, mapcard, qqcard, fightcard, bar, chat});
+    }
+    private final Map<Widget, Boolean> shellvis = new HashMap<>();
+
+    /* Mode 0 and 1 show the interface, mode 2 hides it. */
     public void toggleui(int mode) {
-	Hidepanel[] panels = {blpanel, brpanel, ulpanel, umpanel, urpanel, menupanel, mapmenupanel};
-	switch(uimode = mode) {
-	case 0:
-	    for(Hidepanel p : panels)
-		p.mshow(true);
-	    break;
-	case 1:
-	    for(Hidepanel p : panels)
-		p.mshow();
-	    break;
-	case 2:
-	    for(Hidepanel p : panels)
-		p.mshow(false);
-	    break;
+	uimode = mode;
+	if(mode == 2) {
+	    shellvis.clear();
+	    for(Widget w : shell()) {
+		shellvis.put(w, w.visible());
+		w.hide();
+	    }
+	} else {
+	    for(Widget w : shell()) {
+		Boolean v = shellvis.get(w);
+		if((v == null) || v)
+		    w.show();
+	    }
+	    shellvis.clear();
 	}
     }
 
     public void resetui() {
-	Hidepanel[] panels = {blpanel, brpanel, ulpanel, umpanel, urpanel, menupanel, mapmenupanel};
-	for(Hidepanel p : panels)
-	    p.cshow(p.tvis);
-	uimode = 1;
+	toggleui(1);
     }
 
     public void toggleui() {
-	toggleui((uimode + 1) % 3);
+	toggleui((uimode == 2) ? 1 : 2);
     }
 
     public void resize(Coord sz) {
 	super.resize(sz);
-	chat.resize(sz.x - blpw - brpw);
-	chat.move(new Coord(blpw, sz.y));
 	if(map != null)
 	    map.resize(sz);
 	if(prog != null)
 	    prog.move(sz.sub(prog.sz).mul(0.5, 0.35));
-	beltwdg.c = new Coord(blpw + UI.scale(10), sz.y - beltwdg.sz.y - UI.scale(5));
+	hllayout();
     }
     
     public void presize() {
@@ -1833,16 +1741,6 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	}
     }
     
-    {
-	String val = Utils.getpref("belttype", "n");
-	if(val.equals("n")) {
-	    beltwdg = add(new NKeyBelt());
-	} else if(val.equals("f")) {
-	    beltwdg = add(new FKeyBelt());
-	} else {
-	    beltwdg = add(new NKeyBelt());
-	}
-    }
     
     private Map<String, Console.Command> cmdmap = new TreeMap<String, Console.Command>();
     {
@@ -1854,19 +1752,6 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 		Object[] ad = new Object[args.length - 1];
 		System.arraycopy(args, 1, ad, 0, ad.length);
 		wdgmsg("act", ad);
-	});
-	cmdmap.put("belt", (cons, args) -> {
-	    if(args[1].equals("f")) {
-		beltwdg.destroy();
-		beltwdg = add(new FKeyBelt());
-		Utils.setpref("belttype", "f");
-		resize(sz);
-	    } else if(args[1].equals("n")) {
-		beltwdg.destroy();
-		beltwdg = add(new NKeyBelt());
-		Utils.setpref("belttype", "n");
-		resize(sz);
-	    }
 	});
 	cmdmap.put("chrmap", (cons, args) -> {
 	    Utils.setpref("mapfile/" + GameUI.this.chrid, args[1]);

@@ -81,6 +81,8 @@ public class Equipory extends Widget implements DTarget {
 	}
     }
     Map<GItem, Collection<WItem>> wmap = new HashMap<>();
+    /* The item in each equipment slot, for views outside this widget. */
+    public final GItem[] slotitems = new GItem[ecoords.length];
     private final Avaview ava;
 
     @RName("epry")
@@ -131,8 +133,10 @@ public class Equipory extends Widget implements DTarget {
 	    ArrayList<WItem> v = new ArrayList<>();
 	    for(int i = 0; i < args.length; i++) {
 		int ep = Utils.iv(args[i]);
-		if(ep < ecoords.length)
+		if(ep < ecoords.length) {
 		    v.add(add(new WItem(g), ecoords[ep].add(1, 1)));
+		    slotitems[ep] = g;
+		}
 	    }
 	    v.trimToSize();
 	    wmap.put(g, v);
@@ -147,6 +151,10 @@ public class Equipory extends Widget implements DTarget {
 	    GItem i = (GItem)w;
 	    for(WItem v : wmap.remove(i))
 		ui.destroy(v);
+	    for(int e = 0; e < slotitems.length; e++) {
+		if(slotitems[e] == i)
+		    slotitems[e] = null;
+	    }
 	}
     }
 

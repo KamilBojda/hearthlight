@@ -550,6 +550,14 @@ public class MenuGrid extends Widget implements KeyBinding.Bindable {
 	}
     }
 
+    /* The buttons directly under a category (null for the top level), sorted. */
+    public List<PagButton> children(Pagina p) {
+	List<PagButton> ret = new ArrayList<>();
+	cons(p, ret);
+	ret.sort(Comparator.comparing(PagButton::sortkey));
+	return(ret);
+    }
+
     public void change(Pagina dst) {
 	this.cur = dst;
 	curoff = 0;

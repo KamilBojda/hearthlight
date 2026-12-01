@@ -370,7 +370,7 @@ public class ChatUI extends Widget {
 	}
 
 	public void draw(GOut g) {
-	    g.chcolor(0, 0, 0, 128);
+	    g.chcolor(0, 0, 0, 40);
 	    g.frect(Coord.z, sz);
 	    g.chcolor();
 	    int sy = (int)Math.round(dy), h = ih(), w = iw();
@@ -1199,8 +1199,10 @@ public class ChatUI extends Widget {
 			int len = raw.charat(maxnmw - ellw);
 			raw = tf.render(name.substring(0, len) + "...");
 		    }
-		    BufferedImage img = raw.img;
-		    rname = namedeco(name, img, uc[urgency = urg]);
+		    urgency = urg;
+		    Color col = (urg == 0) ? HlTheme.text : (urg == 1) ? new Color(120, 190, 255) : (urg == 2) ? HlTheme.hot : new Color(255, 110, 90);
+		    String shown = raw.text;
+		    rname = new Text(name, HlTheme.bold.render(shown, col).img);
 		}
 		return(rname);
 	    }
@@ -1250,8 +1252,13 @@ public class ChatUI extends Widget {
 		    if(y >= sz.y)
 			break;
 		    DarkChannel ch = chls.get(i);
-		    if(ch.chan == sel)
-			g.image(chanseld, Coord.of(0, y));
+		    if(ch.chan == sel) {
+			g.chcolor(HlTheme.alpha(HlTheme.accent, 48));
+			g.frect(Coord.of(0, y), Coord.of(sz.x, chanseld.sz().y));
+			g.chcolor(HlTheme.accent);
+			g.frect(Coord.of(0, y), Coord.of(UI.scale(2), chanseld.sz().y));
+			g.chcolor();
+		    }
 		    Tex name = ch.rname().tex(), icon = null;
 		    try {
 			icon = ch.ricon();
@@ -1265,7 +1272,9 @@ public class ChatUI extends Widget {
 			g.aimage(icon, Coord.of(x, my), 0.0, 0.5); x += icon.sz().x;
 			g.aimage(name, Coord.of(x, my), 0.0, 0.5);
 		    }
-		    g.image(chandiv, Coord.of(0, y + chanseld.sz().y));
+		    g.chcolor(HlTheme.alpha(HlTheme.edge, 90));
+		    g.frect(Coord.of(UI.scale(6), y + chanseld.sz().y), Coord.of(sz.x - UI.scale(12), Math.max(1, UI.scale(1))));
+		    g.chcolor();
 		}
 	    }
 	}
@@ -1460,16 +1469,12 @@ public class ChatUI extends Widget {
     private static final Tex bmf = Resource.loadtex("gfx/hud/chat-mid");
     private static final Tex bcbd = Resource.loadtex("gfx/hud/chat-close-g");
     public void draw(GOut g) {
-	g.rimage(Window.bg, marg, sz.sub(marg.x * 2, marg.y));
+	HlDraw.card(g, Coord.of(marg.x, UI.scale(2)), sz.sub(marg.x * 2, UI.scale(2)));
 	super.draw(g);
-	g.image(bulc, new Coord(0, 0));
-	g.image(burc, new Coord(sz.x - burc.sz().x, 0));
-	g.rimagev(bvlb, new Coord(0, bulc.sz().y), sz.y - bulc.sz().y);
-	g.rimagev(bvrb, new Coord(sz.x - bvrb.sz().x, burc.sz().y), sz.y - burc.sz().y);
-	g.rimageh(bhb, new Coord(bulc.sz().x, 0), sz.x - bulc.sz().x - burc.sz().x);
-	g.aimage(bmf, new Coord(sz.x / 2, 0), 0.5, 0);
-	if((sel == null) || (sel.cb == null))
-	    g.aimage(bcbd, new Coord(sz.x, 0), 1, 0);
+	g.chcolor(HlTheme.alpha(HlTheme.accent, 170));
+	for(int i = -1; i <= 1; i++)
+	    g.frect(Coord.of((sz.x / 2) + (i * UI.scale(10)) - UI.scale(3), UI.scale(6)), Coord.of(UI.scale(6), UI.scale(2)));
+	g.chcolor();
     }
 
     private static final Resource notifsfx = Resource.local().loadwait("sfx/hud/chat");

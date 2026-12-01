@@ -1,0 +1,96 @@
+package haven;
+
+import java.awt.Color;
+import java.util.*;
+
+/* The vitals card: health, stamina and energy as slim labelled bars. The
+ * server's meter widgets stay hidden; this card reads their values. */
+public class HlVitals extends Widget {
+    private static final String[] kinds = {"/hp", "/stam", "/nrj"};
+    private static final String[] labels = {"HP", "STA", "NRG"};
+    private static final int[] scales = {100, 100, 10000};
+    private final GameUI gui;
+    private final Tex[] ltex = new Tex[3];
+    private final String[] nstr = new String[3];
+    private final Tex[] ntex = new Tex[3];
+    private final int barh = UI.scale(10), lw = UI.scale(32), pad = HlTheme.pad, rowh = UI.scale(16);
+
+    public HlVitals(GameUI gui) {
+	super(UI.scale(230, 0));
+	resize(Coord.of(sz.x, (pad * 2) + (rowh * 3) - (rowh - barh)));
+	this.gui = gui;
+	for(int i = 0; i < 3; i++)
+	    ltex[i] = HlTheme.label.render(labels[i], HlTheme.dim).tex();
+    }
+
+    private IMeter meter(int i) {
+	for(Widget w : gui.meterlist()) {
+	    if(w instanceof IMeter) {
+		try {
+		    if(((IMeter)w).bg.get().name.endsWith(kinds[i]))
+			return((IMeter)w);
+		} catch(Loading l) {
+		}
+	    }
+	}
+	return(null);
+    }
+
+    private int rowy(int i) {
+	return(pad + (i * rowh));
+    }
+
+    public void draw(GOut g) {
+	HlDraw.card(g, Coord.z, sz);
+	int bx = pad + lw, bw = sz.x - bx - pad;
+	for(int i = 0; i < 3; i++) {
+	    int y = rowy(i);
+	    g.image(ltex[i], Coord.of(pad, y + ((barh - ltex[i].sz().y) / 2)));
+	    HlDraw.field(g, Coord.of(bx, y), Coord.of(bw, barh), HlTheme.slot, HlTheme.slotedge, 3);
+	    IMeter m = meter(i);
+	    if(m == null)
+		continue;
+	    StringBuilder num = new StringBuilder();
+	    for(LayerMeter.Meter l : m.meters) {
+		double a = Utils.clip(l.a, 0, 1);
+		g.chcolor(l.c);
+		g.frect(Coord.of(bx + 1, y + 1), Coord.of((int)Math.round((bw - 2) * a), barh - 2));
+		if(num.length() > 0)
+		    num.append(" / ");
+		num.append((int)Math.round(a * scales[i]));
+	    }
+	    g.chcolor();
+	    String s = num.toString();
+	    if(!s.equals(nstr[i])) {
+		nstr[i] = s;
+		BufferedImageHolder.dispose(ntex[i]);
+		java.awt.image.BufferedImage img = HlTheme.label.render(s, Color.WHITE).img;
+		ntex[i] = new TexI(Utils.outline2(img, Color.BLACK));
+	    }
+	    g.aimage(ntex[i], Coord.of(bx + (bw / 2), y + (barh / 2)), 0.5, 0.5);
+	}
+    }
+
+    private static class BufferedImageHolder {
+	static void dispose(Tex t) {
+	    if(t != null)
+		t.dispose();
+	}
+    }
+
+    public Object tooltip(Coord c, Widget prev) {
+	for(int i = 0; i < 3; i++) {
+	    int y = rowy(i);
+	    if((c.y >= y - UI.scale(3)) && (c.y < y + barh + UI.scale(3))) {
+		IMeter m = meter(i);
+		if(m != null)
+		    return(m.tooltip(Coord.z, prev));
+	    }
+	}
+	return(super.tooltip(c, prev));
+    }
+
+    public boolean checkhit(Coord c) {
+	return(c.isect(Coord.z, sz));
+    }
+}
