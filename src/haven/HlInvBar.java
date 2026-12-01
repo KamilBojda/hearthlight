@@ -23,7 +23,9 @@ public class HlInvBar extends Widget {
 		    if(ev.code == KeyEvent.VK_ESCAPE) {
 			settext("");
 			HlInvBar.this.inv.filter = "";
-			parent.setfocus(null);
+			GameUI gui = getparent(GameUI.class);
+			if((gui != null) && (gui.map != null))
+			    gui.setfocus(gui.map);
 			return(true);
 		    }
 		    return(super.keydown(ev));
