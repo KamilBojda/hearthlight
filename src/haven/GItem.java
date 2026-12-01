@@ -356,14 +356,7 @@ public class GItem extends AWidget implements ItemInfo.SpriteOwner, GSprite.Owne
 	}
 
 	public void draw(GOut g) {
-	    Coord bgc = new Coord();
-	    Coord ctl = hovermarg.add(box.btloff());
-	    Coord cbr = sz.sub(box.bbroff());
-	    for(bgc.y = ctl.y; bgc.y < cbr.y; bgc.y += bg.sz().y) {
-		for(bgc.x = ctl.x; bgc.x < cbr.x; bgc.x += bg.sz().x)
-		    g.image(bg, bgc, ctl, cbr);
-	    }
-	    box.draw(g, hovermarg, sz.sub(hovermarg));
+	    HlDraw.card(g, hovermarg, sz.sub(hovermarg));
 	    super.draw(g);
 	}
 

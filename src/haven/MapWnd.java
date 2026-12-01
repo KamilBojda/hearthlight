@@ -89,6 +89,10 @@ public class MapWnd extends Window implements Console.Directory {
 	recenter();
 	toolbar = add(new Widget(Coord.z));
 	toolbar.add(new Img(Resource.loadtex("gfx/hud/mmap/fgwdg")) {
+		public void draw(GOut g) {
+		    HlDraw.panel(g, Coord.of(0, sz.y / 3), Coord.of(sz.x, sz.y - (sz.y / 3)), HlTheme.bg, HlTheme.bg2, HlTheme.edge, 6, false);
+		}
+
 		public boolean mousedown(MouseDownEvent ev) {
 		    if((ev.b == 1) && checkhit(ev.c)) {
 			MapWnd.this.drag(parentpos(MapWnd.this, ev.c));

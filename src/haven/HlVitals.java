@@ -65,7 +65,7 @@ public class HlVitals extends Widget {
 		nstr[i] = s;
 		BufferedImageHolder.dispose(ntex[i]);
 		java.awt.image.BufferedImage img = HlTheme.label.render(s, Color.WHITE).img;
-		ntex[i] = new TexI(Utils.outline2(img, Color.BLACK));
+		ntex[i] = new TexI(Utils.outline2(Utils.outline2(img, Color.BLACK), Color.BLACK));
 	    }
 	    g.aimage(ntex[i], Coord.of(bx + (bw / 2), y + (barh / 2)), 0.5, 0.5);
 	}

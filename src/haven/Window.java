@@ -69,6 +69,11 @@ public class Window extends Widget {
 	    public Coord cbroff() {return(super.cbroff().sub(co));}
 	    public Coord bisz() {return(super.bisz().sub(bo.mul(2)));}
 	    public Coord cisz() {return(super.cisz().sub(co.mul(2)));}
+
+	    /* Boxes and frames in the Hearthlight style: a thin rounded outline. */
+	    public void draw(GOut g, Coord tl, Coord sz) {
+		HlDraw.frame(g, tl, sz, HlTheme.edge, HlTheme.alpha(HlTheme.slot, 140), 5);
+	    }
 	};
     private static final BufferedImage[] cbtni = new BufferedImage[] {
 	Resource.loadsimg("gfx/hud/wnd/lg/cbtnu"),

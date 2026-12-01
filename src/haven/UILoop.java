@@ -150,10 +150,11 @@ public abstract class UILoop implements Console.Directory {
 	if(tex != null) {
 	    Coord sz = tex.sz();
 	    Coord pos = ui.mc.sub(sz).sub(curshotspot);
-	    if(pos.x < 0)
-		pos.x = 0;
-	    if(pos.y < 0)
-		pos.y = 0;
+	    Coord edge = UI.scale(7, 6);
+	    if(pos.x < edge.x)
+		pos.x = edge.x;
+	    if(pos.y < edge.y)
+		pos.y = edge.y;
 	    Coord br = pos.add(sz);
 	    Coord m = UI.scale(2, 2);
 	    Coord pm = UI.scale(5, 4);

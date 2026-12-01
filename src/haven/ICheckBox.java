@@ -66,8 +66,18 @@ public class ICheckBox extends ACheckBox {
 	this(up, down, up);
     }
 
+    private static final java.util.Map<String, String> icons = new java.util.HashMap<>();
+    static {
+	icons.put("gfx/hud/mmap/mark", "flagplus"); icons.put("gfx/hud/mmap/hmark", "eye");
+	icons.put("gfx/hud/mmap/wnd", "window"); icons.put("gfx/hud/mmap/prov", "rlm");
+    }
+    /* A line icon drawn in place of the art. */
+    public String icon = null;
+    private int[] box = null;
+
     public ICheckBox(String base, String up, String down, String hoverup, String hoverdown) {
 	this(Resource.loadtex(base + up), Resource.loadtex(base + down), Resource.loadtex(base + hoverup), Resource.loadtex(base + hoverdown));
+	this.icon = icons.get(base);
     }
     public ICheckBox(String base, String up, String down, String hover) {
 	this(Resource.loadtex(base + up), Resource.loadtex(base + down), Resource.loadtex(base + hover));
@@ -77,6 +87,20 @@ public class ICheckBox extends ACheckBox {
     }
 
     public void draw(GOut g) {
+	if((icon != null) && (img != null)) {
+	    if(box == null)
+		box = HlIcons.bbox(img);
+	    Coord c = Coord.of(box[0], box[1]);
+	    int d = Math.max(box[2], UI.scale(18));
+	    if(state()) {
+		g.chcolor(HlTheme.alpha(HlTheme.accent, 70));
+		g.fellipse(c, Coord.of(d / 2, d / 2));
+		g.chcolor();
+	    }
+	    HlIcons.draw(g, icon, c, (int)(d * 0.7), state() ? HlTheme.hot : (h ? HlTheme.accent : HlTheme.text));
+	    super.draw(g);
+	    return;
+	}
 	if(!state())
 	    g.image(h ? hoverup : up, Coord.z);
 	else
