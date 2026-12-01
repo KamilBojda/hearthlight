@@ -85,12 +85,263 @@ public class Inventory extends Widget implements DTarget {
 	super.draw(g);
     }
 	
-    /* Sorts the single-slot items by name in one go, the way KamiClient
-     * does: the whole layout is planned once, then each misplaced item is
-     * taken and dropped on its place. Dropping on an occupied slot swaps,
-     * so the item that comes back into the hand goes on to its own place,
-     * and so on. The server handles the messages in order, so nothing
-     * needs to wait. Larger items stay where they are. */
+    /* Sorting. The target layout puts the larger items first in reading
+     * order and fills the single-slot items around them by name. The moves
+     * are planned on a local copy of the grid and sent in bursts: taking an
+     * item and dropping it on free space places it; dropping it on exactly
+     * one other item swaps them, and the item that comes into the hand goes
+     * on to its own place. A drop that would cover two or more items is
+     * never sent; the item is put on free space instead. An item that has
+     * been moved gets a new identity on the server, so it is not taken
+     * again in the same burst; after each burst the sorter waits for the
+     * inventory to settle and plans again from what it shows. */
+    private class SortItem {
+	final WItem w;
+	final Coord sz;
+	Coord cur, tgt;
+	final String name, res;
+
+	SortItem(WItem w, Coord sz, Coord cur, String name, String res) {
+	    this.w = w; this.sz = sz; this.cur = cur; this.name = name; this.res = res;
+	}
+    }
+
+    private class Sorter {
+	private int bursts = 0, lastn = -1;
+	private double settle = 0, waitstart = 0;
+
+	private Coord slots(WItem w) {
+	    return(Coord.of(Math.max(1, (w.sz.x + 2) / sqsz.x), Math.max(1, (w.sz.y + 2) / sqsz.y)));
+	}
+
+	/* The items, or null while one of them is still loading. */
+	private List<SortItem> items() {
+	    List<SortItem> ret = new ArrayList<>();
+	    for(WItem w : wmap.values()) {
+		try {
+		    if(w.item.spr() == null)
+			return(null);
+		    ItemInfo.Name inf = ItemInfo.find(ItemInfo.Name.class, w.item.info());
+		    if(inf == null)
+			return(null);
+		    ret.add(new SortItem(w, slots(w), w.c.sub(1, 1).div(sqsz), inf.str.text.toLowerCase(), w.item.getres().name));
+		} catch(Loading l) {
+		    return(null);
+		}
+	    }
+	    return(ret);
+	}
+
+	private boolean[][] blank() {
+	    boolean[][] o = new boolean[isz.x][isz.y];
+	    if(sqmask != null) {
+		int mo = 0;
+		for(int y = 0; y < isz.y; y++) {
+		    for(int x = 0; x < isz.x; x++)
+			o[x][y] = sqmask[mo++];
+		}
+	    }
+	    return(o);
+	}
+
+	private boolean fits(boolean[][] o, Coord p, Coord sz) {
+	    if((p.x < 0) || (p.y < 0) || (p.x + sz.x > isz.x) || (p.y + sz.y > isz.y))
+		return(false);
+	    for(int y = p.y; y < p.y + sz.y; y++) {
+		for(int x = p.x; x < p.x + sz.x; x++) {
+		    if(o[x][y])
+			return(false);
+		}
+	    }
+	    return(true);
+	}
+
+	private void mark(boolean[][] o, Coord p, Coord sz, boolean v) {
+	    for(int y = p.y; y < p.y + sz.y; y++) {
+		for(int x = p.x; x < p.x + sz.x; x++)
+		    o[x][y] = v;
+	    }
+	}
+
+	private Comparator<SortItem> order() {
+	    return(Comparator.comparing((SortItem a) -> a.name).thenComparing(a -> a.res)
+		   .thenComparing(a -> a.cur.y).thenComparing(a -> a.cur.x));
+	}
+
+	/* First fit in reading order; false if something does not fit. */
+	private boolean pack(List<SortItem> l, boolean[][] o) {
+	    for(SortItem it : l) {
+		it.tgt = null;
+		search: for(int y = 0; y < isz.y; y++) {
+		    for(int x = 0; x < isz.x; x++) {
+			Coord p = Coord.of(x, y);
+			if(fits(o, p, it.sz)) {
+			    it.tgt = p;
+			    mark(o, p, it.sz, true);
+			    break search;
+			}
+		    }
+		}
+		if(it.tgt == null)
+		    return(false);
+	    }
+	    return(true);
+	}
+
+	private void plan(List<SortItem> all) {
+	    List<SortItem> big = new ArrayList<>(), small = new ArrayList<>();
+	    for(SortItem it : all)
+		(((it.sz.x * it.sz.y) > 1) ? big : small).add(it);
+	    big.sort(order());
+	    small.sort(order());
+	    List<SortItem> l = new ArrayList<>(big);
+	    l.addAll(small);
+	    if(pack(l, blank()))
+		return;
+	    /* Fall back to leaving the larger items where they are. */
+	    boolean[][] o = blank();
+	    for(SortItem it : big) {
+		it.tgt = it.cur;
+		mark(o, it.cur, it.sz, true);
+	    }
+	    if(!pack(small, o)) {
+		for(SortItem it : all)
+		    it.tgt = it.cur;
+	    }
+	}
+
+	private boolean overlaps(SortItem it, Coord p, Coord sz) {
+	    return((it.cur.x < p.x + sz.x) && (p.x < it.cur.x + it.sz.x) && (it.cur.y < p.y + sz.y) && (p.y < it.cur.y + it.sz.y));
+	}
+
+	/* The moves of one burst, as {"take", item} and {"drop", coord}. */
+	private List<Object[]> burst(List<SortItem> all) {
+	    List<Object[]> msgs = new ArrayList<>();
+	    List<SortItem> placed = new ArrayList<>(all);
+	    Set<SortItem> moved = new HashSet<>();
+	    List<SortItem> todo = new ArrayList<>(all);
+	    todo.sort(Comparator.comparing((SortItem a) -> a.tgt.y).thenComparing(a -> a.tgt.x));
+	    for(SortItem first : todo) {
+		if(first.cur.equals(first.tgt) || moved.contains(first))
+		    continue;
+		placed.remove(first);
+		msgs.add(new Object[] {"take", first});
+		SortItem hand = first;
+		while(hand != null) {
+		    List<SortItem> under = new ArrayList<>();
+		    for(SortItem it : placed) {
+			if(overlaps(it, hand.tgt, hand.sz))
+			    under.add(it);
+		    }
+		    if(under.size() <= 1) {
+			msgs.add(new Object[] {"drop", hand.tgt});
+			hand.cur = hand.tgt;
+			placed.add(hand);
+			moved.add(hand);
+			if(under.isEmpty()) {
+			    hand = null;
+			} else {
+			    hand = under.get(0);
+			    placed.remove(hand);
+			}
+		    } else {
+			/* Put it on free space, away from the places still to fill. */
+			boolean[][] o = blank();
+			for(SortItem it : placed)
+			    mark(o, it.cur, it.sz, true);
+			boolean[][] pref = new boolean[isz.x][isz.y];
+			for(int x = 0; x < isz.x; x++)
+			    pref[x] = o[x].clone();
+			for(SortItem it : all) {
+			    if(!it.cur.equals(it.tgt) && (it != hand))
+				mark(pref, it.tgt, it.sz, true);
+			}
+			Coord at = null;
+			for(boolean[][] grid : new boolean[][][] {pref, o}) {
+			    for(int y = isz.y - 1; (y >= 0) && (at == null); y--) {
+				for(int x = isz.x - 1; (x >= 0) && (at == null); x--) {
+				    if(fits(grid, Coord.of(x, y), hand.sz))
+					at = Coord.of(x, y);
+				}
+			    }
+			    if(at != null)
+				break;
+			}
+			if(at == null)
+			    return(null);
+			msgs.add(new Object[] {"drop", at});
+			hand.cur = at;
+			placed.add(hand);
+			moved.add(hand);
+			hand = null;
+		    }
+		}
+	    }
+	    return(msgs);
+	}
+
+	private void finish(String err) {
+	    sorter = null;
+	    GameUI gui = getparent(GameUI.class);
+	    if((err != null) && (gui != null))
+		gui.error(err);
+	}
+
+	void tick() {
+	    GameUI gui = getparent(GameUI.class);
+	    if(gui == null)
+		return;
+	    double now = Utils.rtime();
+	    /* Wait until the hand is empty and the inventory has stopped changing. */
+	    if(waitstart == 0)
+		waitstart = now;
+	    if(now - waitstart > 6) {
+		finish("Sorting stopped: the inventory did not settle.");
+		return;
+	    }
+	    if(!gui.hand.isEmpty() || (wmap.size() != lastn)) {
+		lastn = wmap.size();
+		settle = now + 0.3;
+		return;
+	    }
+	    if(now < settle)
+		return;
+	    List<SortItem> all = items();
+	    if(all == null)
+		return;
+	    plan(all);
+	    boolean done = true;
+	    for(SortItem it : all) {
+		if(!it.cur.equals(it.tgt))
+		    done = false;
+	    }
+	    if(done) {
+		finish(null);
+		return;
+	    }
+	    if(++bursts > 12) {
+		finish("Sorting stopped: could not finish.");
+		return;
+	    }
+	    List<Object[]> msgs = burst(all);
+	    if((msgs == null) || msgs.isEmpty()) {
+		finish("Not enough free space to sort.");
+		return;
+	    }
+	    for(Object[] m : msgs) {
+		if(m[0] == "take")
+		    ((SortItem)m[1]).w.item.wdgmsg("take", sqsz.div(2));
+		else
+		    wdgmsg("drop", (Coord)m[1]);
+	    }
+	    lastn = -1;
+	    settle = now + 0.3;
+	    waitstart = 0;
+	}
+    }
+
+    private Sorter sorter = null;
+
     public void sort() {
 	GameUI gui = getparent(GameUI.class);
 	if((gui == null) || !gui.hand.isEmpty()) {
@@ -98,78 +349,18 @@ public class Inventory extends Widget implements DTarget {
 		gui.error("Put down the item in your hand before sorting.");
 	    return;
 	}
-	boolean[][] grid = new boolean[isz.x][isz.y];
-	if(sqmask != null) {
-	    int mo = 0;
-	    for(int y = 0; y < isz.y; y++) {
-		for(int x = 0; x < isz.x; x++)
-		    grid[x][y] = sqmask[mo++];
-	    }
-	}
-	List<Object[]> items = new ArrayList<>();
-	for(WItem w : wmap.values()) {
-	    Coord lsz = Coord.of(Math.max(1, (w.sz.x + 2) / sqsz.x), Math.max(1, (w.sz.y + 2) / sqsz.y));
-	    Coord loc = w.c.sub(1, 1).div(sqsz);
-	    if((lsz.x * lsz.y) == 1) {
-		String nm, rn;
-		try {
-		    ItemInfo.Name inf = ItemInfo.find(ItemInfo.Name.class, w.item.info());
-		    rn = w.item.getres().name;
-		    nm = (inf != null) ? inf.str.text.toLowerCase() : rn;
-		} catch(Loading l) {
-		    gui.error("Some items are still loading; try again in a moment.");
-		    return;
-		}
-		items.add(new Object[] {w, loc, null, nm, rn});
-	    } else {
-		for(int x = 0; x < lsz.x; x++) {
-		    for(int y = 0; y < lsz.y; y++) {
-			if((loc.x + x < isz.x) && (loc.y + y < isz.y))
-			    grid[loc.x + x][loc.y + y] = true;
-		    }
-		}
-	    }
-	}
-	items.sort(Comparator.comparing((Object[] a) -> (String)a[3]).thenComparing(a -> (String)a[4]));
-	int cx = -1, cy = 0;
-	for(Object[] a : items) {
-	    while(true) {
-		if(++cx == isz.x) {
-		    cx = 0;
-		    if(++cy == isz.y)
-			break;
-		}
-		if(!grid[cx][cy]) {
-		    a[2] = Coord.of(cx, cy);
-		    break;
-		}
-	    }
-	    if(cy == isz.y)
-		break;
-	}
-	for(Object[] a : items) {
-	    if((a[2] == null) || a[1].equals(a[2]))
-		continue;
-	    ((WItem)a[0]).item.wdgmsg("take", sqsz.div(2));
-	    Object[] hand = a;
-	    int guard = items.size() + 1;
-	    while((hand != null) && (guard-- > 0)) {
-		wdgmsg("drop", (Coord)hand[2]);
-		Object[] next = null;
-		for(Object[] b : items) {
-		    if((b != hand) && b[1].equals(hand[2])) {
-			next = b;
-			break;
-		    }
-		}
-		hand[1] = hand[2];
-		hand = next;
-	    }
-	}
+	sorter = (sorter == null) ? new Sorter() : null;
     }
 
     public boolean sorting() {
-	return(false);
+	return(sorter != null);
+    }
+
+    public void tick(double dt) {
+	super.tick(dt);
+	Sorter s = sorter;
+	if(s != null)
+	    s.tick();
     }
 
     /* Lowercased search text; items whose name does not contain it are dimmed. */
