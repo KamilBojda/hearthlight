@@ -28,11 +28,17 @@ package haven;
 
 import java.awt.Color;
 import java.util.*;
+import java.awt.Font;
 
 public class Charlist extends Widget {
     public static final Coord bsz = UI.scale(289, 96);
-    public static final Text.Furnace nf = new PUtils.BlurFurn(new PUtils.TexFurn(new Text.Foundry(Text.fraktur, 20).aa(true), Window.ctex), UI.scale(2), UI.scale(2), Color.BLACK);
-    public static final Text.Furnace df = new PUtils.BlurFurn(Button.tf, UI.scale(2), UI.scale(2), Color.BLACK);
+    private static final Text.Foundry nfnd = new Text.Foundry(Text.dfont.deriveFont(Font.BOLD), 18).aa(true);
+    public static final Text.Furnace nf = new Text.Furnace() {
+	    public Text render(String text) {return(nfnd.render(text, HlTheme.text));}
+	};
+    public static final Text.Furnace df = new Text.Furnace() {
+	    public Text render(String text) {return(HlTheme.body.render(text, HlTheme.dim));}
+	};
     public static final int margin = UI.scale(6);
     public static final int btnw = UI.scale(100);
     public final int height;
@@ -103,11 +109,22 @@ public class Charlist extends Widget {
 		disc.settext(sdisc);
 	}
 
+	private boolean hover = false;
+
+	public boolean mousehover(MouseHoverEvent ev, boolean on) {
+	    hover = on;
+	    return(super.mousehover(ev, on));
+	}
+
 	public void draw(GOut g) {
-	    if(list.sel == chr)
-		g.chcolor(255, 255, 128, 255);
-	    ISBox.box.draw(g, Coord.z, sz);
-	    g.chcolor();
+	    boolean sel = (list.sel == chr);
+	    HlDraw.panel(g, Coord.z, sz, sel ? HlDraw.lighter(HlTheme.bg, 0.10) : (hover ? HlDraw.lighter(HlTheme.bg, 0.05) : HlTheme.bg),
+			 HlTheme.bg2, sel ? HlTheme.accent : HlTheme.edge, HlTheme.radius, false);
+	    if(sel) {
+		g.chcolor(HlTheme.accent);
+		g.frect(Coord.of(0, UI.scale(10)), Coord.of(UI.scale(3), sz.y - UI.scale(20)));
+		g.chcolor();
+	    }
 	    super.draw(g);
 	}
 

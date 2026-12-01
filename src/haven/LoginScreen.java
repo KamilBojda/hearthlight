@@ -32,8 +32,9 @@ import java.net.URI;
 public class LoginScreen extends Widget {
     public static final Config.Variable<String> authmech = Config.Variable.prop("haven.authmech", "native");
     public static final Text.Foundry
-	textf = new Text.Foundry(Text.sans, 16).aa(true),
-	textfs = new Text.Foundry(Text.sans, 14).aa(true);
+	textf = HlTheme.label,
+	textfs = HlTheme.body;
+    private static final Text.Foundry wordf = new Text.Foundry(Text.dfont.deriveFont(java.awt.Font.BOLD), 30).aa(true);
     public static final Tex bg = Resource.loadtex("gfx/loginscr");
     public static final Position bgc = new Position(UI.scale(420, 300));
     public final Widget login;
@@ -41,6 +42,26 @@ public class LoginScreen extends Widget {
     private Text error, progress;
     private Widget cancel;
     private Button optbtn;
+    private Widget status;
+    private Text wordmark, subtitle;
+    private final int cpad = UI.scale(22), headh = UI.scale(70);
+
+    /* The card in the middle that holds the login fields. */
+    private Area card() {
+	Coord isz = Coord.of(Math.max(login.sz.x, UI.scale(260)), Math.max(login.sz.y, UI.scale(160)));
+	Coord csz = isz.add(cpad * 2, (cpad * 2) + headh);
+	Coord ul = sz.sub(csz).div(2);
+	return(Area.sized(ul, csz));
+    }
+
+    private void layout() {
+	Area a = card();
+	login.c = Coord.of(a.ul.x + ((a.sz().x - login.sz.x) / 2), a.ul.y + cpad + headh);
+	cancel.c = Coord.of((sz.x - cancel.sz.x) / 2, a.ul.y + cpad + headh + UI.scale(40));
+	optbtn.c = Coord.of(UI.scale(16), sz.y - optbtn.sz.y - UI.scale(16));
+	if(status != null)
+	    status.c = Coord.of(sz.x - status.sz.x - UI.scale(16), UI.scale(16));
+    }
     private OptWnd opts;
 
     private String getpref(String name, String def) {
@@ -51,11 +72,10 @@ public class LoginScreen extends Widget {
 	super(bg.sz());
 	this.confname = confname;
 	setfocustab(true);
-	add(new Img(bg), Coord.z);
-	optbtn = adda(new Button(UI.scale(100), "Options"), pos("cbl").add(10, -10), 0, 1);
+	optbtn = add(new Button(UI.scale(100), "Options"), Coord.z);
 	optbtn.setgkey(GameUI.kb_opt);
 	if(HttpStatus.mond.get() != null)
-	    adda(new StatusLabel(HttpStatus.mond.get(), 1.0), sz.x - UI.scale(10), UI.scale(10), 1.0, 0.0);
+	    status = add(new StatusLabel(HttpStatus.mond.get(), 1.0), Coord.z);
 	switch(authmech.get()) {
 	case "native":
 	    login = new Credbox();
@@ -66,12 +86,14 @@ public class LoginScreen extends Widget {
 	default:
 	    throw(new RuntimeException("Unknown authmech: " + authmech.get()));
 	}
-	adda(login, bgc.adds(0, 10), 0.5, 0.0).hide();
-	cancel = adda(new Button(UI.scale(100), "Cancel")
-		      .action(() -> wdgmsg("cancel"))
-		      .setgkey(key_esc),
-		      bgc.adds(0, 75), 0.5, 0.0);
+	add(login, Coord.z).hide();
+	cancel = add(new Button(UI.scale(100), "Cancel")
+		     .action(() -> wdgmsg("cancel"))
+		     .setgkey(key_esc),
+		     Coord.z);
 	cancel.hide();
+	wordmark = wordf.render("Hearthlight", HlTheme.hot);
+	subtitle = HlTheme.body.render("a Haven & Hearth client", HlTheme.dim);
     }
 
     public static final KeyBinding kb_savtoken = KeyBinding.get("login/savtoken", KeyMatch.forchar('R', KeyMatch.M));
@@ -81,7 +103,7 @@ public class LoginScreen extends Widget {
 	private final TextEntry pass;
 	private final CheckBox savetoken;
 	private final Button fbtn;
-	private final IButton exec;
+	private final Button exec;
 	private final Widget pwbox, tkbox;
 	private byte[] token = null;
 	private boolean inited = false;
@@ -133,7 +155,7 @@ public class LoginScreen extends Widget {
 	}
 
 	private Credbox() {
-	    super(UI.scale(200, 150));
+	    super(UI.scale(260, 150));
 	    setfocustab(true);
 	    Widget prev = add(new Label("User name", textf), 0, 0);
 	    add(user = new UserEntry(this.sz.x), prev.pos("bl").adds(0, 1));
@@ -158,12 +180,9 @@ public class LoginScreen extends Widget {
 	    tkbox.pack();
 	    tkbox.hide();
 
-	    adda(exec = new IButton("gfx/hud/buttons/login", "u", "d", "o") {
-		    protected void depress() {ui.sfx(Button.clbtdown.stream());}
-		    protected void unpress() {ui.sfx(Button.clbtup.stream());}
+	    add(exec = new Button(this.sz.x, "Log in") {
 		    public void click() {enter();}
-		},
-		pos("cmid").y(Math.max(pwbox.pos("bl").y, tkbox.pos("bl").y)).adds(0, 35), 0.5, 0.0);
+		}, Coord.of(0, Math.max(pwbox.pos("bl").y, tkbox.pos("bl").y) + UI.scale(18)));
 	    pack();
 	}
 
@@ -252,14 +271,12 @@ public class LoginScreen extends Widget {
     private static boolean steam_autologin = true;
     public class Steambox extends Widget {
 	private Steambox() {
-	    super(UI.scale(200, 150));
+	    super(UI.scale(260, 150));
 	    Widget prev = adda(new Label("Logging in with Steam", textf), sz.x / 2, 0, 0.5, 0);
-	    adda(new IButton("gfx/hud/buttons/login", "u", "d", "o") {
-		    protected void depress() {ui.sfx(Button.clbtdown.stream());}
-		    protected void unpress() {ui.sfx(Button.clbtup.stream());}
+	    adda(new Button(UI.scale(160), "Log in") {
 		    public void click() {enter();}
 		},
-		prev.pos("bl").adds(0, 10).x(sz.x / 2), 0.5, 0.0)
+		prev.pos("bl").adds(0, 14).x(sz.x / 2), 0.5, 0.0)
 		.setgkey(key_act);
 	}
 
@@ -343,7 +360,7 @@ public class LoginScreen extends Widget {
 	if(this.error != null)
 	    this.error = null;
 	if(error != null)
-	    this.error = textf.render(error, java.awt.Color.RED);
+	    this.error = HlTheme.body.render(error, new java.awt.Color(255, 140, 120));
     }
 
     private void progress(String p) {
@@ -352,7 +369,7 @@ public class LoginScreen extends Widget {
 	    cancel.hide();
 	}
 	if(p != null) {
-	    progress = textf.render(p, java.awt.Color.WHITE);
+	    progress = HlTheme.body.render(p, HlTheme.text);
 	    cancel.show();
 	}
     }
@@ -404,7 +421,9 @@ public class LoginScreen extends Widget {
     }
 
     public void presize() {
-	c = parent.sz.div(2).sub(sz.div(2));
+	c = Coord.z;
+	resize(parent.sz);
+	layout();
     }
 
     protected void added() {
@@ -413,10 +432,31 @@ public class LoginScreen extends Widget {
     }
 
     public void draw(GOut g) {
+	/* The game's art covers the window, darkened so the card stands out. */
+	Coord bsz = bg.sz();
+	double f = Math.max((double)sz.x / bsz.x, (double)sz.y / bsz.y);
+	Coord dsz = Coord.of((int)Math.ceil(bsz.x * f), (int)Math.ceil(bsz.y * f));
+	g.image(bg, sz.sub(dsz).div(2), dsz);
+	g.chcolor(12, 8, 5, 150);
+	g.frect(Coord.z, sz);
+	g.chcolor();
+	Area a = card();
+	HlDraw.card(g, a.ul, a.sz());
+	g.aimage(wordmark.tex(), Coord.of(sz.x / 2, a.ul.y + cpad - UI.scale(4)), 0.5, 0.0);
+	g.aimage(subtitle.tex(), Coord.of(sz.x / 2, a.ul.y + cpad + wordmark.sz().y), 0.5, 0.0);
+	g.chcolor(HlTheme.alpha(HlTheme.edge, 160));
+	g.frect(Coord.of(a.ul.x + cpad, a.ul.y + cpad + headh - UI.scale(14)), Coord.of(a.sz().x - (cpad * 2), Math.max(1, UI.scale(1))));
+	g.chcolor();
 	super.draw(g);
-	if(error != null)
-	    g.aimage(error.tex(), bgc.adds(0, 150), 0.5, 0.0);
-	if(progress != null)
-	    g.aimage(progress.tex(), bgc.adds(0, 50), 0.5, 0.0);
+	int ty = a.br.y + UI.scale(12);
+	for(Text t : new Text[] {progress, error}) {
+	    if(t == null)
+		continue;
+	    Coord tsz = t.sz(), pm = UI.scale(10, 5);
+	    Coord ul = Coord.of((sz.x - tsz.x) / 2 - pm.x, ty);
+	    HlDraw.panel(g, ul, tsz.add(pm.mul(2)), HlTheme.bg, HlTheme.bg2, (t == error) ? HlTheme.danger : HlTheme.edge, 5, false);
+	    g.image(t.tex(), ul.add(pm));
+	    ty += tsz.y + (pm.y * 2) + UI.scale(6);
+	}
     }
 }

@@ -66,6 +66,14 @@ public class Img extends Widget {
 
     public void draw(GOut g) {
 	g.image(img, Coord.z);
+	/* An image that fills its parent is a screen backdrop, like the one
+	 * behind the character selection; it is darkened so that the cards
+	 * on it stand out. */
+	if((parent != null) && (c.equals(Coord.z)) && sz.equals(parent.sz) && (parent != ui.root)) {
+	    g.chcolor(12, 8, 5, 120);
+	    g.frect(Coord.z, sz);
+	    g.chcolor();
+	}
     }
 
     public Img(Tex img) {
