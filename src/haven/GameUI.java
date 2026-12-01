@@ -408,7 +408,11 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
     /* Open a window docked next to the rail, or close it. A docked window
      * that is dragged away floats from then on, until it is opened from
      * the rail again. */
-    private void dockwnd(Window wnd) {
+    Window invwnd() {
+	return(invwnd);
+    }
+
+    void dockwnd(Window wnd) {
 	if(wnd == null)
 	    return;
 	if(wnd.visible()) {

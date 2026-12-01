@@ -166,6 +166,15 @@ public class WItem extends Widget implements DTarget {
 	} else {
 	    g.image(missing.layer(Resource.imgc).tex(), Coord.z, sz);
 	}
+	double lit = HlPalette.litfor(item);
+	if(lit > 0) {
+	    /* Found through the palette: a pulsing amber outline. */
+	    int al = (int)(140 + (100 * Math.sin(lit * Math.PI * 3)));
+	    g.chcolor(HlTheme.alpha(HlTheme.hot, Utils.clip(al, 40, 255)));
+	    g.rect(Coord.z, sz.sub(1, 1));
+	    g.rect(Coord.of(1, 1), sz.sub(3, 3));
+	    g.chcolor();
+	}
     }
 
     public boolean mousedown(MouseDownEvent ev) {
