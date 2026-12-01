@@ -446,7 +446,9 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	    party.c = Coord.of(m, buffs.c.y + Math.max(buffs.sz.y, UI.scale(36)) + gap);
 	rail.c = Coord.of(m, Math.max(UI.scale(170), (sz.y - rail.sz.y) / 2 - UI.scale(60)));
 	int rx = sz.x - m, ry = m;
-	for(HlCard c : new HlCard[] {mapcard, qqcard, fightcard}) {
+	if(uimode != 2)
+	    fightcard.show((fv != null) && !fv.lsrel.isEmpty());
+	for(HlCard c : new HlCard[] {mapcard, fightcard}) {
 	    if((c.cont == null) || !c.visible())
 		continue;
 	    c.c = Coord.of(rx - c.sz.x, ry);
@@ -459,6 +461,9 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	if(chat.visible())
 	    bx = Math.max(bx, m + cw + gap);
 	bar.c = Coord.of(Math.min(bx, sz.x - bar.sz.x - m), sz.y - bar.sz.y - m);
+	/* The objectives sit above the chat, where there is room for their width. */
+	int qy = chat.visible() ? chat.c.y : sz.y - m;
+	qqcard.c = Coord.of(m, qy - qqcard.sz.y - gap);
 	palette.c = Coord.of((sz.x - palette.sz.x) / 2, (int)(sz.y * 0.16));
 	docklayout();
     }

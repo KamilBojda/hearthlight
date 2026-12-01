@@ -28,6 +28,7 @@ package haven;
 
 import java.awt.Graphics;
 import java.awt.image.BufferedImage;
+import java.util.*;
 
 public class IButton extends SIWidget {
     public final BufferedImage up, down, hover;
@@ -56,6 +57,17 @@ public class IButton extends SIWidget {
 	}
     }
 
+    private static final Map<String, String> icons = new HashMap<>();
+    static {
+	icons.put("gfx/hud/chat-close", "x");
+	icons.put("gfx/hud/buttons/add", "plus"); icons.put("gfx/hud/buttons/sub", "minus");
+	icons.put("gfx/hud/buttons/csau", "up"); icons.put("gfx/hud/buttons/csad", "down");
+	icons.put("gfx/hud/buttons/kin", "bud"); icons.put("gfx/hud/mmap/home", "home");
+    }
+    /* The name of a line icon drawn in place of the art. */
+    public String icon = null;
+    private int[] box = null;
+
     public IButton(BufferedImage up, BufferedImage down, BufferedImage hover, Runnable action) {
 	super(Utils.imgsz(up));
 	this.up = up;
@@ -75,6 +87,24 @@ public class IButton extends SIWidget {
 
     public IButton(String base, String up, String down, String hover, Runnable action) {
 	this(Resource.loadsimg(base + up), Resource.loadsimg(base + down), Resource.loadsimg(base + (hover == null?up:hover)), action);
+	this.icon = icons.get(base);
+    }
+
+    public void draw(GOut g) {
+	if(icon == null) {
+	    super.draw(g);
+	    return;
+	}
+	if(box == null)
+	    box = HlIcons.bbox(up);
+	boolean press = a && h;
+	int d = Math.min(Math.max(box[2], UI.scale(18)), Math.min(sz.x, sz.y));
+	Coord fs = Coord.of(d, d);
+	Coord ful = Coord.of(box[0], box[1]).sub(fs.div(2));
+	ful = Coord.of(Utils.clip(ful.x, 0, Math.max(0, sz.x - fs.x)), Utils.clip(ful.y, 0, Math.max(0, sz.y - fs.y)));
+	HlDraw.panel(g, ful, fs, press ? HlDraw.darker(HlTheme.bg, 0.2) : (h ? HlDraw.lighter(HlTheme.bg, 0.22) : HlDraw.lighter(HlTheme.bg, 0.1)),
+		     HlTheme.bg2, h ? HlTheme.accent : HlTheme.edge, 3, false);
+	HlIcons.draw(g, icon, ful.add(fs.div(2)).add(press ? 1 : 0, press ? 1 : 0), (int)(d * 0.62), h ? HlTheme.hot : HlTheme.text);
     }
 
     public IButton(String base, String up, String down, String hover) {

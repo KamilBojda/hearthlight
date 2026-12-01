@@ -169,8 +169,52 @@ public class Text implements Disposable {
 	    return(m.getHeight());
 	}
 
+	/* Java drops the ordinary glyphs around emoji in some fonts
+	 * (observed on macOS), so such strings are measured and drawn
+	 * in separate runs. */
+	private static boolean special(int cp) {
+	    return(Character.isSupplementaryCodePoint(cp));
+	}
+
+	private static boolean hasspecial(String text) {
+	    for(int i = 0; i < text.length(); i++) {
+		if(Character.isSurrogate(text.charAt(i)))
+		    return(true);
+	    }
+	    return(false);
+	}
+
+	private static java.util.List<String> runs(String text) {
+	    java.util.List<String> ret = new ArrayList<>();
+	    StringBuilder buf = new StringBuilder();
+	    boolean cur = false;
+	    for(int i = 0; i < text.length(); ) {
+		int cp = text.codePointAt(i);
+		i += Character.charCount(cp);
+		boolean sp = special(cp);
+		if((buf.length() > 0) && (sp != cur)) {
+		    ret.add(buf.toString());
+		    buf.setLength(0);
+		}
+		cur = sp;
+		buf.appendCodePoint(cp);
+	    }
+	    if(buf.length() > 0)
+		ret.add(buf.toString());
+	    return(ret);
+	}
+
+	private static int strw(FontMetrics m, String text) {
+	    if(!hasspecial(text))
+		return(m.stringWidth(text));
+	    int w = 0;
+	    for(String r : runs(text))
+		w += m.stringWidth(r);
+	    return(w);
+	}
+
 	public Coord strsize(String text) {
-	    return(new Coord(m.stringWidth(text), height()));
+	    return(new Coord(strw(m, text), height()));
 	}
                 
 	public Text renderwrap(String text, Color c, int width) {
@@ -199,7 +243,16 @@ public class Text implements Disposable {
 	    g.setColor(c);
 	    FontMetrics m = g.getFontMetrics();
 	    /* See height() comment. */
-	    g.drawString(text, 0, m.getLeading() + m.getAscent());
+	    int by = m.getLeading() + m.getAscent();
+	    if(!hasspecial(text)) {
+		g.drawString(text, 0, by);
+	    } else {
+		int x = 0;
+		for(String r : runs(text)) {
+		    g.drawString(r, x, by);
+		    x += m.stringWidth(r);
+		}
+	    }
 	    g.dispose();
 	    return(new Line(text, img, m));
 	}
