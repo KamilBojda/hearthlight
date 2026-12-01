@@ -31,7 +31,7 @@ public class HlInvBar extends Widget {
 		    return(super.keydown(ev));
 		}
 	    }, Coord.z);
-	sort = add(new HlIconButton(h, "sort", "Sort by name (click again to stop)", inv::sort), Coord.z);
+	sort = add(new HlIconButton(h, "sort", "Sort by name", inv::sort), Coord.z);
 	sort.on(inv::sorting);
 	fit();
     }
