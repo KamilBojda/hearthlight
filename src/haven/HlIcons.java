@@ -172,6 +172,7 @@ public class HlIcons {
 	case "flagplus": g.draw(new Line2D.Double(0.24, 0.14, 0.24, 0.88)); g.draw(poly(0.24, 0.18, 0.66, 0.18, 0.56, 0.32, 0.66, 0.46, 0.24, 0.46)); g.draw(new Line2D.Double(0.72, 0.62, 0.72, 0.88)); g.draw(new Line2D.Double(0.59, 0.75, 0.85, 0.75)); break;
 	case "search": g.draw(new Ellipse2D.Double(0.16, 0.16, 0.48, 0.48)); g.draw(new Line2D.Double(0.56, 0.56, 0.84, 0.84)); break;
 	case "sort": g.draw(new Line2D.Double(0.18, 0.28, 0.82, 0.28)); g.draw(new Line2D.Double(0.18, 0.5, 0.64, 0.5)); g.draw(new Line2D.Double(0.18, 0.72, 0.46, 0.72)); break;
+	case "tools": g.draw(new Line2D.Double(0.24, 0.8, 0.56, 0.48)); g.draw(new Arc2D.Double(0.48, 0.16, 0.38, 0.38, 135, 270, Arc2D.OPEN)); break;
 	case "back": g.draw(poly(0.62, 0.22, 0.34, 0.5, 0.62, 0.78)); break;
 	case "down": g.draw(poly(0.22, 0.38, 0.5, 0.66, 0.78, 0.38)); break;
 	case "up": g.draw(poly(0.22, 0.62, 0.5, 0.34, 0.78, 0.62)); break;

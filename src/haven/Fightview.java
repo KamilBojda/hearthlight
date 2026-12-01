@@ -315,6 +315,8 @@ public class Fightview extends Widget {
 	    rel.oip = Utils.iv(args[3]);
             lsrel.addFirst(rel);
 	    updrel();
+	    if((rel.gst == 0) && CombatHelpers.autopeace)
+		wdgmsg("give", (int)rel.gobid, 1);
             return;
         } else if(msg == "del") {
             Relation rel = getrel(Utils.uiv(args[0]));
@@ -323,10 +325,16 @@ public class Fightview extends Widget {
 	    if(rel == current)
 		setcur(null);
 	    updrel();
+	    GameUI gu = getparent(GameUI.class);
+	    if(gu != null)
+		CombatHelpers.left(gu, rel.gobid);
             return;
         } else if(msg == "upd") {
             Relation rel = getrel(Utils.uiv(args[0]));
+	    int was = rel.gst;
 	    rel.give(Utils.iv(args[1]));
+	    if((was == 2) && (rel.gst == 0) && CombatHelpers.autopeace)
+		wdgmsg("give", (int)rel.gobid, 1);
 	    rel.ip = Utils.iv(args[2]);
 	    rel.oip = Utils.iv(args[3]);
             return;

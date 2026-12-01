@@ -729,6 +729,23 @@ public class MapView extends PView implements DTarget, Console.Directory {
 		RenderTree.Node getcut(Coord cc) {
 		    return(map.getfo(cc));
 		}
+
+		/* Optionally hide the purely decorative flavor objects: take
+		 * them out of the scene and do not load any new ones. */
+		void tick() {
+		    if(HlOpts.hideflavor) {
+			for(Pair<RenderTree.Node, RenderTree.Slot> cut : cuts.values()) {
+			    try {
+				cut.b.remove();
+			    } catch(RenderTree.SlotRemoved e) {
+			    }
+			}
+			cuts.clear();
+			lastload = null;
+			return;
+		    }
+		    super.tick();
+		}
 	    };
 
 	private Terrain() {
@@ -1637,6 +1654,12 @@ public class MapView extends PView implements DTarget, Console.Directory {
 	    undelay(delayed2, g);
 	    poldraw(g);
 	    partydraw(g);
+	    MobRings.update(glob.oc, plgob);
+	    Auras.update(glob.oc, plgob);
+	    {
+		Loader.Future<Plob> pl = this.placing;
+		TreeHide.update(glob.oc, plgob, ((pl != null) && pl.done()) ? pl.get() : null);
+	    }
 	    glob.map.reqarea(cc.floor(tilesz).sub(MCache.cutsz.mul(view + 1)),
 			     cc.floor(tilesz).add(MCache.cutsz.mul(view + 1)));
 	} catch(Loading e) {
@@ -1993,6 +2016,32 @@ public class MapView extends PView implements DTarget, Console.Directory {
 	    Object[] args = {pc, mc.floor(posres), clickb, ui.modflags()};
 	    if(inf != null)
 		args = Utils.extend(args, inf.clickargs());
+	    if(System.getProperty("haven.dbgclick") != null) {
+		Gob hg = null;
+		if(inf != null) {
+		    for(Object o : inf.array()) {
+			if(o instanceof Gob) {
+			    hg = (Gob)o;
+			    break;
+			}
+		    }
+		}
+		String hn = "-";
+		try {
+		    Drawable hd = (hg == null) ? null : hg.getattr(Drawable.class);
+		    hn = (hd == null) ? "-" : hd.getres().name;
+		} catch(Loading l) {
+		}
+		System.err.println("click: button " + clickb + " hit " + ((hg == null) ? "nothing" : (hg.id + " " + hn)));
+	    }
+	    if((clickb == 3) && (inf != null)) {
+		for(Object o : inf.array()) {
+		    if(o instanceof Gob) {
+			ObjInfo.interacted((Gob)o);
+			break;
+		    }
+		}
+	    }
 	    wdgmsg("click", args);
 	}
     }

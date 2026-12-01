@@ -436,6 +436,7 @@ public class Gob implements RenderTree.Node, Sprite.Owner, Skeleton.ModOwner, Eq
 	this.id = id;
 	if(id < 0)
 	    virtual = true;
+	setattr(new ObjInfo(this));
     }
 
     public Gob(Glob glob, Coord2d c) {
@@ -530,6 +531,7 @@ public class Gob implements RenderTree.Node, Sprite.Owner, Skeleton.ModOwner, Eq
 	ol.init();
 	ol.add0();
 	ols.add(ol);
+	DamageNumbers.overlay(this, ol);
     }
     public void addol(Overlay ol) {
 	addol(ol, true);

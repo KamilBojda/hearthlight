@@ -37,6 +37,7 @@ public class GItem extends AWidget implements ItemInfo.SpriteOwner, GSprite.Owne
     public Indir<Resource> res;
     public MessageBuf sdt;
     public int meter = 0;
+    public long meterUpdated = 0;	/* when the meter or the tooltip last changed, in ms */
     public int num = -1;
     public Widget contents = null;
     public String contentsnm = null;
@@ -231,8 +232,10 @@ public class GItem extends AWidget implements ItemInfo.SpriteOwner, GSprite.Owne
 	    info = null;
 	    rawinfo = new ItemInfo.Raw(args);
 	    infoseq++;
+	    meterUpdated = System.currentTimeMillis();
 	} else if(name == "meter") {
 	    meter = Utils.iv(args[0]);
+	    meterUpdated = System.currentTimeMillis();
 	} else if(name == "contopen") {
 	    if(contentswnd != null) {
 		boolean nst;

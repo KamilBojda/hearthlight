@@ -555,7 +555,7 @@ public class OptWnd extends Window {
 	    y = addbtn(cont, "Map window", GameUI.kb_map, y);
 	    y = addbtn(cont, "Kith & Kin", GameUI.kb_bud, y);
 	    y = addbtn(cont, "Options", GameUI.kb_opt, y);
-	    y = addbtn(cont, "Search actions", GameUI.kb_srch, y);
+	    y = addbtn(cont, "Command palette", GameUI.kb_palette, y);
 	    y = addbtn(cont, "Toggle chat", GameUI.kb_chat, y);
 	    y = addbtn(cont, "Quick chat", ChatUI.kb_quick, y);
 	    y = addbtn(cont, "Take screenshot", GameUI.kb_shoot, y);
@@ -568,6 +568,12 @@ public class OptWnd extends Window {
 	    y = addbtn(cont, "Display villages", GameUI.kb_vil, y);
 	    y = addbtn(cont, "Display realms", GameUI.kb_rlm, y);
 	    y = addbtn(cont, "Display grid-lines", MapView.kb_grid, y);
+	    y = cont.adda(new Label("Hearthlight tools"), cont.sz.x / 2, y + UI.scale(10), 0.5, 0.0).pos("bl").adds(0, 5).y;
+	    y = addbtn(cont, "Tools window", HlKeys.kb_tools, y);
+	    y = addbtn(cont, "Hide trees", HlKeys.kb_trees, y);
+	    y = addbtn(cont, "Cycle hitboxes", HlKeys.kb_hitboxes, y);
+	    y = addbtn(cont, "Object information", HlKeys.kb_objinfo, y);
+	    y = addbtn(cont, "Clear damage numbers", HlKeys.kb_cleardmg, y);
 	    y = cont.adda(new Label("Camera control"), cont.sz.x / 2, y + UI.scale(10), 0.5, 0.0).pos("bl").adds(0, 5).y;
 	    y = addbtn(cont, "Rotate left", MapView.kb_camleft, y);
 	    y = addbtn(cont, "Rotate right", MapView.kb_camright, y);

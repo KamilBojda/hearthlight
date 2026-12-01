@@ -1,0 +1,109 @@
+package haven;
+
+import java.awt.Color;
+import java.util.*;
+
+/* Coloured discs on the ground under speed boost pads, rabbits and
+ * critters that can be picked up. */
+public class Auras {
+    public static volatile boolean speed = Utils.getprefb("aura-speed", false);
+    public static volatile boolean rabbit = Utils.getprefb("aura-rabbit", false);
+    public static volatile boolean critter = Utils.getprefb("aura-critter", false);
+
+    public static void set(String what, boolean v) {
+	Utils.setprefb("aura-" + what, v);
+	switch(what) {
+	case "speed": speed = v; break;
+	case "rabbit": rabbit = v; break;
+	default: critter = v; break;
+	}
+    }
+
+    private static final String[] critters = {
+	"/bayshrimp", "/bogturtle", "/brimstonebutterfly", "/bullfinch", "/cavecentipede", "/cavemoth", "/chicken", "/crab",
+	"/cranefly", "/dragonfly", "/dumbledore", "/earthworm", "/firefly", "/forestlizard", "/forestsnail", "/frog",
+	"/grasshopper", "/hedgehog", "/irrbloss", "/items/grub", "/items/hoppedcow", "/items/mandrakespirited", "/jellyfish",
+	"/kritter/tick/tick", "/ladybug", "/lobster", "/magpie", "/mallard", "/mole", "/monarchbutterfly", "/moonmoth",
+	"/opiumdragon", "/ptarmigan", "/quail", "/rabbit", "/rat/rat", "/rockdove", "/sandflea", "/seagull", "/silkmoth",
+	"/springbumblebee", "/squirrel", "/stagbeetle", "/stalagoomba", "/toad", "/waterstrider", "/whirlingsnowflake",
+	"/woodgrouse-f", "/woodworm"
+    };
+
+    private static final int olid = Integer.MIN_VALUE + 80;
+    private static final Color[] fills = {null, new Color(200, 255, 230, 140), new Color(0, 255, 119, 140), new Color(150, 230, 255, 140)};
+    private static final float[] radii = {0, 6, 10, 10};
+    private static final Map<Gob, Integer> kinds = new WeakHashMap<>();
+    private static boolean active = false;
+    private static Resource ringres = null;
+
+    private static int kind(Gob g) {
+	Drawable d = g.getattr(Drawable.class);
+	if(d == null)
+	    return(0);
+	String nm;
+	try {
+	    Resource res = d.getres();
+	    if(res == null)
+		return(0);
+	    nm = res.name;
+	} catch(Loading l) {
+	    return(0);
+	}
+	if(speed && nm.equals("gfx/terobjs/boostspeed"))
+	    return(1);
+	boolean rab = nm.startsWith("gfx/kritter/") && nm.contains("/rabbit");
+	boolean crit = false;
+	if(critter && !rab && (nm.startsWith("gfx/kritter/") || nm.startsWith("gfx/terobjs/items/"))) {
+	    for(String c : critters) {
+		if(nm.contains(c)) {crit = true; break;}
+	    }
+	}
+	if(!(rab && rabbit) && !crit)
+	    return(0);
+	if(d instanceof Composite) {
+	    Composite c = (Composite)d;
+	    if(c.hasPose("/dead") || c.hasPose("/waterdead") || c.hasPose("/knock"))
+		return(0);
+	}
+	return((rab && rabbit) ? 2 : 3);
+    }
+
+    public static void update(OCache oc, long plgob) {
+	boolean want = speed || rabbit || critter;
+	if(!want && !active)
+	    return;
+	if(ringres == null)
+	    ringres = Resource.local().loadwait("gfx/hud/prog");
+	List<Gob> all = new ArrayList<>();
+	synchronized(oc) {
+	    for(Gob gob : oc)
+		all.add(gob);
+	}
+	for(Gob gob : all) {
+	    Gob.Overlay cur = gob.findol(olid);
+	    int k = (want && (gob.id != plgob)) ? kind(gob) : 0;
+	    Integer old = kinds.get(gob);
+	    if((cur != null) && ((k == 0) || (old == null) || (old != k))) {
+		cur.remove();
+		kinds.remove(gob);
+		cur = null;
+		if(old != null && old != k && k != 0)
+		    continue;	/* added again on a later frame */
+	    }
+	    if((cur == null) && (k != 0) && !kinds.containsKey(gob)) {
+		final int fk = k;
+		final float r = radii[k];
+		Coord2d[][] disc = new Coord2d[1][24];
+		for(int i = 0; i < 24; i++) {
+		    double a = Math.PI * 2 * i / 24;
+		    disc[0][i] = new Coord2d(Math.cos(a) * r, Math.sin(a) * r);
+		}
+		Color f = fills[k];
+		Color e = new Color(f.getRed(), f.getGreen(), f.getBlue(), 230);
+		kinds.put(gob, k);
+		gob.addol(new Gob.Overlay(gob, olid, owner -> new TreeHide.HitboxMark(owner, ringres, gob, disc, false, f, e)));
+	    }
+	}
+	active = want;
+    }
+}

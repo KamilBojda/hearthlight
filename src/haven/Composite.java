@@ -45,6 +45,8 @@ public class Composite extends Drawable implements EquipTarget {
     public List<ED> nequ;
     private Collection<ResData> nposes = null, tposes = null;
     private boolean nposesold, retainequ = false;
+    /* The resource names of the poses now in use, e.g. "gfx/borka/body-dead". */
+    private volatile List<String> poseNames = new ArrayList<>();
     private float tptime;
     private WrapMode tpmode;
     
@@ -107,6 +109,10 @@ public class Composite extends Drawable implements EquipTarget {
 	    try {
 		Composited.Poses np = comp.new Poses(loadposes(nposes, comp.skel, nposesold));
 		np.set(nposesold?0:ipollen);
+		List<String> names = new ArrayList<>();
+		for(ResData pd : nposes)
+		    names.add(pd.res.get().name);
+		poseNames = names;
 		nposes = null;
 		updequ();
 	    } catch(Loading e) {}
@@ -145,6 +151,14 @@ public class Composite extends Drawable implements EquipTarget {
 	return(comp.eqpoint(nm, dat));
     }
     
+    public boolean hasPose(String part) {
+	for(String n : poseNames) {
+	    if(n.contains(part))
+		return(true);
+	}
+	return(false);
+    }
+
     public void chposes(Collection<ResData> poses, boolean interp) {
 	if(tposes != null)
 	    tposes = null;

@@ -46,6 +46,7 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
     private HlActionBar bar;
     private HlPalette palette;
     private Widget party;
+    private Window toolswnd;
     private final List<Window> docked = new ArrayList<>();
     private final Map<Window, Coord> dockpos = new HashMap<>();
     private boolean olclaim = false, olvil = false, olrlm = false;
@@ -289,12 +290,17 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	ri.add(new HlRail.Item("bud", "Kith & Kin (Ctrl+B)", () -> wndstate(zerg), () -> dockwnd(zerg)));
 	ri.add(new HlRail.Item("hammer", "Crafting", () -> false, this::opencraft));
 	ri.add(new HlRail.Item("map", "Map (Ctrl+A)", () -> wndstate(mapfile), this::togglemap));
+	ri.add(new HlRail.Item("tools", "Tools", () -> wndstate(toolswnd), this::toggletools));
 	ri.add(new HlRail.Item("opt", "Options (Ctrl+O)", () -> wndstate(opts), () -> dockwnd(opts)));
 	rail = add(new HlRail(ri));
 	opts = add(new OptWnd());
 	opts.hide();
 	zerg = add(new Zergwnd(), Utils.getprefc("wndc-zerg", UI.scale(new Coord(187, 50))));
 	zerg.hide();
+	toolswnd = add(new Hidewnd(Coord.z, "Tools"), Coord.z);
+	toolswnd.add(new HlTools(this), Coord.z);
+	toolswnd.pack();
+	toolswnd.hide();
 	palette = add(new HlPalette(this, commands()));
 	palette.hide();
     }
@@ -313,6 +319,11 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	l.add(new HlPalette.Command("Personal claims", "claim", "Overlay", () -> olclaim = toggleol("cplot", !olclaim)));
 	l.add(new HlPalette.Command("Village claims", "vil", "Overlay", () -> olvil = toggleol("vlg", !olvil)));
 	l.add(new HlPalette.Command("Provinces", "rlm", "Overlay", () -> olrlm = toggleol("prov", !olrlm)));
+	l.add(new HlPalette.Command("Tools", "tools", "Window", this::toggletools));
+	l.add(new HlPalette.Command("Hide trees", "tree", "Tool", () -> HlKeys.toggletrees(this)));
+	l.add(new HlPalette.Command("Hitboxes", "box", "Tool", () -> HlKeys.cyclehitboxes(this)));
+	l.add(new HlPalette.Command("Object information", "info", "Tool", () -> HlKeys.toggleobjinfo(this)));
+	l.add(new HlPalette.Command("Clear damage numbers", "burst", "Tool", () -> HlKeys.cleardmg(this)));
 	l.add(new HlPalette.Command("Hide interface", "eye", "Toggle", this::toggleui));
 	l.add(new HlPalette.Command("Switch character", "chr", "Session", () -> act("lo", "cs")));
 	l.add(new HlPalette.Command("Log out", "x", "Session", () -> act("lo")));
@@ -371,6 +382,10 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 
     private void paletteScope(MenuGrid.Pagina p) {
 	palette.scope(p);
+    }
+
+    void toggletools() {
+	dockwnd(toolswnd);
     }
 
     void togglemap() {
@@ -1296,6 +1311,9 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	    afk = false;
 	}
 	mapfiletick();
+	Radar.tick(this);
+	CombatHelpers.tick(this);
+	ObjInfo.timertick(this);
 	hllayout();
     }
     
@@ -1488,6 +1506,8 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	} else if(kb_switchchr.key().match(ev)) {
 	    act("lo", "cs");
 	    return(true);
+	} else if(HlKeys.globtype(this, ev)) {
+	    return(true);
 	} else if(kb_palette.key().match(ev)) {
 	    palette(!palette.visible());
 	    return(true);
@@ -1594,6 +1614,7 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
     public boolean msg(UI.Notice msg) {
 	if(msg.handler(this))
 	    return(true);
+	ObjInfo.notice(this, msg);
 	ChatUI.Channel.Message logged;
 	if(msg instanceof LogMessage)
 	    logged = ((LogMessage)msg).logmessage();

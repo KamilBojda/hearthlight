@@ -152,6 +152,9 @@ public class Fightsess extends Widget {
     }
 
     public void destroy() {
+	GameUI gu = getparent(GameUI.class);
+	if(gu != null)
+	    DamageNumbers.fightended(gu);
 	for(Effect fx : curfx) {
 	    if(fx.slot != null)
 		fx.slot.remove();
