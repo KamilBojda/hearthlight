@@ -133,13 +133,14 @@ public class JunkWindow extends Window {
     /* Show or hide the window. */
     public static void toggle(GameUI gui) {
 	if((inst == null) || (inst.parent == null)) {
-	    inst = gui.add(new JunkWindow(gui), new Coord(UI.scale(300), UI.scale(120)));
-	    inst.reqclose(inst::hide);
+	    inst = gui.add(new JunkWindow(gui), Utils.getprefc("wndc-junk", new Coord(UI.scale(300), UI.scale(120))));
+	    inst.reqclose(() -> {Utils.setprefc("wndc-junk", inst.c); inst.hide();});
 	    inst.raise();
 	    gui.setfocus(inst);
 	    return;
 	}
 	if(inst.visible()) {
+	    Utils.setprefc("wndc-junk", inst.c);
 	    inst.hide();
 	} else {
 	    inst.show();

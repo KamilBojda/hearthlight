@@ -81,12 +81,13 @@ public class GroupsWindow extends Window {
 
     public static void toggle(GameUI gui) {
 	if((inst == null) || (inst.parent == null)) {
-	    inst = gui.add(new GroupsWindow(), new Coord(UI.scale(200), UI.scale(150)));
-	    inst.reqclose(inst::hide);
+	    inst = gui.add(new GroupsWindow(), Utils.getprefc("wndc-groups", new Coord(UI.scale(200), UI.scale(150))));
+	    inst.reqclose(() -> {Utils.setprefc("wndc-groups", inst.c); inst.hide();});
 	    inst.raise();
 	    return;
 	}
 	if(inst.visible()) {
+	    Utils.setprefc("wndc-groups", inst.c);
 	    inst.hide();
 	} else {
 	    inst.show();

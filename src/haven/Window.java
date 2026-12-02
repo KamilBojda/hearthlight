@@ -490,6 +490,11 @@ public class Window extends Widget {
     }
 
     private Runnable reqclose = () -> wdgmsg("close");
+    /* Whether the window is being dragged by its frame right now. */
+    public boolean dragging() {
+	return(dm != null);
+    }
+
     public Window reqclose(Runnable reqclose) {
 	this.reqclose = reqclose;
 	return(this);

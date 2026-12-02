@@ -86,12 +86,13 @@ public class TimerWindow extends Window {
 
     public static void toggle(GameUI gui) {
 	if((inst == null) || (inst.parent == null)) {
-	    inst = gui.add(new TimerWindow(gui), new Coord(UI.scale(250), UI.scale(100)));
-	    inst.reqclose(inst::hide);
+	    inst = gui.add(new TimerWindow(gui), Utils.getprefc("wndc-timers", new Coord(UI.scale(250), UI.scale(100))));
+	    inst.reqclose(() -> {Utils.setprefc("wndc-timers", inst.c); inst.hide();});
 	    inst.raise();
 	    return;
 	}
 	if(inst.visible()) {
+	    Utils.setprefc("wndc-timers", inst.c);
 	    inst.hide();
 	} else {
 	    inst.show();

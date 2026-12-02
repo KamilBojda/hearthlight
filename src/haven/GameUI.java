@@ -50,6 +50,9 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
     private HlTasks.Card taskcard;
     private Window toolswnd;
     private final List<Window> docked = new ArrayList<>();
+    /* The windows opened from the rail, by name, and which of them float. */
+    private final Map<Window, String> managed = new LinkedHashMap<>();
+    private final Set<Window> floating = new HashSet<>();
     private final Map<Window, Coord> dockpos = new HashMap<>();
     private boolean olclaim = false, olvil = false, olrlm = false;
     public Widget portrait;
@@ -303,6 +306,9 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	toolswnd.add(new HlTools(this), Coord.z);
 	toolswnd.pack();
 	toolswnd.hide();
+	manage(zerg, "kin");
+	manage(opts, "opt");
+	manage(toolswnd, "tools");
 	taskcard = add(new HlTasks.Card());
 	palette = add(new HlPalette(this, commands()));
 	palette.hide();
@@ -485,9 +491,11 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	    wnd.hide();
 	    return;
 	}
-	if(!docked.contains(wnd))
+	if(!floating.contains(wnd) && !docked.contains(wnd))
 	    docked.add(wnd);
 	dockpos.remove(wnd);
+	if(floating.contains(wnd))
+	    fitwdg(wnd);
 	wnd.show();
 	wnd.raise();
 	setfocus(wnd);
@@ -509,6 +517,8 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	    if((had != null) && (had.dist(w.c) > UI.scale(16))) {
 		docked.remove(w);
 		dockpos.remove(w);
+		if(managed.containsKey(w))
+		    floating.add(w);
 		continue;
 	    }
 	    Coord want = Coord.of(x, y);
@@ -516,6 +526,51 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	    dockpos.put(w, want);
 	    x += w.sz.x + HlTheme.gap;
 	}
+    }
+
+    /* A floating window let go of next to the rail docks again. */
+    private void redock() {
+	int edge = rail.c.x + rail.sz.x + HlTheme.gap + UI.scale(24);
+	for(Window w : new ArrayList<>(floating)) {
+	    if((w.parent == null) || !w.visible() || w.dragging())
+		continue;
+	    if((w.c.x <= edge) && (w.c.y + w.sz.y > rail.c.y) && (w.c.y < rail.c.y + rail.sz.y)) {
+		floating.remove(w);
+		if(!docked.contains(w))
+		    docked.add(w);
+		dockpos.remove(w);
+	    }
+	}
+    }
+
+    /* Start a rail window the way it was left: docked or floating, open or not. */
+    private void manage(Window w, String id) {
+	managed.put(w, id);
+	String mode = Utils.getpref("hl-wndmode-" + id, "d");
+	Coord pos = Utils.getprefc("hl-wndc-" + id, null);
+	if(mode.equals("f") && (pos != null)) {
+	    floating.add(w);
+	    w.c = pos;
+	    fitwdg(w);
+	} else {
+	    /* Keep the docked order of the last session. */
+	    List<String> order = Utils.getprefsl("hl-docked", new String[0]);
+	    int idx = order.indexOf(id), at = docked.size();
+	    if(idx >= 0) {
+		for(int i = 0; i < docked.size(); i++) {
+		    int oi = order.indexOf(managed.get(docked.get(i)));
+		    if((oi < 0) || (oi > idx)) {
+			at = i;
+			break;
+		    }
+		}
+	    }
+	    docked.add(at, w);
+	}
+	if(Utils.getprefb("hl-wndvis-" + id, false))
+	    w.show();
+	else
+	    w.hide();
     }
 
     /* Place the shell around the edges of the screen. */
@@ -548,6 +603,7 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	/* The objectives sit above the chat, where there is room for their width. */
 	int qy = chat.visible() ? chat.c.y : sz.y - m;
 	qqcard.c = Coord.of(m, qy - qqcard.sz.y - gap);
+	redock();
 	palette.c = Coord.of((sz.x - palette.sz.x) / 2, (int)(sz.y * 0.16));
 	taskcard.c = Coord.of(bar.c.x + ((bar.sz.x - taskcard.sz.x) / 2), bar.c.y - taskcard.sz.y - HlTheme.gap);
 	docklayout();
@@ -920,6 +976,23 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
     }
 
     private void savewndpos() {
+	List<String> order = new ArrayList<>();
+	for(Window w : docked) {
+	    String id = managed.get(w);
+	    if(id != null)
+		order.add(id);
+	}
+	Utils.setprefsl("hl-docked", order);
+	for(Map.Entry<Window, String> e : managed.entrySet()) {
+	    Window w = e.getKey();
+	    String id = e.getValue();
+	    if(w.parent == null)
+		continue;
+	    Utils.setprefb("hl-wndvis-" + id, w.visible());
+	    Utils.setpref("hl-wndmode-" + id, floating.contains(w) ? "f" : "d");
+	    if(floating.contains(w))
+		Utils.setprefc("hl-wndc-" + id, w.c);
+	}
 	if(invwnd != null)
 	    Utils.setprefc("wndc-inv", invwnd.c);
 	if(equwnd != null)
@@ -994,6 +1067,7 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	    invwnd.pack();
 	    invwnd.hide();
 	    add(invwnd, Coord.z);
+	    manage(invwnd, "inv");
 	} else if(place == "equ") {
 	    equwnd = new Hidewnd(Coord.z, "Equipment");
 	    equwnd.add(child, Coord.z);
@@ -1002,6 +1076,7 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	    equwnd.pack();
 	    equwnd.hide();
 	    add(equwnd, Coord.z);
+	    manage(equwnd, "equ");
 	} else if(place == "hand") {
 	    GItem g = add((GItem)child);
 	    Coord lc = (Coord)args[1];
@@ -1010,6 +1085,7 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	} else if(place == "chr") {
 	    chrwdg = add((CharWnd)child, Utils.getprefc("wndc-chr", new Coord(300, 50)));
 	    chrwdg.reqclose(chrwdg::hide).hide();
+	    manage(chrwdg, "chr");
 	} else if(place == "craft") {
 	    CraftWindow cw = CraftWindow.get();
 	    if((child instanceof Makewindow) && (cw != null) && cw.visible()) {
@@ -1356,7 +1432,7 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
     public void tick(double dt) {
 	super.tick(dt);
 	double now = Utils.rtime();
-	if(now - lastwndsave > 60) {
+	if(now - lastwndsave > 10) {
 	    savewndpos();
 	    lastwndsave = now;
 	}
