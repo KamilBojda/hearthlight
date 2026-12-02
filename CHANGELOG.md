@@ -1,0 +1,66 @@
+# Hearthlight changelog
+
+What Hearthlight changes compared to the official Haven & Hearth client
+(upstream commit `2fce1843`, the engine this client is built on).
+
+## 0.1 — 2026-12-02
+
+### Build
+- Builds against JOGL 2.5.0 (runs on Apple Silicon); `run.sh` launcher.
+
+### Interface
+- **New look**: charred wood panels, amber and brass accents, line icons
+  drawn in code. Window frames, buttons, check boxes, text fields, scroll
+  bars, sliders, item slots, petal menus, tooltips and inner frames are all
+  restyled.
+- **Drawer rail** on the left: inventory, equipment, character, kin,
+  crafting, map, Tools and options. Windows open docked beside the rail;
+  drag one away to float it, drop it back next to the rail to dock it.
+  Docked or floating, open or closed, position and docked order are kept
+  across sessions.
+- **Command palette** (Space): one search over actions, recipes, windows,
+  commands and the items in open inventories. Pinned and recent entries
+  first; browse action categories with an empty query; drag actions onto
+  the belt.
+- **Action bar**: hand slots and ten belt slots (1–0, Alt+number switches
+  the page), with the palette prompt under them.
+- **Vitals card**: health, stamina and energy as slim bars with the game's
+  own numbers (health as current / soft / hard), the part beyond the soft
+  HP darkened, and states such as "Healing".
+- **Status strip**: time of day, season and moon; the next timer to finish.
+- **Right column**: square minimap with buttons for claims, villages,
+  provinces, icon settings and the full map; the fight view only during
+  fights.
+- **Objectives** above the chat, foldable; **chat** as a card.
+- **Task card** above the action bar while an automation runs (Esc stops it).
+- **Login and character selection** restyled.
+- Text with emoji renders correctly.
+
+### Inventories
+- Search field per inventory (dims what does not match), **Sort** (by name
+  and quality; larger items first, planned and sent in bursts), **Stack**,
+  and an **item list** beside the grid (counts, best quality, click to take,
+  Shift+click to move, hover to outline).
+- Shift+click on a stack moves items between the inventory and the last
+  opened container.
+- Item quality on icons in tier colours.
+
+### Tools (Tools window, palette, hotkeys)
+- World: hide trees, hitboxes (three modes), information over objects
+  (growth, contents, needs, quality, smelting time, damage), danger rings,
+  auras for speed pads, rabbits and critters, extra radar icons, hide
+  ground clutter.
+- Combat: auto peace, re-aggro on flee, damage numbers with clearing options.
+- Automation: auto drink, light fire, auto-pick nearby, refill all drinks,
+  junk list and drop junk, stacking — one at a time through a task manager.
+- Crafting: crafting window (craft menu, favourites, history, recipe book),
+  extended crafting panel (ready/missing status, to book, craft this many,
+  details), recipe book with needed ingredients, craft the book, ingredient
+  groups.
+- Items: timers in game time, curiosity time left and learning points per
+  hour and weight, full tooltips at once, stack help left out of tooltips.
+- Hotkeys for the tools in Options → keybindings → Hearthlight tools.
+
+### Removed from the game screen
+- Corner panels and button clusters, the action menu grid (kept hidden so
+  its hotkeys work), the separate action search window, the sundial.
