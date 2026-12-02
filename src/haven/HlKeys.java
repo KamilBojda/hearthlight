@@ -5,6 +5,7 @@ import java.awt.Color;
 /* Hotkeys of the client's tools; unbound until set in the options. */
 public class HlKeys {
     public static final KeyBinding kb_tools = KeyBinding.get("hl-tools", KeyMatch.nil);
+    public static final KeyBinding kb_nextcam = KeyBinding.get("hl-nextcam", KeyMatch.nil);
     public static final KeyBinding kb_trees = KeyBinding.get("client-hidetrees", KeyMatch.nil);
     public static final KeyBinding kb_hitboxes = KeyBinding.get("client-hitboxes", KeyMatch.nil);
     public static final KeyBinding kb_objinfo = KeyBinding.get("client-objinfo", KeyMatch.nil);
@@ -18,6 +19,13 @@ public class HlKeys {
     public static final KeyBinding kb_book = KeyBinding.get("client-recipebook", KeyMatch.nil);
     public static final KeyBinding kb_timers = KeyBinding.get("client-timers", KeyMatch.nil);
     public static final KeyBinding kb_quality = KeyBinding.get("client-quality", KeyMatch.nil);
+
+    public static void nextcam(GameUI gui) {
+	if(gui.map == null)
+	    return;
+	gui.map.nextcam();
+	gui.ui.msg("Camera: " + gui.map.camlabel() + ".", Color.WHITE, null);
+    }
 
     public static void toggletrees(GameUI gui) {
 	TreeHide.toggle();
@@ -42,6 +50,8 @@ public class HlKeys {
     public static boolean globtype(GameUI gui, Widget.GlobKeyEvent ev) {
 	if(kb_tools.key().match(ev)) {
 	    gui.toggletools();
+	} else if(kb_nextcam.key().match(ev)) {
+	    nextcam(gui);
 	} else if(kb_trees.key().match(ev)) {
 	    toggletrees(gui);
 	} else if(kb_hitboxes.key().match(ev)) {

@@ -329,6 +329,7 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	l.add(new HlPalette.Command("Village claims", "vil", "Overlay", () -> olvil = toggleol("vlg", !olvil)));
 	l.add(new HlPalette.Command("Provinces", "rlm", "Overlay", () -> olrlm = toggleol("prov", !olrlm)));
 	l.add(new HlPalette.Command("Tools", "tools", "Window", this::toggletools));
+	l.add(new HlPalette.Command("Next camera type", "eye", "Camera", () -> HlKeys.nextcam(this)));
 	l.add(new HlPalette.Command("Hide trees", "tree", "Tool", () -> HlKeys.toggletrees(this)));
 	l.add(new HlPalette.Command("Hitboxes", "box", "Tool", () -> HlKeys.cyclehitboxes(this)));
 	l.add(new HlPalette.Command("Object information", "info", "Tool", () -> HlKeys.toggleobjinfo(this)));

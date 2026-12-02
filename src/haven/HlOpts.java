@@ -28,6 +28,14 @@ public class HlOpts {
     public static void curiometer(boolean v) {curiometer = v; Utils.setprefb("ui-curiometer", v); curiorev++;}
     public static void curiolph(boolean v) {curiolph = v; Utils.setprefb("ui-curiolph", v); curiorev++;}
 
+    /* Invert the camera's turning and tilting when dragging with the middle
+     * mouse button. */
+    public static volatile boolean camflipx = Utils.getprefb("hl-camflipx", false);
+    public static volatile boolean camflipy = Utils.getprefb("hl-camflipy", false);
+
+    public static void camflipx(boolean v) {camflipx = v; Utils.setprefb("hl-camflipx", v);}
+    public static void camflipy(boolean v) {camflipy = v; Utils.setprefb("hl-camflipy", v);}
+
     /* Show the full tooltip at once instead of after a moment. */
     public static volatile boolean fulltt = Utils.getprefb("ui-fulltt", true);
 

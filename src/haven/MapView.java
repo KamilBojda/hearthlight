@@ -2056,11 +2056,63 @@ public class MapView extends PView implements DTarget, Console.Directory {
     }
     
     private UI.Grab camdrag = null;
+    private Coord camclick = null;
+
+    /* Where the camera is told the mouse is while dragging with the middle
+     * button: mirrored around where the drag began on the axes the player
+     * chose to invert. */
+    private Coord camdragc(Coord c) {
+	if(camclick == null)
+	    return(c);
+	Coord d = c.sub(camclick);
+	return(camclick.add(HlOpts.camflipx ? -d.x : d.x, HlOpts.camflipy ? -d.y : d.y));
+    }
+
+    /* The cameras that can be chosen, by name and as shown to the player. */
+    public static final String[] camnames = {"ortho", "follow", "bad", "worse"};
+    public static final String[] camlabels = {"Isometric", "Follow", "Free", "Simple"};
+
+    public String camname() {
+	for(Map.Entry<String, Class<? extends Camera>> e : camtypes.entrySet()) {
+	    if(e.getValue() == camera.getClass())
+		return(e.getKey());
+	}
+	return("ortho");
+    }
+
+    public String camlabel() {
+	String n = camname();
+	for(int i = 0; i < camnames.length; i++) {
+	    if(camnames[i].equals(n))
+		return(camlabels[i]);
+	}
+	return(n);
+    }
+
+    public void setcam(String name) {
+	Class<? extends Camera> ct = camtypes.get(name);
+	if(ct == null)
+	    return;
+	camera = makecam(ct);
+	Utils.setpref("defcam", name);
+	Utils.setprefb("camargs", Utils.serialize(new String[0]));
+    }
+
+    public void nextcam() {
+	String n = camname();
+	int i = 0;
+	for(int j = 0; j < camnames.length; j++) {
+	    if(camnames[j].equals(n))
+		i = j;
+	}
+	setcam(camnames[(i + 1) % camnames.length]);
+    }
 
     public boolean mousedown(MouseDownEvent ev) {
 	parent.setfocus(this);
 	Loader.Future<Plob> placing_l = this.placing;
 	if(ev.b == 2) {
+	    camclick = ev.c;
 	    if((camdrag == null) && camera.click(ev.c)) {
 		camdrag = ui.grabmouse(this);
 	    }
@@ -2080,7 +2132,7 @@ public class MapView extends PView implements DTarget, Console.Directory {
 	    grab.mmousemove(ev.c);
 	Loader.Future<Plob> placing_l = this.placing;
 	if(camdrag != null) {
-	    camera.drag(ev.c);
+	    camera.drag(camdragc(ev.c));
 	} else if((placing_l != null) && placing_l.done()) {
 	    Plob placing = placing_l.get();
 	    if((placing.lastmc == null) || !placing.lastmc.equals(ev.c)) {

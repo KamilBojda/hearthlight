@@ -570,6 +570,7 @@ public class OptWnd extends Window {
 	    y = addbtn(cont, "Display grid-lines", MapView.kb_grid, y);
 	    y = cont.adda(new Label("Hearthlight tools"), cont.sz.x / 2, y + UI.scale(10), 0.5, 0.0).pos("bl").adds(0, 5).y;
 	    y = addbtn(cont, "Tools window", HlKeys.kb_tools, y);
+	    y = addbtn(cont, "Next camera type", HlKeys.kb_nextcam, y);
 	    y = addbtn(cont, "Hide trees", HlKeys.kb_trees, y);
 	    y = addbtn(cont, "Cycle hitboxes", HlKeys.kb_hitboxes, y);
 	    y = addbtn(cont, "Object information", HlKeys.kb_objinfo, y);

@@ -89,6 +89,11 @@ public class HlTools extends Widget {
 	sw("Speed pad rings", "ring", () -> Auras.speed, v -> Auras.set("speed", v));
 	sw("Rabbit rings", "ring", () -> Auras.rabbit, v -> Auras.set("rabbit", v));
 	sw("Critter rings", "ring", () -> Auras.critter, v -> Auras.set("critter", v));
+	tab("Camera");
+	head("Camera", false);
+	cyc("Camera type", "eye", () -> (gui.map == null) ? "" : gui.map.camlabel(), () -> {if(gui.map != null) gui.map.nextcam();});
+	sw("Invert sideways drag (turning)", "eye", () -> HlOpts.camflipx, HlOpts::camflipx);
+	sw("Invert up/down drag (tilting)", "eye", () -> HlOpts.camflipy, HlOpts::camflipy);
 	tab("Combat");
 	head("Combat", false);
 	sw("Auto peace", "shield", () -> CombatHelpers.autopeace, CombatHelpers::autopeace);
