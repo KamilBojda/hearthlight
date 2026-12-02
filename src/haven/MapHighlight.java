@@ -64,6 +64,12 @@ public class MapHighlight {
 	return(res.startsWith("gfx/tiles/rocks/") || res.contains("/ore"));
     }
 
+    public static boolean isseen(String res) {
+	synchronized(seen) {
+	    return(seen.contains(res));
+	}
+    }
+
     public static List<String> seen() {
 	synchronized(seen) {
 	    return(new ArrayList<>(seen));

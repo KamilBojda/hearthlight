@@ -2,16 +2,95 @@ package haven;
 
 import java.util.*;
 
-/* Chooses the kinds of tiles the maps highlight. Lists the kinds seen on
- * the map so far: rocks and ores, or every kind. */
+/* Chooses the kinds of tiles the maps highlight. The kinds come from a
+ * catalog in categories (ores, rocks, natural ground, paving; as
+ * KamiClient lists them) and from what the map has shown, so ores can be
+ * chosen before they are found. Kinds not seen on the map yet are dimmer.
+ * Typing searches every category. */
 public class MapTilesWindow extends Window {
     private static MapTilesWindow inst = null;
+    private static final String SEEN = "Seen";
     private final TextEntry search;
-    private boolean all = Utils.getprefb("hl-maptiles-all", false);
+    private final Tabs tabs;
+    private String cat = Utils.getpref("hl-maptiles-cat", MapTileCatalog.categories[0]);
     private List<String> rows = new ArrayList<>();
     private int builtrev = -1;
-    private String builtq = null;
-    private boolean builtall;
+    private String builtq = null, builtcat = null;
+
+    private static List<String> catnames() {
+	List<String> ret = new ArrayList<>(Arrays.asList(MapTileCatalog.categories));
+	ret.add(SEEN);
+	return(ret);
+    }
+
+    private static Set<String> catalog() {
+	Set<String> ret = new HashSet<>();
+	for(String[] l : MapTileCatalog.tiles)
+	    ret.addAll(Arrays.asList(l));
+	return(ret);
+    }
+
+    /* The kinds of a category: the catalog's, or, for "Seen", the kinds
+     * the map has shown that the catalog does not list. */
+    private static List<String> kinds(String cat) {
+	for(int i = 0; i < MapTileCatalog.categories.length; i++) {
+	    if(MapTileCatalog.categories[i].equals(cat))
+		return(Arrays.asList(MapTileCatalog.tiles[i]));
+	}
+	Set<String> known = catalog();
+	List<String> ret = new ArrayList<>();
+	for(String r : MapHighlight.seen()) {
+	    if(!known.contains(r))
+		ret.add(r);
+	}
+	return(ret);
+    }
+
+    /* The category tabs. */
+    private class Tabs extends Widget {
+	private final List<String> names = catnames();
+	private final int[] x = new int[names.size() + 1];
+	private final Text[] on = new Text[names.size()], off = new Text[names.size()];
+
+	Tabs() {
+	    super(Coord.z);
+	    int px = UI.scale(8);
+	    for(int i = 0; i < names.size(); i++) {
+		on[i] = HlTheme.bold.render(names.get(i), HlTheme.hot);
+		off[i] = HlTheme.bold.render(names.get(i), HlTheme.dim);
+		x[i + 1] = x[i] + on[i].sz().x + (px * 2);
+	    }
+	    resize(Coord.of(x[names.size()], UI.scale(24)));
+	}
+
+	public void draw(GOut g) {
+	    boolean searching = !search.text().trim().isEmpty();
+	    for(int i = 0; i < names.size(); i++) {
+		boolean cur = !searching && names.get(i).equals(cat);
+		Text t = cur ? on[i] : off[i];
+		g.image(t.tex(), Coord.of(x[i] + ((x[i + 1] - x[i] - t.sz().x) / 2), (sz.y - t.sz().y) / 2 - 1));
+		if(cur) {
+		    g.chcolor(HlTheme.accent);
+		    g.frect(Coord.of(x[i] + UI.scale(3), sz.y - UI.scale(2)), Coord.of(x[i + 1] - x[i] - UI.scale(6), UI.scale(2)));
+		    g.chcolor();
+		}
+	    }
+	}
+
+	public boolean mousedown(MouseDownEvent ev) {
+	    if(ev.b == 1) {
+		for(int i = 0; i < names.size(); i++) {
+		    if((ev.c.x >= x[i]) && (ev.c.x < x[i + 1])) {
+			cat = names.get(i);
+			Utils.setpref("hl-maptiles-cat", cat);
+			search.settext("");
+			return(true);
+		    }
+		}
+	    }
+	    return(super.mousedown(ev));
+	}
+    }
 
     private class RowList extends SListBox<String, Widget> {
 	RowList(Coord sz) {
@@ -22,10 +101,11 @@ public class MapTilesWindow extends Window {
 
 	protected Widget makeitem(String res, int idx, Coord sz) {
 	    return(new Widget(sz) {
-		    final Text t = HlTheme.body.render(MapHighlight.name(res), HlTheme.text);
+		    final boolean seen = MapHighlight.isseen(res);
+		    final Text t = HlTheme.body.render(MapHighlight.name(res), seen ? HlTheme.text : HlTheme.faint);
 		    boolean hover = false;
 
-		    {settip(res);}
+		    {settip(seen ? res : (res + " (not seen on your map yet)"));}
 
 		    public void draw(GOut g) {
 			boolean on = MapHighlight.chosen(res);
@@ -64,41 +144,50 @@ public class MapTilesWindow extends Window {
 
     private MapTilesWindow() {
 	super(Coord.z, "Map highlights", true);
-	int w = UI.scale(300);
+	tabs = new Tabs();
+	int w = Math.max(UI.scale(300), tabs.sz.x);
 	Widget prev = add(new CheckBox("Highlight the chosen tiles on the maps") {
 		{a = MapHighlight.tiles;}
 		public void tick(double dt) {a = MapHighlight.tiles; super.tick(dt);}
 		public void set(boolean v) {MapHighlight.tiles(v); a = v;}
 	    }, 0, 0);
-	prev = add(new CheckBox("List every kind of tile, not only rocks and ores") {
-		{a = all;}
-		public void set(boolean v) {all = v; a = v; Utils.setprefb("hl-maptiles-all", v);}
-	    }, prev.pos("bl").adds(0, 4));
+	prev = add(tabs, prev.pos("bl").adds(0, 8));
 	search = add(new TextEntry(w, ""), prev.pos("bl").adds(0, 6));
-	search.settip("Filter by name");
-	prev = add(new RowList(Coord.of(w, UI.scale(300))), search.pos("bl").adds(0, 4));
-	prev = add(new Img(HlTheme.small.renderwrap("Kinds appear here once they have been seen on the map. Click one to highlight it.", HlTheme.dim, w).tex()),
-		   prev.pos("bl").adds(0, 4));
+	search.settip("Search every category by name");
+	RowList list = add(new RowList(Coord.of(w, UI.scale(300))), search.pos("bl").adds(0, 4));
+	prev = add(new Button(UI.scale(70), "All", false, () -> chooseall(true)), list.pos("bl").adds(0, 6)).settip("Highlight every kind listed");
+	add(new Button(UI.scale(70), "None", false, () -> chooseall(false)), prev.pos("ur").adds(6, 0)).settip("Highlight none of the kinds listed");
 	pack();
+	setfocus(search);
+    }
+
+    private void chooseall(boolean on) {
+	for(String r : rows)
+	    MapHighlight.choose(r, on);
+	if(on && !rows.isEmpty() && !MapHighlight.tiles)
+	    MapHighlight.tiles(true);
     }
 
     private void rebuild() {
 	String q = search.text().trim().toLowerCase();
-	if((builtrev == MapHighlight.seenrev) && q.equals(builtq) && (builtall == all))
+	if((builtrev == MapHighlight.seenrev) && q.equals(builtq) && cat.equals(builtcat))
 	    return;
 	builtrev = MapHighlight.seenrev;
 	builtq = q;
-	builtall = all;
+	builtcat = cat;
 	List<String> out = new ArrayList<>();
-	for(String r : MapHighlight.seen()) {
-	    if(!all && !MapHighlight.rock(r) && !MapHighlight.chosen(r))
-		continue;
-	    if(!q.isEmpty() && !MapHighlight.name(r).toLowerCase().contains(q) && !r.contains(q))
-		continue;
-	    out.add(r);
+	if(q.isEmpty()) {
+	    out.addAll(kinds(cat));
+	} else {
+	    Set<String> all = new LinkedHashSet<>();
+	    for(String c : catnames())
+		all.addAll(kinds(c));
+	    for(String r : all) {
+		if(MapHighlight.name(r).toLowerCase().contains(q) || r.contains(q))
+		    out.add(r);
+	    }
 	}
-	/* The chosen ones first, then by name. */
-	out.sort(Comparator.comparing((String r) -> !MapHighlight.chosen(r)).thenComparing(MapHighlight::name));
+	out.sort(Comparator.comparing(MapHighlight::name));
 	rows = out;
     }
 
