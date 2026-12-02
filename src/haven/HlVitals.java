@@ -64,6 +64,29 @@ public class HlVitals extends Widget {
 	     * current, soft and hard), else the fill of each layer. */
 	    String tn = tipnums(m);
 	    String s = (tn != null) ? tn : num.toString();
+	    /* Health: darken what is beyond the soft HP (the wounds) and mark
+	     * where the soft HP ends. */
+	    if((tn != null) && kinds[i].equals("/hp")) {
+		String[] p = tn.split(" / ");
+		if(p.length >= 3) {
+		    try {
+			double soft = Double.parseDouble(p[1].replace(',', '.')), hard = Double.parseDouble(p[2].replace(',', '.'));
+			if((hard > 0) && (soft < hard)) {
+			    int sx = bx + 1 + (int)Math.round((bw - 2) * Utils.clip(soft / hard, 0, 1));
+			    g.chcolor(0, 0, 0, 150);
+			    g.frect(Coord.of(sx, y + 1), Coord.of(bx + bw - 1 - sx, barh - 2));
+			    g.chcolor(255, 240, 200, 230);
+			    g.frect(Coord.of(sx - 1, y - UI.scale(1)), Coord.of(Math.max(2, UI.scale(2)), barh + UI.scale(2)));
+			    g.chcolor();
+			}
+		    } catch(NumberFormatException e) {
+		    }
+		}
+	    }
+	    /* A state the game gives in brackets, e.g. "(Healing)". */
+	    String st = tipstate.get(m);
+	    if((st != null) && !st.isEmpty())
+		s = s + "  \u00b7  " + st;
 	    if(!s.equals(nstr[i])) {
 		nstr[i] = s;
 		BufferedImageHolder.dispose(ntex[i]);
@@ -75,7 +98,8 @@ public class HlVitals extends Widget {
     }
 
     private final Map<IMeter, Object> tipinfo = new WeakHashMap<>();
-    private final Map<IMeter, String> tipnum = new WeakHashMap<>();
+    private final Map<IMeter, String> tipnum = new WeakHashMap<>(), tipstate = new WeakHashMap<>();
+    private static final java.util.regex.Pattern statepat = java.util.regex.Pattern.compile("\\(([^()0-9][^()]*)\\)");
     private static final java.util.regex.Pattern numpat = java.util.regex.Pattern.compile("\\d+(?:[.,]\\d+)?(?:\\s*/\\s*\\d+(?:[.,]\\d+)?)+");
 
     /* The texts of a list of item infos, by any Text or String fields. */
@@ -111,6 +135,8 @@ public class HlVitals extends Widget {
 		System.err.println("meter tip: " + txt.replace('\n', '|'));
 	    java.util.regex.Matcher mt = numpat.matcher(txt);
 	    String ret = mt.find() ? mt.group().replaceAll("\\s*/\\s*", " / ") : null;
+	    java.util.regex.Matcher pm = statepat.matcher(txt);
+	    tipstate.put(m, pm.find() ? pm.group(1).trim() : null);
 	    tipinfo.put(m, txt);
 	    tipnum.put(m, ret);
 	    return(ret);
