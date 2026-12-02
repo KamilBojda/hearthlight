@@ -10,6 +10,9 @@ public class HlActionBar extends GameUI.Belt {
     public final HlHands hands;
     public int curbelt = 0;
     private final int pad = HlTheme.pad, sgap = UI.scale(3);
+    /* The gap between the hands and the belt, with a divider and, on
+     * another page than the first, the page number at its top. */
+    private final int divw = UI.scale(18);
     private final Coord sq = Inventory.invsq.sz();
     private int beltx;
     private final int prompth = UI.scale(22);
@@ -26,13 +29,13 @@ public class HlActionBar extends GameUI.Belt {
 
     /* The belt slots start after the equipment slots, which vary. */
     private void layout() {
-	beltx = pad + hands.sz.x + UI.scale(12);
+	beltx = pad + hands.sz.x + divw;
 	resize(Coord.of(beltx + (10 * (sq.x + sgap)) - sgap + pad, pad + sq.y + UI.scale(6) + prompth + pad));
     }
 
     public void tick(double dt) {
 	super.tick(dt);
-	if(beltx != pad + hands.sz.x + UI.scale(12))
+	if(beltx != pad + hands.sz.x + divw)
 	    layout();
     }
 
@@ -58,8 +61,14 @@ public class HlActionBar extends GameUI.Belt {
 
     public void draw(GOut g) {
 	HlDraw.card(g, Coord.z, sz);
+	int dx = beltx - (divw / 2), top = pad + UI.scale(4);
+	if(curbelt != 0) {
+	    g.chcolor(HlTheme.hot);
+	    FastText.aprintf(g, Coord.of(dx, pad), 0.5, 0, "%d", curbelt + 1);
+	    top = pad + FastText.h + UI.scale(2);
+	}
 	g.chcolor(HlTheme.alpha(HlTheme.edge, 140));
-	g.frect(Coord.of(beltx - UI.scale(7), pad + UI.scale(4)), Coord.of(Math.max(1, UI.scale(1)), sq.y - UI.scale(8)));
+	g.frect(Coord.of(dx, top), Coord.of(Math.max(1, UI.scale(1)), pad + sq.y - UI.scale(4) - top));
 	g.chcolor();
 	for(int i = 0; i < 10; i++) {
 	    int slot = i + (curbelt * 12);
@@ -71,11 +80,6 @@ public class HlActionBar extends GameUI.Belt {
 	    } catch(Loading e) {}
 	    g.chcolor(HlTheme.faint);
 	    FastText.aprintf(g, c.add(sq.sub(UI.scale(2), 0)), 1, 1, "%d", (i + 1) % 10);
-	    g.chcolor();
-	}
-	if(curbelt != 0) {
-	    g.chcolor(HlTheme.hot);
-	    FastText.aprintf(g, Coord.of(beltx - UI.scale(9), pad), 1, 0, "%d", curbelt + 1);
 	    g.chcolor();
 	}
 	Coord pu = promptul(), ps = promptsz();
