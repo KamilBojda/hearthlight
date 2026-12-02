@@ -218,6 +218,30 @@
     <chmod file="bin/hafen.jar" perm="a+x" />
   </target>
 
+  <!-- One jar with everything: the client, the libraries with their native
+       files for every platform (JOGL and the others load them from inside
+       the jar), the game's resource jars, and the server configuration as
+       the built-in boot properties. Run it with: java -jar hearthlight.jar -->
+  <target name="dist" depends="bin">
+    <mkdir dir="dist" />
+    <copy file="bin/haven-config.properties" tofile="build/dist-boot/haven/boot-props" />
+    <jar destfile="dist/hearthlight.jar" duplicate="preserve">
+      <fileset dir="build/dist-boot" />
+      <zipfileset src="bin/hafen.jar" excludes="META-INF/MANIFEST.MF" />
+      <zipgroupfileset dir="bin" includes="*.jar" excludes="hafen.jar" />
+      <manifest>
+	<attribute name="Main-Class" value="haven.Client" />
+	<attribute name="Add-Exports" value="java.base/java.lang java.desktop/sun.awt java.desktop/sun.java2d" />
+	<attribute name="Enable-Native-Access" value="ALL-UNNAMED" />
+      </manifest>
+    </jar>
+    <!-- Signatures of the merged libraries no longer match: take them out. -->
+    <zip destfile="dist/hearthlight-clean.jar">
+      <zipfileset src="dist/hearthlight.jar" excludes="META-INF/*.SF META-INF/*.RSA META-INF/*.DSA META-INF/*.EC META-INF/INDEX.LIST" />
+    </zip>
+    <move file="dist/hearthlight-clean.jar" tofile="dist/hearthlight.jar" />
+  </target>
+
   <target name="deftgt" depends="jars, opt/panama, bin" />
 
   <target name="run" depends="bin">
