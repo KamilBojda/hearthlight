@@ -111,6 +111,10 @@ public class Inventory extends Widget implements DTarget {
 
     private class Sorter {
 	private int bursts = 0, lastn = -1;
+	/* With no free space to move the larger items, only the single-slot
+	 * items are sorted, among the places they fill; they can always be
+	 * swapped with each other. */
+	private boolean smallonly = false;
 	private double settle = 0, waitstart = 0;
 
 	private Coord slots(WItem w) {
@@ -200,7 +204,7 @@ public class Inventory extends Widget implements DTarget {
 	    small.sort(order());
 	    List<SortItem> l = new ArrayList<>(big);
 	    l.addAll(small);
-	    if(pack(l, blank()))
+	    if(!smallonly && pack(l, blank()))
 		return;
 	    /* Fall back to leaving the larger items where they are. */
 	    boolean[][] o = blank();
@@ -329,6 +333,25 @@ public class Inventory extends Widget implements DTarget {
 		return;
 	    }
 	    List<Object[]> msgs = burst(all);
+	    if((msgs == null) && !smallonly) {
+		smallonly = true;
+		gui.ui.msg("No free space: sorting only the single-slot items.", java.awt.Color.WHITE, null);
+		/* The failed plan moved the items on its copy; read them again. */
+		all = items();
+		if(all == null)
+		    return;
+		plan(all);
+		boolean left = false;
+		for(SortItem it : all) {
+		    if(!it.cur.equals(it.tgt))
+			left = true;
+		}
+		if(!left) {
+		    finish(null);
+		    return;
+		}
+		msgs = burst(all);
+	    }
 	    if((msgs == null) || msgs.isEmpty()) {
 		finish("Not enough free space to sort.");
 		return;
