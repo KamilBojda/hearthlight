@@ -3,6 +3,14 @@
 What Hearthlight changes compared to the official Haven & Hearth client
 (upstream commit `2fce1843`, the engine this client is built on).
 
+## 0.1.2 — 2026-12-02
+
+### Added
+- **Camera** tab in the Tools window: choose the camera type (Isometric,
+  Follow, Free, Simple), and invert the turning and the tilting when
+  dragging with the middle mouse button. "Next camera type" in the palette
+  and as a hotkey.
+
 ## 0.1.1 — 2026-12-02
 
 ### Fixed
