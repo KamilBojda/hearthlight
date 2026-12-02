@@ -140,4 +140,53 @@ public class HlUtil {
     public static Coord cells(WItem w) {
 	return(Coord.of(Math.max(1, (w.sz.x + 2) / Inventory.sqsz.x), Math.max(1, (w.sz.y + 2) / Inventory.sqsz.y)));
     }
+
+    /* Where the player is on the map: the segment and the offset of the
+     * session's tiles in it, from the corner minimap. */
+    public static MiniMap.Location sessloc(GameUI gui) {
+	return((gui.mmap == null) ? null : gui.mmap.sessloc);
+    }
+
+    /* The world position of the map marker with this name on the player's
+     * map segment: an exact name first, else one that contains it. */
+    public static Coord2d markerpos(GameUI gui, String name) {
+	MiniMap.Location loc = sessloc(gui);
+	if((loc == null) || (name == null) || name.isEmpty() || (gui.mmap == null))
+	    return(null);
+	MapFile file = gui.mmap.file;
+	MapFile.Marker exact = null, part = null;
+	file.lock.readLock().lock();
+	try {
+	    for(MapFile.Marker m : file.markers) {
+		if((m.seg != loc.seg.id) || (m.nm == null))
+		    continue;
+		if(m.nm.equals(name)) {
+		    exact = m;
+		    break;
+		}
+		if((part == null) && m.nm.contains(name))
+		    part = m;
+	    }
+	} finally {
+	    file.lock.readLock().unlock();
+	}
+	MapFile.Marker m = (exact != null) ? exact : part;
+	if(m == null)
+	    return(null);
+	return(m.tc.sub(loc.tc).mul(MCache.tilesz).add(MCache.tilesz.div(2)));
+    }
+
+    /* Distance in tiles. */
+    public static double tiles(Coord2d a, Coord2d b) {
+	return(a.dist(b) / MCache.tilesz.x);
+    }
+
+    private static final String[] compass = {"E", "SE", "S", "SW", "W", "NW", "N", "NE"};
+
+    /* The direction from a to b as on the map, where north is up. */
+    public static String compass(Coord2d a, Coord2d b) {
+	double ang = Math.atan2(b.y - a.y, b.x - a.x);
+	int i = (int)Math.round(ang / (Math.PI / 4));
+	return(compass[Utils.floormod(i, 8)]);
+    }
 }

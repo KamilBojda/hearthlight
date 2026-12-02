@@ -1138,7 +1138,7 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	} else if(place == "buff") {
 	    buffs.addchild(child);
 	} else if(place == "qq") {
-	    qqview = qqcard.set(child);
+	    qqview = qqcard.set(new HlQuestBox(child));
 	    qqcard.show();
 	    hllayout();
 	} else if(place == "misc") {
