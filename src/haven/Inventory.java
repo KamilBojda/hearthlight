@@ -399,6 +399,42 @@ public class Inventory extends Widget implements DTarget {
     /* Lowercased search text; items whose name does not contain it are dimmed. */
     public String filter = "";
     public HlInvBar bar = null;
+    /* The list of what the inventory holds, beside it; and the items that
+     * a hovered row of the list outlines. */
+    public HlInvList list = null;
+    public volatile Set<GItem> highlight = null;
+    public static volatile boolean showlist = Utils.getprefb("hl-invlist", false);
+
+    public void togglelist() {
+	showlist = (list == null);
+	Utils.setprefb("hl-invlist", showlist);
+	setlist(showlist);
+    }
+
+    public void setlist(boolean on) {
+	if(on && (list == null) && (parent != null)) {
+	    list = parent.add(new HlInvList(this, sz.y), c.add(sz.x + UI.scale(6), 0));
+	} else if(!on && (list != null)) {
+	    ui.destroy(list);
+	    list = null;
+	    highlight = null;
+	}
+	layoutextras();
+    }
+
+    /* Place the list beside and the bar under the inventory, and fit the window. */
+    private void layoutextras() {
+	if(list != null) {
+	    list.c = c.add(sz.x + UI.scale(6), 0);
+	    list.resize(Coord.of(HlInvList.width, sz.y));
+	}
+	if(bar != null) {
+	    bar.fit();
+	    bar.c = c.add(0, this.sz.y + UI.scale(4));
+	}
+	if(parent != null)
+	    parent.pack();
+    }
 
     public boolean matches(GItem item) {
 	if(filter.isEmpty())
@@ -417,7 +453,10 @@ public class Inventory extends Widget implements DTarget {
 	if((bar != null) || (parent == null))
 	    return;
 	bar = parent.add(new HlInvBar(this), c.add(0, sz.y + UI.scale(4)));
-	parent.pack();
+	if(showlist)
+	    setlist(true);
+	else
+	    layoutextras();
     }
 
     protected void added() {
@@ -429,12 +468,8 @@ public class Inventory extends Widget implements DTarget {
 
     public void resize(Coord sz) {
 	super.resize(sz);
-	if(bar != null) {
-	    bar.fit();
-	    bar.c = c.add(0, this.sz.y + UI.scale(4));
-	    if(parent != null)
-		parent.pack();
-	}
+	if((bar != null) || (list != null))
+	    layoutextras();
     }
 
     public Inventory(Coord sz) {

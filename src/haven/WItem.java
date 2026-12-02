@@ -201,6 +201,11 @@ public class WItem extends Widget implements DTarget {
 	    g.frect(Coord.z, sz);
 	    g.chcolor();
 	}
+	if((parent instanceof Inventory) && (((Inventory)parent).highlight != null) && ((Inventory)parent).highlight.contains(item)) {
+	    g.chcolor(HlTheme.alpha(HlTheme.hot, 220));
+	    g.rect(Coord.z, sz.sub(1, 1));
+	    g.chcolor();
+	}
 	double lit = HlPalette.litfor(item);
 	if(lit > 0) {
 	    /* Found through the palette: a pulsing amber outline. */
