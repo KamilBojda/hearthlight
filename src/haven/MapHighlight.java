@@ -19,6 +19,13 @@ public class MapHighlight {
     private static double seensaved = 0;
 
     public static void grid(boolean v) {grid = v; Utils.setprefb("hl-mapgrid", v);}
+
+    /* The area around the player the server shows objects in: 9 by 9
+     * "server grids" of 100 by 100 units, aligned to them (as KamiClient
+     * draws it). */
+    public static volatile boolean view = Utils.getprefb("hl-mapview", false);
+    public static void view(boolean v) {view = v; Utils.setprefb("hl-mapview", v);}
+    public static final Coord2d sgridsz = Coord2d.of(100, 100);
     public static void tiles(boolean v) {tiles = v; Utils.setprefb("hl-maptiles", v);}
 
     /* The highlight button: turns the highlights on or off, or, while no

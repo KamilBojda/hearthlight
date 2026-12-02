@@ -133,6 +133,7 @@ public class MapWnd extends Window implements Console.Directory {
 	    .changed(a -> toggleol("realm", a))
 	    .settip("Display provinces").setgkey(kb_prov);
 	toolbar.add(new HlIconButton(UI.scale(24), "grid", "Chunk grid", () -> MapHighlight.grid(!MapHighlight.grid)).on(() -> MapHighlight.grid), Coord.z);
+	toolbar.add(new HlIconButton(UI.scale(24), "eye", "View distance", () -> MapHighlight.view(!MapHighlight.view)).on(() -> MapHighlight.view), Coord.z);
 	toolbar.add(new HlIconButton(UI.scale(24), "ore", "Highlight rocks and ores (right-click to choose)", () -> {
 		    GameUI gui = getparent(GameUI.class);
 		    if(gui != null)

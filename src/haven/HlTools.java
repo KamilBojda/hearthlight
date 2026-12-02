@@ -93,6 +93,7 @@ public class HlTools extends Widget {
 	sw("Critter rings", "ring", () -> Auras.critter, v -> Auras.set("critter", v));
 	head("Maps", false);
 	sw("Chunk grid on the maps", "grid", () -> MapHighlight.grid, MapHighlight::grid);
+	sw("View distance on the maps", "eye", () -> MapHighlight.view, MapHighlight::view);
 	sw("Highlight chosen tiles on the maps", "ore", () -> MapHighlight.tiles, MapHighlight::tiles);
 	act("Choose the highlighted tiles...", "ore", () -> MapTilesWindow.toggle(gui));
 	tab("Camera");

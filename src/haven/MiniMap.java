@@ -919,10 +919,31 @@ public class MiniMap extends Widget {
 	}
     }
 
+    /* Hearthlight: the view area around the player (MapHighlight.view). */
+    public void drawview(GOut g) {
+	if((sessloc == null) || (dloc == null) || (dloc.seg != sessloc.seg) || (dlvl > 1))
+	    return;
+	GameUI gui = getparent(GameUI.class);
+	Gob pl = ((gui == null) || (gui.map == null)) ? null : gui.map.player();
+	if(pl == null)
+	    return;
+	Coord2d gs = MapHighlight.sgridsz;
+	Coord f = pl.rc.floor(gs).sub(4, 4);
+	Coord2d ul = Coord2d.of(f.x * gs.x, f.y * gs.y);
+	Coord a = p2c(ul), b = p2c(ul.add(gs.mul(9)));
+	g.chcolor(255, 255, 255, 40);
+	g.frect(a, b.sub(a));
+	g.chcolor(0, 0, 0, 140);
+	g.rect(a, b.sub(a));
+	g.chcolor();
+    }
+
     public void drawparts(GOut g){
 	drawmap(g);
 	if(MapHighlight.grid)
 	    drawchunks(g);
+	if(MapHighlight.view)
+	    drawview(g);
 	drawmarkers(g);
 	if(dlvl == 0)
 	    drawicons(g);

@@ -10,11 +10,11 @@ import java.awt.image.BufferedImage;
 public class HlMapPanel extends Widget {
     private static final String[][] btns = {
 	{"claim", "Personal claims"}, {"vil", "Village claims"}, {"rlm", "Provinces"},
-	{null, null}, {"grid", "Chunk grid"}, {"ore", "Highlight rocks and ores (right-click to choose)"},
+	{null, null}, {"grid", "Chunk grid"}, {"eye", "View distance"}, {"ore", "Highlight rocks and ores (right-click to choose)"},
 	{null, null}, {"ico", "Icon settings"}, {"map", "Open the map (Ctrl+A)"}};
     private final GameUI gui;
     public final MiniMap map;
-    private final int rowh = UI.scale(26), bw = UI.scale(24), sepw = UI.scale(10);
+    private final int rowh = UI.scale(26), bw = UI.scale(22), sepw = UI.scale(8);
     private Tex mask;
     private Text north;
     private int hover = -1;
@@ -79,6 +79,7 @@ public class HlMapPanel extends Widget {
 	case "claim": case "vil": case "rlm": return(gui.olstate(nm));
 	case "map": return((gui.mapfile != null) && gui.mapfile.visible());
 	case "grid": return(MapHighlight.grid);
+	case "eye": return(MapHighlight.view);
 	case "ore": return(MapHighlight.tiles);
 	default: return(false);
 	}
@@ -100,7 +101,7 @@ public class HlMapPanel extends Widget {
 	    Coord c = btnc(i).add(bw / 2, rowh / 2);
 	    if(o) {
 		g.chcolor(HlTheme.alpha(HlTheme.accent, 55));
-		g.fellipse(c, Coord.of(UI.scale(11), UI.scale(11)));
+		g.fellipse(c, Coord.of(UI.scale(10), UI.scale(10)));
 		g.chcolor();
 	    }
 	    HlIcons.draw(g, nm, c, UI.scale(16), o ? HlTheme.hot : ((i == hover) ? HlTheme.text : HlTheme.dim));
@@ -115,6 +116,8 @@ public class HlMapPanel extends Widget {
 		gui.togglemap();
 	    else if(nm.equals("grid"))
 		MapHighlight.grid(!MapHighlight.grid);
+	    else if(nm.equals("eye"))
+		MapHighlight.view(!MapHighlight.view);
 	    else if(nm.equals("ore"))
 		MapHighlight.toggletiles(gui);
 	    else if(nm.equals("ico"))
