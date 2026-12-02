@@ -107,6 +107,9 @@ public class HlTools extends Widget {
 	head("Action bar", false);
 	sw("Pouches on the action bar", "inv", () -> HlOpts.barpouches, HlOpts::barpouches);
 	sw("Belt on the action bar", "stack", () -> HlOpts.barbelt, HlOpts::barbelt);
+	head("Hotbars", false);
+	sw("Floating hotbar with keys F1\u2013F12", "window", () -> HlOpts.fbarkeys, HlOpts::fbarkeys);
+	sw("Floating hotbar without keys", "window", () -> HlOpts.fbarplain, HlOpts::fbarplain);
 	tab("Combat");
 	head("Combat", false);
 	sw("Auto peace", "shield", () -> CombatHelpers.autopeace, CombatHelpers::autopeace);

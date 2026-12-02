@@ -48,6 +48,13 @@ public class HlOpts {
     public static volatile boolean barpouches = Utils.getprefb("hl-barpouches", false);
     public static volatile boolean barbelt = Utils.getprefb("hl-barbelt", false);
 
+    /* The floating hotbars: one with the keys F1 to F12, one without keys. */
+    public static volatile boolean fbarkeys = Utils.getprefb("hl-fbarkeys", false);
+    public static volatile boolean fbarplain = Utils.getprefb("hl-fbarplain", false);
+
+    public static void fbarkeys(boolean v) {fbarkeys = v; Utils.setprefb("hl-fbarkeys", v);}
+    public static void fbarplain(boolean v) {fbarplain = v; Utils.setprefb("hl-fbarplain", v);}
+
     public static void barpouches(boolean v) {barpouches = v; Utils.setprefb("hl-barpouches", v);}
     public static void barbelt(boolean v) {barbelt = v; Utils.setprefb("hl-barbelt", v);}
 

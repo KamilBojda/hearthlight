@@ -43,6 +43,9 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
     private HlStatus status;
     private HlVitals vitals;
     private HlCard mapcard, qqcard, fightcard, menucard;
+    /* The floating hotbars: one with the F-keys, one without keys. */
+    public final HlFloatBar[] fbars = new HlFloatBar[2];
+    private boolean fbplaced = false;
     private HlMenuPath menupath;
     private HlActionBar bar;
     private HlPalette palette;
@@ -293,6 +296,10 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	menupath = add(new HlMenuPath(this));
 	bar = add(new HlActionBar(this));
 	beltwdg = bar;
+	fbars[0] = add(new HlFloatBar(this, 0, true, 1));
+	fbars[1] = add(new HlFloatBar(this, 1, false, 2));
+	for(HlFloatBar fb : fbars)
+	    fb.hide();
 	List<HlRail.Item> ri = new ArrayList<>();
 	ri.add(new HlRail.Item("inv", "Inventory (Tab)", () -> wndstate(invwnd), () -> dockwnd(invwnd)));
 	ri.add(new HlRail.Item("equ", "Equipment (Ctrl+E)", () -> wndstate(equwnd), () -> dockwnd(equwnd)));
@@ -353,6 +360,8 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	l.add(new HlPalette.Command("Chunk grid on the maps", "grid", "Toggle", () -> MapHighlight.grid(!MapHighlight.grid)));
 	l.add(new HlPalette.Command("Highlight tiles on the maps", "ore", "Toggle", () -> MapHighlight.toggletiles(this)));
 	l.add(new HlPalette.Command("Map highlights", "ore", "Window", () -> MapTilesWindow.toggle(this)));
+	l.add(new HlPalette.Command("Floating hotbar with F-keys", "window", "Toggle", () -> HlOpts.fbarkeys(!HlOpts.fbarkeys)));
+	l.add(new HlPalette.Command("Floating hotbar without keys", "window", "Toggle", () -> HlOpts.fbarplain(!HlOpts.fbarplain)));
 	l.add(new HlPalette.Command("Quality on items", "info", "Toggle", () -> {
 		    ItemQuality.set(!ItemQuality.show);
 		    ui.msg("Item quality: " + (ItemQuality.show ? "shown" : "hidden") + ".", Color.WHITE, null);
@@ -621,7 +630,27 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	    menucard.c = Coord.of(sz.x - menucard.sz.x - m, sz.y - menucard.sz.y - m);
 	}
 	menupath.c = Coord.of(bar.c.x, bar.c.y - menupath.sz.y - HlTheme.gap);
+	fbarlayout();
 	docklayout();
+    }
+
+    /* The floating hotbars where they were left, or at first above the
+     * action bar, one over the other; always on the screen. */
+    private void fbarlayout() {
+	if(!fbplaced && (sz.x > 0) && (sz.y > 0)) {
+	    int y = bar.c.y - UI.scale(48);
+	    for(HlFloatBar fb : fbars) {
+		y -= fb.sz.y + HlTheme.gap;
+		fb.c = Utils.getprefc("hl-fbar" + fb.id + "-c", Coord.of(bar.c.x, y));
+	    }
+	    fbplaced = true;
+	}
+	for(HlFloatBar fb : fbars) {
+	    boolean want = (fb.keys ? HlOpts.fbarkeys : HlOpts.fbarplain) && (uimode != 2);
+	    if(fb.visible() != want)
+		fb.show(want);
+	    fb.keepin();
+	}
     }
 
     protected void attached() {
