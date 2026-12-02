@@ -60,7 +60,10 @@ public class HlVitals extends Widget {
 		num.append((int)Math.round(a * scales[i]));
 	    }
 	    g.chcolor();
-	    String s = num.toString();
+	    /* The game's own numbers from the meter's tooltip (for health:
+	     * current, soft and hard), else the fill of each layer. */
+	    String tn = tipnums(m);
+	    String s = (tn != null) ? tn : num.toString();
 	    if(!s.equals(nstr[i])) {
 		nstr[i] = s;
 		BufferedImageHolder.dispose(ntex[i]);
@@ -69,6 +72,54 @@ public class HlVitals extends Widget {
 	    }
 	    g.aimage(ntex[i], Coord.of(bx + (bw / 2), y + (barh / 2)), 0.5, 0.5);
 	}
+    }
+
+    private final Map<IMeter, Object> tipinfo = new WeakHashMap<>();
+    private final Map<IMeter, String> tipnum = new WeakHashMap<>();
+    private static final java.util.regex.Pattern numpat = java.util.regex.Pattern.compile("\\d+(?:[.,]\\d+)?(?:\\s*/\\s*\\d+(?:[.,]\\d+)?)+");
+
+    /* The texts of a list of item infos, by any Text or String fields. */
+    private static String infotext(List<ItemInfo> info) {
+	StringBuilder b = new StringBuilder();
+	for(ItemInfo inf : info) {
+	    for(Class<?> cl = inf.getClass(); (cl != null) && (cl != Object.class); cl = cl.getSuperclass()) {
+		for(java.lang.reflect.Field f : cl.getDeclaredFields()) {
+		    if(java.lang.reflect.Modifier.isStatic(f.getModifiers()))
+			continue;
+		    try {
+			f.setAccessible(true);
+			Object v = f.get(inf);
+			if(v instanceof Text)
+			    b.append(((Text)v).text).append('\n');
+			else if(v instanceof String)
+			    b.append((String)v).append('\n');
+		    } catch(ReflectiveOperationException | RuntimeException e) {
+		    }
+		}
+	    }
+	}
+	return(b.toString());
+    }
+
+    private String tipnums(IMeter m) {
+	List<ItemInfo> info;
+	try {
+	    info = m.info();
+	} catch(Loading l) {
+	    return(tipnum.get(m));
+	}
+	if((info == null) || info.isEmpty())
+	    return(null);
+	if(tipinfo.get(m) == info)
+	    return(tipnum.get(m));
+	String txt = infotext(info);
+	if(System.getProperty("haven.dbgmeter") != null)
+	    System.err.println("meter tip: " + txt.replace('\n', '|'));
+	java.util.regex.Matcher mt = numpat.matcher(txt);
+	String ret = mt.find() ? mt.group().replaceAll("\\s*/\\s*", " / ") : null;
+	tipinfo.put(m, info);
+	tipnum.put(m, ret);
+	return(ret);
     }
 
     private static class BufferedImageHolder {
