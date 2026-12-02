@@ -15,7 +15,7 @@ public class HlVitals extends Widget {
     private final Map<String, Tex> ltex = new HashMap<>();
     private final Map<String, String> nstr = new HashMap<>();
     private final Map<String, Tex> ntex = new HashMap<>();
-    private final int barh = UI.scale(10), lw = UI.scale(32), pad = HlTheme.pad, rowh = UI.scale(16);
+    private final int barh = UI.scale(14), lw = UI.scale(32), pad = HlTheme.pad, rowh = UI.scale(19);
 
     private static class Row {
 	final String key, label;
@@ -170,7 +170,9 @@ public class HlVitals extends Widget {
 		if(old != null)
 		    old.dispose();
 		java.awt.image.BufferedImage img = HlTheme.label.render(s, Color.WHITE).img;
-		ntex.put(r.key, new TexI(Utils.outline2(Utils.outline2(img, Color.BLACK), Color.BLACK)));
+		/* One thin outline: the numbers sit inside the bar, and a
+		 * thicker one blurs small text with some system fonts. */
+		ntex.put(r.key, new TexI(Utils.outline2(img, new Color(0, 0, 0, 210))));
 	    }
 	    g.aimage(ntex.get(r.key), Coord.of(bx + (bw / 2), y + (barh / 2)), 0.5, 0.5);
 	}
