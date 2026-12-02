@@ -10,7 +10,7 @@ import java.util.function.*;
 public class HlTools extends Widget {
     private final List<Row> rows = new ArrayList<>();
     private final List<String> tabnames = new ArrayList<>();
-    private final int rowh = UI.scale(24), colw = UI.scale(250), cgap = UI.scale(14), headh = UI.scale(22);
+    private final int rowh = UI.scale(24), mincolw = UI.scale(250), cgap = UI.scale(14), headh = UI.scale(22);
     private final int tabh = UI.scale(30), maxcol = UI.scale(14 * 24);
     private int curtab = -1, tab = Utils.getprefi("hl-tools-tab", 0);
     private Text[] tabon, taboff;
@@ -30,6 +30,8 @@ public class HlTools extends Widget {
 	int h() {return(head ? headh : ((field != null) ? (rowh * 2) : rowh));}
 	Text tx;
 	Coord c;
+	/* The width of the row's column. */
+	int w;
 
 	Row(String label, String icon, Supplier<Boolean> on, Supplier<String> state, Runnable click, boolean head, boolean newcol) {
 	    this.label = label; this.icon = icon; this.on = on; this.state = state; this.click = click; this.head = head; this.newcol = newcol;
@@ -52,7 +54,7 @@ public class HlTools extends Widget {
     /* A list of words in a text field, with a button to restore the default. */
     private void text(String label, String icon, Supplier<String> get, Consumer<String> set, String def) {
 	Row r = new Row(label, icon, null, null, null, false, false);
-	r.field = add(new TextEntry(colw - UI.scale(56), get.get()) {
+	r.field = add(new TextEntry(mincolw - UI.scale(56), get.get()) {
 		protected void changed() {
 		    super.changed();
 		    set.accept(text());
@@ -159,41 +161,35 @@ public class HlTools extends Widget {
 	layout();
     }
 
+    /* The width a row needs: icon, name, a gap and its control. Values
+     * and states change, so they get some room to spare. */
+    private int need(Row r) {
+	int lw = HlTheme.body.strsize(r.label).x;
+	if(r.head)
+	    return(UI.scale(2) + HlTheme.label.strsize(r.label).x + UI.scale(30));
+	int ctl;
+	if(r.field != null)
+	    ctl = 0;
+	else if(r.on != null)
+	    ctl = UI.scale(30);
+	else if(r.dec != null)
+	    ctl = UI.scale(18 * 2 + 12) + Math.max(HlTheme.body.strsize(r.state.get()).x + UI.scale(20), UI.scale(60));
+	else if(r.state != null)
+	    ctl = Math.max(HlTheme.body.strsize(r.state.get()).x + UI.scale(20), UI.scale(80));
+	else
+	    ctl = UI.scale(16);
+	return(UI.scale(26) + lw + UI.scale(16) + ctl);
+    }
+
     /* Lay out each tab: one column, or two when the rows do not fit in
      * one; the second column starts at a heading marked for it, or else
-     * at the row where the first passes half the height. */
+     * at the row where the first passes half the height. Columns are as
+     * wide as their longest row needs (fonts differ between systems), and
+     * fill the width of the window. */
     private void layout() {
-	int w = colw, h = 0;
-	for(int t = 0; t < tabnames.size(); t++) {
-	    List<Row> l = new ArrayList<>();
-	    int total = 0;
-	    for(Row r : rows) {
-		if(r.tab == t) {
-		    l.add(r);
-		    total += r.h();
-		}
-	    }
-	    boolean two = total > maxcol;
-	    int x = 0, y = tabh, maxy = tabh;
-	    boolean second = false;
-	    for(Row r : l) {
-		if(two && !second && (r.newcol || ((y - tabh) >= ((total + 1) / 2) && r.head))) {
-		    second = true;
-		    maxy = Math.max(maxy, y);
-		    x = colw + cgap;
-		    y = tabh;
-		}
-		r.c = Coord.of(x, y);
-		if(r.field != null) {
-		    r.field.c = Coord.of(x + UI.scale(26), y + rowh - UI.scale(2));
-		    r.reset.c = Coord.of(x + colw - r.reset.sz.x - UI.scale(2), r.field.c.y + ((r.field.sz.y - r.reset.sz.y) / 2));
-		}
-		y += r.h();
-	    }
-	    maxy = Math.max(maxy, y);
-	    w = Math.max(w, x + colw);
-	    h = Math.max(h, maxy);
-	}
+	int colw = mincolw;
+	for(Row r : rows)
+	    colw = Math.max(colw, need(r));
 	tabon = new Text[tabnames.size()];
 	taboff = new Text[tabnames.size()];
 	tabx = new int[tabnames.size() + 1];
@@ -202,7 +198,46 @@ public class HlTools extends Widget {
 	    taboff[t] = HlTheme.title.render(tabnames.get(t), HlTheme.dim);
 	    tabx[t + 1] = tabx[t] + tabon[t].sz().x + UI.scale(20);
 	}
-	w = Math.max(w, tabx[tabnames.size()]);
+	List<List<Row>> tabrows = new ArrayList<>();
+	boolean[] two = new boolean[tabnames.size()];
+	int[] total = new int[tabnames.size()];
+	int w = tabx[tabnames.size()];
+	for(int t = 0; t < tabnames.size(); t++) {
+	    List<Row> l = new ArrayList<>();
+	    for(Row r : rows) {
+		if(r.tab == t) {
+		    l.add(r);
+		    total[t] += r.h();
+		}
+	    }
+	    tabrows.add(l);
+	    two[t] = total[t] > maxcol;
+	    w = Math.max(w, two[t] ? ((colw * 2) + cgap) : colw);
+	}
+	int h = 0;
+	for(int t = 0; t < tabnames.size(); t++) {
+	    int cw = two[t] ? ((w - cgap) / 2) : w;
+	    int x = 0, y = tabh, maxy = tabh;
+	    boolean second = false;
+	    for(Row r : tabrows.get(t)) {
+		if(two[t] && !second && (r.newcol || ((y - tabh) >= ((total[t] + 1) / 2) && r.head))) {
+		    second = true;
+		    maxy = Math.max(maxy, y);
+		    x = cw + cgap;
+		    y = tabh;
+		}
+		r.c = Coord.of(x, y);
+		r.w = cw;
+		if(r.field != null) {
+		    r.field.resize(cw - UI.scale(56));
+		    r.field.c = Coord.of(x + UI.scale(26), y + rowh - UI.scale(2));
+		    r.reset.c = Coord.of(x + cw - r.reset.sz.x - UI.scale(2), r.field.c.y + ((r.field.sz.y - r.reset.sz.y) / 2));
+		}
+		y += r.h();
+	    }
+	    maxy = Math.max(maxy, y);
+	    h = Math.max(h, maxy);
+	}
 	resize(Coord.of(w, h));
 	settab(Utils.clip(tab, 0, tabnames.size() - 1));
     }
@@ -240,20 +275,20 @@ public class HlTools extends Widget {
 	    if(r.head) {
 		g.image(r.tx.tex(), r.c.add(UI.scale(2), headh - r.tx.sz().y - UI.scale(4)));
 		g.chcolor(HlTheme.alpha(HlTheme.edge, 160));
-		g.frect(r.c.add(r.tx.sz().x + UI.scale(8), headh - UI.scale(10)), Coord.of(colw - r.tx.sz().x - UI.scale(10), Math.max(1, UI.scale(1))));
+		g.frect(r.c.add(r.tx.sz().x + UI.scale(8), headh - UI.scale(10)), Coord.of(r.w - r.tx.sz().x - UI.scale(10), Math.max(1, UI.scale(1))));
 		g.chcolor();
 		continue;
 	    }
 	    if((r == hover) && (r.field == null)) {
 		g.chcolor(HlTheme.alpha(HlTheme.accent, 28));
-		g.frect(r.c, Coord.of(colw, rowh - UI.scale(2)));
+		g.frect(r.c, Coord.of(r.w, rowh - UI.scale(2)));
 		g.chcolor();
 	    }
 	    boolean on = (r.on != null) && r.on.get();
 	    int cy = r.c.y + ((rowh - UI.scale(2)) / 2);
 	    HlIcons.draw(g, r.icon, Coord.of(r.c.x + UI.scale(12), cy), UI.scale(15), on ? HlTheme.hot : HlTheme.dim);
 	    g.image(r.tx.tex(), Coord.of(r.c.x + UI.scale(26), cy - (r.tx.sz().y / 2)));
-	    int rx = r.c.x + colw - UI.scale(4);
+	    int rx = r.c.x + r.w - UI.scale(4);
 	    if(r.on != null) {
 		Coord ssz = UI.scale(26, 14), sc = Coord.of(rx - ssz.x, cy - (ssz.y / 2));
 		HlDraw.field(g, sc, ssz, on ? HlDraw.darker(HlTheme.accent, 0.35) : HlTheme.slot, on ? HlTheme.accent : HlTheme.slotedge, 7);
@@ -287,7 +322,7 @@ public class HlTools extends Widget {
 
     private Row at(Coord c) {
 	for(Row r : rows) {
-	    if((r.tab == tab) && !r.head && (r.field == null) && c.isect(r.c, Coord.of(colw, rowh)))
+	    if((r.tab == tab) && !r.head && (r.field == null) && c.isect(r.c, Coord.of(r.w, rowh)))
 		return(r);
 	}
 	return(null);
@@ -308,7 +343,7 @@ public class HlTools extends Widget {
 	if((ev.b == 1) && (r != null)) {
 	    if(r.dec != null) {
 		/* the right half increases, the left half of the value decreases */
-		int rx = r.c.x + colw - UI.scale(4), bs = UI.scale(18);
+		int rx = r.c.x + r.w - UI.scale(4), bs = UI.scale(18);
 		int tw = HlTheme.body.strsize(r.state.get()).x;
 		int mx = rx - bs - UI.scale(4) - tw - UI.scale(4) - bs;
 		if(ev.c.x >= rx - bs)
