@@ -3,6 +3,22 @@
 What Hearthlight changes compared to the official Haven & Hearth client
 (upstream commit `2fce1843`, the engine this client is built on).
 
+## 0.1.3-rc1 — 2026-12-02 (release candidate)
+
+### Added
+- **Quest distances**: the people named in open quest steps are listed in
+  the objectives card with distance and direction (from their map markers).
+- **Quest arrow** replaced with Hearthlight's own: distance and direction in
+  the tooltip, the map marker of the same name for far targets, and an
+  estimate from two lines of sight when there is none; click it to walk
+  toward the target.
+- **Horse vitals**: the vitals card shows a bar for every extra meter the
+  server adds (pony power, wellfedness on horseback). Untested in game.
+- **Interface** tab in the Tools window: the action menu grid in the
+  bottom-right corner (optional), a card showing the category the action
+  hotkeys are in, and pouch and belt slots on the action bar.
+- **Combat openings** as blocks of colour with their strength (Combat tab).
+
 ## 0.1.2 — 2026-12-02
 
 ### Added
