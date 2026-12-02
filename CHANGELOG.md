@@ -15,6 +15,10 @@ What Hearthlight changes compared to the official Haven & Hearth client
 - **Stockpiles**: a field to take a given number of items, focused when
   the window opens; Enter or Take (#12).
 - **Progress**: the percentage over the hourglass (#11).
+- **Smelting times on items**: ore in an ore smelter or stack furnace and
+  bars in a finery forge show the time left along the bottom of the icon
+  (55 min, 41¼ for well-mined ore, 9 for bars, as KamiClient counts them)
+  (Tools → Items).
 - **View distance** on the full map and the minimap, as KamiClient draws
   it (eye button, Tools → World, palette) (#14).
 - **Sorting** a full inventory sorts the single-slot items and leaves the

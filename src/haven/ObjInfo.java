@@ -169,7 +169,7 @@ public class ObjInfo extends GAttrib implements RenderTree.Node, PView.Render2D 
 	    double rem = minutes * 60 * (1 - meter);
 	    if(lit)
 		rem -= (System.currentTimeMillis() - item.meterUpdated) / 1000.0;
-	    return((int)rem);
+	    return(Math.max((int)rem, 0));
 	} catch(Loading l) {
 	    return(-1);
 	}
@@ -240,7 +240,45 @@ public class ObjInfo extends GAttrib implements RenderTree.Node, PView.Render2D 
 	}
     }
 
-    private static String timefmt(int secs) {
+    /* The smelting time left on an item in a smelter's or finery forge's
+     * window, in seconds, or -1 when it is in no such window. It counts
+     * down between the game's updates only when the smelter is known to
+     * be lit (its window was opened from the object). */
+    public static int itemleft(WItem w) {
+	Window wnd = w.getparent(Window.class);
+	if((wnd == null) || (wnd.cap == null))
+	    return(-1);
+	String cap = wnd.cap.toLowerCase(), res;
+	if(cap.contains(windowof(SMELTER)))
+	    res = SMELTER;
+	else if(cap.contains(windowof(STACKF)))
+	    res = STACKF;
+	else if(cap.contains(windowof(FORGE)))
+	    res = FORGE;
+	else
+	    return(-1);
+	boolean lit = false;
+	try {
+	    Long id = null;
+	    synchronized(timers) {
+		for(Map.Entry<Long, TimerData> e : timers.entrySet()) {
+		    if(e.getValue().wnd == wnd)
+			id = e.getKey();
+		}
+	    }
+	    Gob gob = (id == null) ? null : w.ui.sess.glob.oc.getgob(id);
+	    if(gob != null) {
+		Drawable d = gob.getattr(Drawable.class);
+		ResDrawable rd = (d instanceof ResDrawable) ? (ResDrawable)d : null;
+		Message m = (rd == null) ? null : rd.sdt.clone();
+		lit = lit(res, ((m == null) || m.eom()) ? 0 : m.uint8());
+	    }
+	} catch(RuntimeException e) {
+	}
+	return(remaining(w, res, lit));
+    }
+
+    public static String timefmt(int secs) {
 	int h = secs / 3600, m = (secs % 3600) / 60, s = secs % 60;
 	return((h > 0) ? String.format("%d:%02d:%02d", h, m, s) : String.format("%d:%02d", m, s));
     }

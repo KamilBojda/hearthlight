@@ -162,6 +162,7 @@ public class HlTools extends Widget {
 	sw("Curiosity time left on the icon", "clock", () -> HlOpts.curiometer, HlOpts::curiometer);
 	sw("Learning points per hour and weight", "book", () -> HlOpts.curiolph, HlOpts::curiolph);
 	sw("Progress percentage on item icons", "clock", () -> HlOpts.progpct, HlOpts::progpct);
+	sw("Smelting time left on ore and bars", "clock", () -> HlOpts.smelttime, HlOpts::smelttime);
 	tab("Object info");
 	head("Object information shows", false);
 	for(int i = 0; i < ObjInfo.partids.length; i++) {

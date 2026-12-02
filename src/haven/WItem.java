@@ -187,7 +187,8 @@ public class WItem extends Widget implements DTarget {
 	    Double meter = (item.meter > 0) ? Double.valueOf(item.meter / 100.0) : itemmeter.get();
 	    if((meter != null) && (meter > 0)) {
 		boolean study = item.instudy();
-		if(!study && HlOpts.progpct) {
+		int smelt = (!study && HlOpts.smelttime) ? ObjInfo.itemleft(this) : -1;
+		if(!study && (smelt < 0) && HlOpts.progpct) {
 		    drawpct(g, sz, meter);
 		} else {
 		    g.chcolor(255, 255, 255, 64);
@@ -197,6 +198,8 @@ public class WItem extends Widget implements DTarget {
 		}
 		if(study && HlOpts.curiometer)
 		    drawstudy(g, sz);
+		if(smelt >= 0)
+		    drawlabel(g, sz, ObjInfo.timefmt(smelt));
 	    }
 	} else {
 	    g.image(missing.layer(Resource.imgc).tex(), Coord.z, sz);

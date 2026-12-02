@@ -34,6 +34,11 @@ public class HlOpts {
     public static volatile boolean progpct = Utils.getprefb("hl-progpct", true);
     public static void progpct(boolean v) {progpct = v; Utils.setprefb("hl-progpct", v);}
 
+    /* Ore in smelters and bars in the finery forge show the time left
+     * (the smelting times are known: 55 min, 41.25 well mined, 9 bars). */
+    public static volatile boolean smelttime = Utils.getprefb("hl-smelttime", true);
+    public static void smelttime(boolean v) {smelttime = v; Utils.setprefb("hl-smelttime", v);}
+
     /* Invert the camera's turning and tilting when dragging with the middle
      * mouse button. */
     public static volatile boolean camflipx = Utils.getprefb("hl-camflipx", false);
