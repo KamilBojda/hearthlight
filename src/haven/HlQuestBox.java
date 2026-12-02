@@ -23,7 +23,14 @@ public class HlQuestBox extends Widget {
 
     private void fit() {
 	int h = qv.sz.y + (givers.isEmpty() ? 0 : (UI.scale(6) + (givers.size() * lineh)));
-	Coord want = Coord.of(Math.max(qv.sz.x, UI.scale(200)), h);
+	/* Wide enough for the lines of the givers, so they are not cut off. */
+	int lw = 0;
+	for(String n : givers) {
+	    Text t = lines.get(n);
+	    if(t != null)
+		lw = Math.max(lw, UI.scale(18) + t.sz().x + UI.scale(4));
+	}
+	Coord want = Coord.of(Math.max(Math.max(qv.sz.x, UI.scale(200)), lw), h);
 	if(!want.equals(sz))
 	    resize(want);
     }
@@ -63,9 +70,9 @@ public class HlQuestBox extends Widget {
 	    String s;
 	    Coord2d tc = (gui == null) ? null : HlUtil.markerpos(gui, n);
 	    if((tc != null) && (pl != null))
-		s = String.format("%s  \\u2014  %.0f m %s", n, HlUtil.tiles(pl.rc, tc), HlUtil.compass(pl.rc, tc));
+		s = String.format("%s \u2014 %.0f m %s", n, HlUtil.tiles(pl.rc, tc), HlUtil.compass(pl.rc, tc));
 	    else
-		s = n + "  \\u2014  not on your map";
+		s = n + " \u2014 no map marker";
 	    if(!s.equals(linestr.get(n))) {
 		linestr.put(n, s);
 		lines.put(n, HlTheme.body.render(s, (tc != null) ? HlTheme.hot : HlTheme.faint));
