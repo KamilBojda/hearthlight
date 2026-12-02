@@ -2,10 +2,11 @@ package haven;
 
 import java.awt.event.KeyEvent;
 
-/* An extra hotbar that floats over the game: twelve slots of a belt page
- * of its own choosing, laid out across or down. One bar uses the keys F1
- * to F12, the other has no keys. Drag it by its handle; the handle shows
- * the page (click for the next, right-click for the previous, or scroll). */
+/* An extra hotbar that floats over the game: the twelve slots of a belt
+ * page, laid out across or down. The server keeps twelve belt pages; the
+ * main bar reaches pages 1 to 10, so these bars use pages 11 (keys F1 to
+ * F12) and 12 (no keys) and never share slots with it. Drag a bar by its
+ * handle. */
 public class HlFloatBar extends GameUI.Belt {
     public static final int N = 12;
     private static final int[] fkeys = {KeyEvent.VK_F1, KeyEvent.VK_F2, KeyEvent.VK_F3, KeyEvent.VK_F4,
@@ -15,23 +16,20 @@ public class HlFloatBar extends GameUI.Belt {
     public final int id;
     public final boolean keys;
     private final String pref;
-    public int page;
+    public final int page;
     private boolean vert;
     private final Coord sq = Inventory.invsq.sz();
     private final int pad = UI.scale(5), sgap = UI.scale(3), handle = UI.scale(18), rot = UI.scale(18);
     private UI.Grab dm = null;
     private Coord doff;
     private boolean moved = false;
-    private Text pagetx = null;
-    private int pagetxn = -1;
-
-    public HlFloatBar(GameUI gui, int id, boolean keys, int defpage) {
+    public HlFloatBar(GameUI gui, int id, boolean keys, int page) {
 	gui.super(Coord.z);
 	this.gui = gui;
 	this.id = id;
 	this.keys = keys;
 	this.pref = "hl-fbar" + id;
-	this.page = Utils.clip(Utils.getprefi(pref + "-page", defpage), 0, 11);
+	this.page = page;
 	this.vert = Utils.getprefb(pref + "-vert", false);
 	layout();
 	settip(keys ? "Hotbar (F1–F12)" : "Hotbar");
@@ -74,14 +72,19 @@ public class HlFloatBar extends GameUI.Belt {
 
     public void draw(GOut g) {
 	HlDraw.card(g, Coord.z, sz);
-	/* The handle with the page number. */
+	/* The handle: a grip of dots. */
 	Coord hc = along(0, 0), hs = handlesz();
 	HlDraw.field(g, hc, hs, HlTheme.field, (dm != null) ? HlTheme.accent : HlTheme.slotedge, 3);
-	if((pagetx == null) || (pagetxn != page)) {
-	    pagetx = HlTheme.label.render(Integer.toString(page + 1), HlTheme.hot);
-	    pagetxn = page;
+	g.chcolor(HlTheme.dim);
+	int d = Math.max(2, UI.scale(2)), sp = UI.scale(5);
+	Coord mid = hc.add(hs.div(2));
+	for(int a = -1; a <= 1; a++) {
+	    for(int b = -1; b <= 0; b++) {
+		Coord o = vert ? Coord.of((a * sp) - (d / 2), (b * sp) + (sp / 2) - (d / 2)) : Coord.of((b * sp) + (sp / 2) - (d / 2), (a * sp) - (d / 2));
+		g.frect(mid.add(o), Coord.of(d, d));
+	    }
 	}
-	g.aimage(pagetx.tex(), hc.add(hs.div(2)), 0.5, 0.5);
+	g.chcolor();
 	for(int i = 0; i < N; i++) {
 	    int slot = (page * 12) + i;
 	    Coord c = slotc(i);
@@ -99,11 +102,6 @@ public class HlFloatBar extends GameUI.Belt {
 	Coord rc = rotc(), rs = rotsz();
 	HlIcons.draw(g, "rotate", rc.add(rs.div(2)), UI.scale(13), HlTheme.dim);
 	super.draw(g);
-    }
-
-    private void setpage(int p) {
-	page = Utils.floormod(p, 12);
-	Utils.setprefi(pref + "-page", page);
     }
 
     private void rotate() {
@@ -128,10 +126,8 @@ public class HlFloatBar extends GameUI.Belt {
 		moved = false;
 		raise();
 		return(true);
-	    } else if(ev.b == 3) {
-		setpage(page - 1);
-		return(true);
 	    }
+	    return(true);
 	}
 	if(ev.c.isect(rotc(), rotsz())) {
 	    if(ev.b == 1)
@@ -159,24 +155,14 @@ public class HlFloatBar extends GameUI.Belt {
 	    dm = null;
 	    if(moved)
 		Utils.setprefc(pref + "-c", c);
-	    else
-		setpage(page + 1);
 	    return(true);
 	}
 	return(super.mouseup(ev));
     }
 
-    public boolean mousewheel(MouseWheelEvent ev) {
-	if(ev.c.isect(along(0, 0), handlesz())) {
-	    setpage(page + ev.a);
-	    return(true);
-	}
-	return(super.mousewheel(ev));
-    }
-
     public Object tooltip(Coord c, Widget prev) {
 	if(c.isect(along(0, 0), handlesz()))
-	    return("Page " + (page + 1) + " — drag to move, click for the next page, right-click for the previous");
+	    return("Drag to move (belt page " + (page + 1) + ")");
 	if(c.isect(rotc(), rotsz()))
 	    return(vert ? "Lay the bar across" : "Stand the bar up");
 	return(super.tooltip(c, prev));
