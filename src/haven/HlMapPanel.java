@@ -10,10 +10,11 @@ import java.awt.image.BufferedImage;
 public class HlMapPanel extends Widget {
     private static final String[][] btns = {
 	{"claim", "Personal claims"}, {"vil", "Village claims"}, {"rlm", "Provinces"},
+	{null, null}, {"grid", "Chunk grid"}, {"ore", "Highlight rocks and ores (right-click to choose)"},
 	{null, null}, {"ico", "Icon settings"}, {"map", "Open the map (Ctrl+A)"}};
     private final GameUI gui;
     public final MiniMap map;
-    private final int rowh = UI.scale(26), bw = UI.scale(28);
+    private final int rowh = UI.scale(26), bw = UI.scale(24), sepw = UI.scale(10);
     private Tex mask;
     private Text north;
     private int hover = -1;
@@ -51,9 +52,18 @@ public class HlMapPanel extends Widget {
 	return(mask);
     }
 
+    private int bw(int i) {
+	return((btns[i][0] == null) ? sepw : bw);
+    }
+
     private Coord btnc(int i) {
-	int tw = btns.length * bw;
-	return(Coord.of(((sz.x - tw) / 2) + (i * bw), map.sz.y + UI.scale(4)));
+	int tw = 0, x = 0;
+	for(int j = 0; j < btns.length; j++) {
+	    tw += bw(j);
+	    if(j < i)
+		x += bw(j);
+	}
+	return(Coord.of(((sz.x - tw) / 2) + x, map.sz.y + UI.scale(4)));
     }
 
     private int btnat(Coord c) {
@@ -68,6 +78,8 @@ public class HlMapPanel extends Widget {
 	switch(nm) {
 	case "claim": case "vil": case "rlm": return(gui.olstate(nm));
 	case "map": return((gui.mapfile != null) && gui.mapfile.visible());
+	case "grid": return(MapHighlight.grid);
+	case "ore": return(MapHighlight.tiles);
 	default: return(false);
 	}
     }
@@ -80,7 +92,7 @@ public class HlMapPanel extends Widget {
 	    String nm = btns[i][0];
 	    if(nm == null) {
 		g.chcolor(HlTheme.alpha(HlTheme.edge, 140));
-		g.frect(btnc(i).add(bw / 2, UI.scale(6)), Coord.of(Math.max(1, UI.scale(1)), rowh - UI.scale(12)));
+		g.frect(btnc(i).add(sepw / 2, UI.scale(6)), Coord.of(Math.max(1, UI.scale(1)), rowh - UI.scale(12)));
 		g.chcolor();
 		continue;
 	    }
@@ -101,10 +113,18 @@ public class HlMapPanel extends Widget {
 	    String nm = btns[i][0];
 	    if(nm.equals("map"))
 		gui.togglemap();
+	    else if(nm.equals("grid"))
+		MapHighlight.grid(!MapHighlight.grid);
+	    else if(nm.equals("ore"))
+		MapHighlight.toggletiles(gui);
 	    else if(nm.equals("ico"))
 		gui.toggleicons();
 	    else
 		gui.oltoggle(nm);
+	    return(true);
+	}
+	if((ev.b == 3) && (i >= 0) && btns[i][0].equals("ore")) {
+	    MapTilesWindow.toggle(gui);
 	    return(true);
 	}
 	return(super.mousedown(ev));

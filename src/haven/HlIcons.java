@@ -192,6 +192,23 @@ public class HlIcons {
 	    break;
 	}
 	case "home": g.draw(poly(0.14, 0.48, 0.5, 0.16, 0.86, 0.48)); g.draw(poly(0.24, 0.42, 0.24, 0.84, 0.76, 0.84, 0.76, 0.42)); break;
+	case "grid": {	/* a three by three grid */
+	    g.draw(new Rectangle2D.Double(0.16, 0.16, 0.68, 0.68));
+	    for(double v : new double[] {0.387, 0.613}) {
+		g.draw(new Line2D.Double(v, 0.16, v, 0.84));
+		g.draw(new Line2D.Double(0.16, v, 0.84, v));
+	    }
+	    break;
+	}
+	case "ore": {	/* a rock with a vein */
+	    g.draw(poly(0.14, 0.7, 0.26, 0.34, 0.52, 0.2, 0.8, 0.32, 0.88, 0.66, 0.66, 0.84, 0.32, 0.84, 0.14, 0.7));
+	    g.fill(new Ellipse2D.Double(0.36, 0.44, 0.13, 0.13));
+	    g.fill(new Ellipse2D.Double(0.56, 0.56, 0.1, 0.1));
+	    g.fill(new Ellipse2D.Double(0.6, 0.38, 0.08, 0.08));
+	    break;
+	}
+	case "check": g.draw(poly(0.22, 0.52, 0.42, 0.72, 0.8, 0.3)); break;
+	case "rotate": g.draw(new Arc2D.Double(0.2, 0.2, 0.6, 0.6, 90, 270, Arc2D.OPEN)); g.draw(poly(0.4, 0.1, 0.52, 0.2, 0.4, 0.3)); break;
 	default: {
 	    if(name.startsWith("moon")) {	/* the lit part of the moon by phase 0..7 */
 		int ph = Integer.parseInt(name.substring(4));

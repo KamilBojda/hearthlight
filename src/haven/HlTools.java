@@ -91,6 +91,10 @@ public class HlTools extends Widget {
 	sw("Speed pad rings", "ring", () -> Auras.speed, v -> Auras.set("speed", v));
 	sw("Rabbit rings", "ring", () -> Auras.rabbit, v -> Auras.set("rabbit", v));
 	sw("Critter rings", "ring", () -> Auras.critter, v -> Auras.set("critter", v));
+	head("Maps", false);
+	sw("Chunk grid on the maps", "grid", () -> MapHighlight.grid, MapHighlight::grid);
+	sw("Highlight chosen tiles on the maps", "ore", () -> MapHighlight.tiles, MapHighlight::tiles);
+	act("Choose the highlighted tiles...", "ore", () -> MapTilesWindow.toggle(gui));
 	tab("Camera");
 	head("Camera", false);
 	cyc("Camera type", "eye", () -> (gui.map == null) ? "" : gui.map.camlabel(), () -> {if(gui.map != null) gui.map.nextcam();});

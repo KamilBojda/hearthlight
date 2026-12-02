@@ -662,6 +662,33 @@ public class MiniMap extends Widget {
 	    return(img_c.get());
 	}
 
+	/* Hearthlight: the highlighted tiles of this grid (MapHighlight). */
+	private CachedImage hl_c;
+	private int hlrev = -1;
+	private DataGrid noted = null;
+	public Tex hlimg() {
+	    if(noted == null) {
+		try {
+		    DataGrid g = gref.get();
+		    if(g != null) {
+			MapHighlight.note(g);
+			noted = g;
+		    }
+		} catch(Loading l) {
+		}
+	    }
+	    if(!MapHighlight.tiles || !MapHighlight.anychosen())
+		return(null);
+	    if((hl_c == null) || (hlrev != MapHighlight.rev)) {
+		hlrev = MapHighlight.rev;
+		hl_c = new CachedImage(grid -> Defer.later(() -> {
+			    java.awt.image.BufferedImage img = MapHighlight.render(grid);
+			    return((img == null) ? null : (Tex)new TexI(img));
+			}));
+	    }
+	    return(hl_c.get());
+	}
+
 	private Map<String, CachedImage> olimg_c = new HashMap<>();
 	public Tex olimg(String tag) {
 	    CachedImage ret;
@@ -759,8 +786,32 @@ public class MiniMap extends Widget {
 	    Tex img = disp.img();
 	    if(img != null)
 		g.image(img, ul, img.sz().mul(dmag));
+	    Tex hl = disp.hlimg();
+	    if(hl != null)
+		g.image(hl, ul, hl.sz().mul(dmag));
 	} catch(Loading l) {
 	}
+    }
+
+    /* Hearthlight: lines along the chunk borders, when they are far
+     * enough apart to be useful. */
+    public void drawchunks(GOut g) {
+	int n = 1 << dlvl;
+	int gw = cmaps.x * dmag, gh = cmaps.y * dmag;
+	int sx = gw / n, sy = gh / n;
+	if(Math.min(sx, sy) < UI.scale(6))
+	    return;
+	Coord hsz = sz.div(2);
+	int lw = Math.max(1, UI.scale(1));
+	g.chcolor(255, 255, 255, 70);
+	for(Coord c : dgext) {
+	    Coord ul = c.mul(cmaps).mul(dmag).sub(l2dscale(dloc.tc)).add(hsz);
+	    for(int i = 0; i < n; i++) {
+		g.frect(Coord.of(ul.x + (i * sx), ul.y), Coord.of(lw, gh));
+		g.frect(Coord.of(ul.x, ul.y + (i * sy)), Coord.of(gw, lw));
+	    }
+	}
+	g.chcolor();
     }
 
     public void drawmap(GOut g) {
@@ -870,6 +921,8 @@ public class MiniMap extends Widget {
 
     public void drawparts(GOut g){
 	drawmap(g);
+	if(MapHighlight.grid)
+	    drawchunks(g);
 	drawmarkers(g);
 	if(dlvl == 0)
 	    drawicons(g);

@@ -350,6 +350,9 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	l.add(new HlPalette.Command("Craft the recipe book", "book", "Tool", () -> BookCraft.craftbook(this)).when(() -> HlOpts.expbook));
 	l.add(new HlPalette.Command("Ingredient groups", "list", "Window", () -> GroupsWindow.toggle(this)).when(() -> HlOpts.expbook));
 	l.add(new HlPalette.Command("Timers", "clock", "Window", () -> TimerWindow.toggle(this)));
+	l.add(new HlPalette.Command("Chunk grid on the maps", "grid", "Toggle", () -> MapHighlight.grid(!MapHighlight.grid)));
+	l.add(new HlPalette.Command("Highlight tiles on the maps", "ore", "Toggle", () -> MapHighlight.toggletiles(this)));
+	l.add(new HlPalette.Command("Map highlights", "ore", "Window", () -> MapTilesWindow.toggle(this)));
 	l.add(new HlPalette.Command("Quality on items", "info", "Toggle", () -> {
 		    ItemQuality.set(!ItemQuality.show);
 		    ui.msg("Item quality: " + (ItemQuality.show ? "shown" : "hidden") + ".", Color.WHITE, null);

@@ -132,6 +132,22 @@ public class MapWnd extends Window implements Console.Directory {
 	    })
 	    .changed(a -> toggleol("realm", a))
 	    .settip("Display provinces").setgkey(kb_prov);
+	toolbar.add(new HlIconButton(UI.scale(24), "grid", "Chunk grid", () -> MapHighlight.grid(!MapHighlight.grid)).on(() -> MapHighlight.grid), Coord.z);
+	toolbar.add(new HlIconButton(UI.scale(24), "ore", "Highlight rocks and ores (right-click to choose)", () -> {
+		    GameUI gui = getparent(GameUI.class);
+		    if(gui != null)
+			MapHighlight.toggletiles(gui);
+		}) {
+		public boolean mousedown(MouseDownEvent ev) {
+		    if(ev.b == 3) {
+			GameUI gui = getparent(GameUI.class);
+			if(gui != null)
+			    MapTilesWindow.toggle(gui);
+			return(true);
+		    }
+		    return(super.mousedown(ev));
+		}
+	    }.on(() -> MapHighlight.tiles), Coord.z);
 	hltoolbar();
 	tool = add(new Toolbox());
 	/* The minimap card is the small map; this window is always the full one. */
@@ -818,6 +834,11 @@ public class MapWnd extends Window implements Console.Directory {
 		img = ((IButton)w).up;
 	    else if((w instanceof ICheckBox) && (((ICheckBox)w).up instanceof TexI))
 		img = ((TexI)((ICheckBox)w).up).back;
+	    if(w instanceof HlIconButton) {
+		w.c = Coord.of(pad + (n * slot) + (slot / 2), h / 2).sub(w.sz.div(2));
+		n++;
+		continue;
+	    }
 	    if(img == null) {
 		bg = w;
 		continue;
