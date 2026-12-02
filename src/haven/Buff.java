@@ -96,6 +96,18 @@ public class Buff extends Widget implements ItemInfo.ResOwner, Bufflist.Managed 
     }
 
     private final AttrCache<Double> ameteri = new AttrCache<>(this::info, AttrCache.map1(AMeterInfo.class, minf -> minf::ameter));
+
+    /* The four kinds of combat openings, by the colour the game gives them. */
+    private static final Map<String, Color> openings = new HashMap<>();
+    static {
+	openings.put("paginae/atk/offbalance", new Color(81, 165, 56));
+	openings.put("paginae/atk/reeling", new Color(210, 210, 64));
+	openings.put("paginae/atk/dizzy", new Color(39, 82, 191));
+	openings.put("paginae/atk/cornered", new Color(192, 28, 28));
+    }
+    private static final Text.Foundry openfnd = new Text.Foundry(Text.dfont.deriveFont(java.awt.Font.BOLD), 13).aa(true);
+    private String openstr = null;
+    private Tex opentex = null;
     private final AttrCache<Tex> nmeteri = new AttrCache<>(this::info, AttrCache.map1s(GItem.NumberInfo.class, ninf -> new TexI(GItem.NumberInfo.numrender(ninf.itemnum(), ninf.numcolor()))));
     private final AttrCache<Double> cmeteri = new AttrCache<>(this::info, AttrCache.map1(GItem.MeterInfo.class, minf -> minf::meter));
 
@@ -115,6 +127,24 @@ public class Buff extends Widget implements ItemInfo.ResOwner, Bufflist.Managed 
 	try {
 	    Tex img = res.get().flayer(Resource.imgc).tex();
 	    g.image(img, imgoff);
+	    /* An opening as a block of its colour with its strength on it. */
+	    Color oc = HlOpts.simpleopenings ? openings.get(res.get().name) : null;
+	    if(oc != null) {
+		Coord isz = img.sz();
+		g.chcolor(oc.getRed(), oc.getGreen(), oc.getBlue(), a);
+		g.frect(imgoff, isz);
+		g.chcolor(255, 255, 255, a);
+		if(ameterv != null) {
+		    String s = Integer.toString((int)Math.round(100 * Utils.clip(ameterv, 0, 1)));
+		    if(!s.equals(openstr)) {
+			if(opentex != null)
+			    opentex.dispose();
+			opentex = new TexI(Utils.outline2(openfnd.render(s, Color.WHITE).img, Color.BLACK));
+			openstr = s;
+		    }
+		    g.aimage(opentex, imgoff.add(isz.div(2)), 0.5, 0.5);
+		}
+	    }
 	    Tex nmeter = nmeteri.get();
 	    if(nmeter != null)
 		g.aimage(nmeter, imgoff.add(img.sz()).sub(1, 1), 1, 1, nmeter.sz());

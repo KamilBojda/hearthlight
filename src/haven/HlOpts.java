@@ -51,6 +51,11 @@ public class HlOpts {
     public static void barpouches(boolean v) {barpouches = v; Utils.setprefb("hl-barpouches", v);}
     public static void barbelt(boolean v) {barbelt = v; Utils.setprefb("hl-barbelt", v);}
 
+    /* Combat openings as blocks of colour with their strength. */
+    public static volatile boolean simpleopenings = Utils.getprefb("hl-simpleopenings", true);
+
+    public static void simpleopenings(boolean v) {simpleopenings = v; Utils.setprefb("hl-simpleopenings", v);}
+
     /* Show the full tooltip at once instead of after a moment. */
     public static volatile boolean fulltt = Utils.getprefb("ui-fulltt", true);
 

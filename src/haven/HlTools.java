@@ -105,6 +105,7 @@ public class HlTools extends Widget {
 	head("Combat", false);
 	sw("Auto peace", "shield", () -> CombatHelpers.autopeace, CombatHelpers::autopeace);
 	sw("Re-aggro on flee", "sword", () -> CombatHelpers.reaggro, CombatHelpers::reaggro);
+	sw("Show openings as colours", "burst", () -> HlOpts.simpleopenings, HlOpts::simpleopenings);
 	sw("Clear my damage after a fight", "burst", () -> DamageNumbers.clearmine, DamageNumbers::clearmine);
 	sw("Clear all damage after a fight", "burst", () -> DamageNumbers.clearall, DamageNumbers::clearall);
 	act("Clear damage numbers now", "x", DamageNumbers::clearall);
