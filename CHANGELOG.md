@@ -3,9 +3,15 @@
 What Hearthlight changes compared to the official Haven & Hearth client
 (upstream commit `2fce1843`, the engine this client is built on).
 
-## 0.1.3-rc4 — 2026-12-02 (release candidate)
+## 0.1.3 — 2026-12-02
 
 ### Added
+- **Quest distances**: the people named in open quest steps are listed in
+  the objectives card with distance and direction (from their map markers).
+- **Quest arrow** replaced with Hearthlight's own: distance and direction in
+  the tooltip, the map marker of the same name for far targets, and an
+  estimate from two lines of sight when there is none; click it to walk
+  toward the target.
 - **Chunk grid** on the full map and the minimap: lines along the chunk
   borders, toggled with the grid button on either map, in Tools → World or
   the palette (#1).
@@ -16,13 +22,23 @@ What Hearthlight changes compared to the official Haven & Hearth client
   F1–F12 on belt page 11, one without keys on page 12, so they never share
   slots with the main bar. Drag by the handle; stand a bar up or lay it
   across with its rotate button (#7).
-
-## 0.1.3-rc3 — 2026-12-02 (release candidate)
+- **Interface** tab in the Tools window: the action menu grid in the
+  bottom-right corner (optional), a card showing the category the action
+  hotkeys are in, and pouch and belt slots on the action bar.
+- **Combat openings** as blocks of colour with their strength (Combat tab).
+- **Horse vitals**: the vitals card shows a bar for every extra meter the
+  server adds (pony power, wellfedness on horseback). Not yet checked in
+  game (#8).
+- **Options → Experimental features**: a panel for unfinished features,
+  each off until turned on there.
 
 ### Changed
 - **Vitals**: the numbers are beside the bars in plain text, with a state
-  such as "Healing" after them in a dimmer colour, instead of on top of the
-  bars (#5).
+  such as "Healing" after them in a dimmer colour (#5).
+- The **recipe book** is experimental and off by default: the Recipe book
+  tab, "To book" in the crafting panel, the ingredient groups and crafting
+  the whole book appear only when it is turned on. "Craft this many",
+  favourites and history are unaffected.
 
 ### Fixed
 - **Tools window**: labels no longer run under the switches with wider
@@ -30,37 +46,8 @@ What Hearthlight changes compared to the official Haven & Hearth client
   the window (#3, #6).
 - **Container popups** (e.g. the belt on the action bar) open above the item
   when they would leave the bottom of the screen (#4).
-
-## 0.1.3-rc2 — 2026-12-02 (release candidate)
-
-### Changed
-- **Options → Experimental features**: a new panel for unfinished features,
-  each off until turned on there.
-- The **recipe book** is experimental and off by default: the Recipe book
-  tab, "To book" in the crafting panel, the ingredient groups and crafting
-  the whole book appear only when it is turned on. "Craft this many",
-  favourites and history are unaffected.
-
-### Fixed
 - The crafting panel opened on its own (outside the Crafting window) cut
-  off the recipe details when Info was on; the window now grows with them,
-  and they start below all the buttons.
-
-## 0.1.3-rc1 — 2026-12-02 (release candidate)
-
-### Added
-- **Quest distances**: the people named in open quest steps are listed in
-  the objectives card with distance and direction (from their map markers).
-- **Quest arrow** replaced with Hearthlight's own: distance and direction in
-  the tooltip, the map marker of the same name for far targets, and an
-  estimate from two lines of sight when there is none; click it to walk
-  toward the target.
-- **Horse vitals**: the vitals card shows a bar for every extra meter the
-  server adds (pony power, wellfedness on horseback). Untested in game.
-- **Interface** tab in the Tools window: the action menu grid in the
-  bottom-right corner (optional), a card showing the category the action
-  hotkeys are in, and pouch and belt slots on the action bar.
-- **Combat openings** as blocks of colour with their strength (Combat tab).
+  off the recipe details when Info was on; the window now grows with them.
 
 ## 0.1.2 — 2026-12-02
 
