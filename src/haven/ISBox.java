@@ -42,6 +42,13 @@ public class ISBox extends Widget implements DTarget {
     public static final Text.Foundry lf = new Text.Foundry(Text.fraktur, 22, Color.WHITE).aa(true);
     private final Indir<Resource> res;
     private Text label;
+    /* Hearthlight: the number of items in the pile, and a field to take a
+     * given number of them (one at a time, as the scroll wheel does). */
+    private int rem = -1;
+    private TextEntry nentry;
+    private int want = 0, taken = 0, lastrem = -1;
+    private double lastsend = 0;
+    private static final int rowh = UI.scale(28);
 
     @RName("isbox")
     public static class $_ implements Factory {
@@ -56,6 +63,7 @@ public class ISBox extends Widget implements DTarget {
     }
 
     private void setlabel(int rem, int av, int bi) {
+	this.rem = rem;
 	if(bi < 0)
 	    label = lf.renderf("%d/%d", rem, av);
 	else
@@ -63,13 +71,73 @@ public class ISBox extends Widget implements DTarget {
     }
 
     public ISBox(Indir<Resource> res, int rem, int av, int bi) {
-	super(defsz);
+	super(Coord.of(Math.max(defsz.x, UI.scale(44 + 4 + 56 + 4 + 44)), defsz.y + rowh));
 	this.res = res;
 	setlabel(rem, av, bi);
 	tooltip = new PaginaTip(res, true);
+	nentry = add(new TextEntry(UI.scale(44), "") {
+		public void activate(String text) {
+		    take();
+		}
+	    }, Coord.of(0, defsz.y + UI.scale(4)));
+	nentry.settip("How many to take");
+	Widget tb = add(new Button(UI.scale(56), "Take", false, this::take), nentry.pos("ur").adds(UI.scale(4), 0)).settip("Take this many from the pile (Esc in the field stops)");
+	add(new Button(UI.scale(44), "All", false, () -> {nentry.settext(Integer.toString(Math.max(0, this.rem))); take();}), tb.pos("ur").adds(UI.scale(4), 0)).settip("Take everything from the pile");
+    }
+
+    private void take() {
+	int n;
+	try {
+	    n = Integer.parseInt(nentry.text().trim());
+	} catch(NumberFormatException e) {
+	    n = 0;
+	}
+	if(n <= 0) {
+	    ui.error("Enter how many to take.");
+	    return;
+	}
+	want = n;
+	taken = 0;
+	lastrem = -1;
+	lastsend = 0;
+    }
+
+    public void tick(double dt) {
+	super.tick(dt);
+	if(want <= 0)
+	    return;
+	double now = Utils.rtime();
+	if(lastrem >= 0) {
+	    if(rem < lastrem) {
+		taken += lastrem - rem;
+		lastrem = -1;
+	    } else if(now - lastsend > 1.0) {
+		/* Nothing came: the pile is empty or the inventory is full. */
+		want = 0;
+		return;
+	    } else {
+		return;
+	    }
+	}
+	if((taken >= want) || (rem == 0)) {
+	    want = 0;
+	    return;
+	}
+	lastrem = rem;
+	lastsend = now;
+	wdgmsg("xfer2", -1, 0);
+    }
+
+    public boolean keydown(KeyDownEvent ev) {
+	if((want > 0) && (ev.code == java.awt.event.KeyEvent.VK_ESCAPE)) {
+	    want = 0;
+	    return(true);
+	}
+	return(super.keydown(ev));
     }
 
     public void draw(GOut g) {
+	Coord sz = Coord.of(this.sz.x, defsz.y);
 	box.draw(g, Coord.z, sz);
 	try {
             Tex t = res.get().flayer(Resource.imgc).tex();
@@ -77,9 +145,14 @@ public class ISBox extends Widget implements DTarget {
             g.image(t, dc);
         } catch(Loading e) {}
         g.image(label.tex(), new Coord(UI.scale(40), (sz.y - label.sz().y) / 2));
+	super.draw(g);
     }
 
     public boolean mousedown(MouseDownEvent ev) {
+	if(ev.propagate(this))
+	    return(true);
+	if(ev.c.y >= defsz.y)
+	    return(super.mousedown(ev));
         if(ev.b == 1) {
             if(ui.modshift)
                 wdgmsg("xfer");
@@ -91,6 +164,8 @@ public class ISBox extends Widget implements DTarget {
     }
 
     public boolean mousewheel(MouseWheelEvent ev) {
+	if(ev.c.y >= defsz.y)
+	    return(super.mousewheel(ev));
 	if(ev.a < 0)
 	    wdgmsg("xfer2", -1, ui.modflags());
 	if(ev.a > 0)
