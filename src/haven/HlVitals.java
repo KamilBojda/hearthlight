@@ -15,7 +15,10 @@ public class HlVitals extends Widget {
     private final Map<String, Tex> ltex = new HashMap<>();
     private final Map<String, String> nstr = new HashMap<>();
     private final Map<String, Tex> ntex = new HashMap<>();
-    private final int barh = UI.scale(14), lw = UI.scale(32), pad = HlTheme.pad, rowh = UI.scale(19);
+    private final int barh = UI.scale(10), lw = UI.scale(32), pad = HlTheme.pad, rowh = UI.scale(18);
+    /* The bars have a fixed length; the numbers go to their right, and the
+     * card is as wide as the longest of them needs. */
+    private final int barw = UI.scale(150), ngap = UI.scale(8), minnw = UI.scale(90);
 
     private static class Row {
 	final String key, label;
@@ -29,15 +32,16 @@ public class HlVitals extends Widget {
     }
 
     public HlVitals(GameUI gui) {
-	super(UI.scale(230, 0));
+	super(Coord.z);
 	this.gui = gui;
-	fit(3);
+	fit(3, 0);
     }
 
-    private void fit(int n) {
+    private void fit(int n, int nw) {
 	int h = (pad * 2) + (rowh * n) - (rowh - barh);
-	if(sz.y != h)
-	    resize(Coord.of(sz.x, h));
+	int w = pad + lw + barw + ngap + Math.max(minnw, nw) + pad;
+	if((sz.y != h) || (sz.x != w))
+	    resize(Coord.of(w, h));
     }
 
     private static String resname(IMeter m) {
@@ -113,9 +117,15 @@ public class HlVitals extends Widget {
 
     public void draw(GOut g) {
 	List<Row> rows = rows();
-	fit(rows.size());
+	int nw = 0;
+	for(Row r : rows) {
+	    Tex t = ntex.get(r.key);
+	    if((t != null) && (r.m != null))
+		nw = Math.max(nw, t.sz().x);
+	}
+	fit(rows.size(), nw);
 	HlDraw.card(g, Coord.z, sz);
-	int bx = pad + lw, bw = sz.x - bx - pad;
+	int bx = pad + lw, bw = barw, nx = bx + bw + ngap;
 	for(int i = 0; i < rows.size(); i++) {
 	    Row r = rows.get(i);
 	    int y = rowy(i);
@@ -162,20 +172,33 @@ public class HlVitals extends Widget {
 	    }
 	    /* A state the game gives in brackets, e.g. "(Healing)". */
 	    String st = tipstate.get(m);
-	    if((st != null) && !st.isEmpty())
-		s = s + "  \u00b7  " + st;
-	    if(!s.equals(nstr.get(r.key))) {
-		nstr.put(r.key, s);
+	    if((st != null) && st.isEmpty())
+		st = null;
+	    String key = s + "\u0000" + ((st == null) ? "" : st);
+	    if(!key.equals(nstr.get(r.key))) {
+		nstr.put(r.key, key);
 		Tex old = ntex.remove(r.key);
 		if(old != null)
 		    old.dispose();
-		java.awt.image.BufferedImage img = HlTheme.label.render(s, Color.WHITE).img;
-		/* One thin outline: the numbers sit inside the bar, and a
-		 * thicker one blurs small text with some system fonts. */
-		ntex.put(r.key, new TexI(Utils.outline2(img, new Color(0, 0, 0, 210))));
+		ntex.put(r.key, numtex(s, st));
 	    }
-	    g.aimage(ntex.get(r.key), Coord.of(bx + (bw / 2), y + (barh / 2)), 0.5, 0.5);
+	    g.aimage(ntex.get(r.key), Coord.of(nx, y + (barh / 2)), 0.0, 0.5);
 	}
+    }
+
+    /* The numbers in plain text on the card, and a state after them in a
+     * dimmer colour. */
+    private static Tex numtex(String nums, String state) {
+	Text a = HlTheme.body.render(nums, HlTheme.text);
+	if(state == null)
+	    return(new TexI(a.img));
+	Text b = HlTheme.body.render("  \u00b7  " + state, HlTheme.dim);
+	java.awt.image.BufferedImage img = TexI.mkbuf(Coord.of(a.sz().x + b.sz().x, Math.max(a.sz().y, b.sz().y)));
+	java.awt.Graphics2D gr = img.createGraphics();
+	gr.drawImage(a.img, 0, 0, null);
+	gr.drawImage(b.img, a.sz().x, 0, null);
+	gr.dispose();
+	return(new TexI(img));
     }
 
     private final Map<IMeter, Object> tipinfo = new WeakHashMap<>();
