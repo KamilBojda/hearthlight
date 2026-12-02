@@ -3,6 +3,20 @@
 What Hearthlight changes compared to the official Haven & Hearth client
 (upstream commit `2fce1843`, the engine this client is built on).
 
+## 0.1.3-rc4 — 2026-12-02 (release candidate)
+
+### Added
+- **Chunk grid** on the full map and the minimap: lines along the chunk
+  borders, toggled with the grid button on either map, in Tools → World or
+  the palette (#1).
+- **Rock and ore highlights** on both maps: chosen kinds of tiles in their
+  own colours. The ore button turns them on or off; right-click it for the
+  Map highlights window, which lists the kinds seen on the map (#2).
+- **Floating hotbars** (Tools → Interface → Hotbars): one with the keys
+  F1–F12 on belt page 11, one without keys on page 12, so they never share
+  slots with the main bar. Drag by the handle; stand a bar up or lay it
+  across with its rotate button (#7).
+
 ## 0.1.3-rc3 — 2026-12-02 (release candidate)
 
 ### Changed
