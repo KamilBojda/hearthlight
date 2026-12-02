@@ -512,38 +512,6 @@ public class Inventory extends Widget implements DTarget {
 	}
     }
     
-    /* The first free place (in cells) for an item of the given size in
-     * cells, or null when there is none. */
-    public Coord freespot(Coord size) {
-	boolean[][] o = new boolean[isz.x][isz.y];
-	if(sqmask != null) {
-	    for(int y = 0; y < isz.y; y++) {
-		for(int x = 0; x < isz.x; x++)
-		    o[x][y] = sqmask[y * isz.x + x];
-	    }
-	}
-	for(WItem w : wmap.values()) {
-	    Coord p = w.c.sub(1, 1).div(sqsz);
-	    Coord sz = HlUtil.cells(w);
-	    for(int y = Math.max(0, p.y); (y < p.y + sz.y) && (y < isz.y); y++) {
-		for(int x = Math.max(0, p.x); (x < p.x + sz.x) && (x < isz.x); x++)
-		    o[x][y] = true;
-	    }
-	}
-	for(int y = 0; y + size.y <= isz.y; y++) {
-	    find: for(int x = 0; x + size.x <= isz.x; x++) {
-		for(int dy = 0; dy < size.y; dy++) {
-		    for(int dx = 0; dx < size.x; dx++) {
-			if(o[x + dx][y + dy])
-			    continue find;
-		    }
-		}
-		return(Coord.of(x, y));
-	    }
-	}
-	return(null);
-    }
-
     public boolean drop(Coord cc, Coord ul) {
 	Coord dc;
 	if(dropul)
