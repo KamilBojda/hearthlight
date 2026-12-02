@@ -3,6 +3,19 @@
 What Hearthlight changes compared to the official Haven & Hearth client
 (upstream commit `2fce1843`, the engine this client is built on).
 
+## 0.1.1 — 2026-12-02
+
+### Fixed
+- Windows: the single jar no longer crashes when it is double-clicked with
+  an old Java 8 (`NoSuchMethodError`). On a Java older than 17 it restarts
+  itself with a newer installed Java, or explains what to install.
+- Windows: the game view no longer stays black with display scaling; the
+  jar sets the options the official launcher gives the client (no Java2D
+  scaling, no Direct3D/DirectDraw use by Java2D).
+
+### Added
+- `ant dist` builds one runnable jar with everything inside.
+
 ## 0.1 — 2026-12-02
 
 ### Build
