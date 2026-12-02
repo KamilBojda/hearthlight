@@ -190,8 +190,14 @@ public class WItem extends Widget implements DTarget {
 		Coord half = sz.div(2);
 		g.prect(half, half.inv(), half, meter * Math.PI * 2);
 		g.chcolor();
-		if(HlOpts.curiometer)
-		    drawstudy(g, sz);
+		if(item.instudy()) {
+		    if(HlOpts.curiometer)
+			drawstudy(g, sz);
+		} else {
+		    double left = item.progleft(meter);
+		    if(HlOpts.progtime && (left >= 0))
+			drawlabel(g, sz, progtime(left));
+		}
 	    }
 	} else {
 	    g.image(missing.layer(Resource.imgc).tex(), Coord.z, sz);
@@ -230,7 +236,21 @@ public class WItem extends Widget implements DTarget {
 	int rem = cur.remaining();
 	if(rem < 0)
 	    return;
-	String str = Curiosity.shorttime(rem);
+	drawlabel(g, sz, Curiosity.shorttime(rem));
+    }
+
+    /* Real seconds as "2h05", "4:30" or "42s". */
+    private static String progtime(double secs) {
+	int t = (int)Math.ceil(secs);
+	if(t >= 3600)
+	    return(String.format("%dh%02d", t / 3600, (t % 3600) / 60));
+	if(t >= 60)
+	    return(String.format("%d:%02d", t / 60, t % 60));
+	return(t + "s");
+    }
+
+    /* A time along the bottom of the icon. */
+    private void drawlabel(GOut g, Coord sz, String str) {
 	if(!str.equals(studystr)) {
 	    if(studytex != null)
 		studytex.dispose();

@@ -102,6 +102,10 @@ public class Curiosity extends ItemInfo.Tip implements GItem.ColorInfo {
 	if(!(owner instanceof GItem) || (time <= 0))
 	    return(-1);
 	GItem item = (GItem)owner;
+	/* Only the study's meter is the study; a curiosity elsewhere (a
+	 * brain in a pickling crock) has a meter of something else. */
+	if(!item.instudy())
+	    return(-1);
 	double meter = 0;
 	try {
 	    if(item.meter > 0) {

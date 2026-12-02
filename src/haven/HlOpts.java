@@ -28,6 +28,11 @@ public class HlOpts {
     public static void curiometer(boolean v) {curiometer = v; Utils.setprefb("ui-curiometer", v); curiorev++;}
     public static void curiolph(boolean v) {curiolph = v; Utils.setprefb("ui-curiolph", v); curiorev++;}
 
+    /* The time left on items with a progress meter outside the study
+     * (pickling, drying, ...), estimated from how fast the meter moves. */
+    public static volatile boolean progtime = Utils.getprefb("hl-progtime", true);
+    public static void progtime(boolean v) {progtime = v; Utils.setprefb("hl-progtime", v);}
+
     /* Invert the camera's turning and tilting when dragging with the middle
      * mouse button. */
     public static volatile boolean camflipx = Utils.getprefb("hl-camflipx", false);
