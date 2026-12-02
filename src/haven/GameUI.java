@@ -1124,6 +1124,12 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 			    makewnd = null;
 			}
 		    }
+		    /* The panel grows when its details are shown. */
+		    public void cresize(Widget ch) {
+			if(ch == mkwdg)
+			    pack();
+			super.cresize(ch);
+		    }
 		    public void destroy() {
 			Utils.setprefc("makewndc", makewndc = this.c);
 			super.destroy();

@@ -547,8 +547,9 @@ public class Makewindow extends Widget {
 	    resize(want);
     }
 
+    /* The details go below all the buttons. */
     private int infoy() {
-	return(craftbtn.c.y + craftbtn.sz.y + UI.scale(8));
+	return(basesz.y + UI.scale(8));
     }
 
     private Text status = null;
