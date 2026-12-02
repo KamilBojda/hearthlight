@@ -14,8 +14,17 @@ public class HlPalette extends Widget {
 	public final String name, icon, kind;
 	public final Runnable run;
 
+	/* Whether the command is offered now (e.g. only with an experimental
+	 * feature turned on). */
+	public java.util.function.BooleanSupplier shown = () -> true;
+
 	public Command(String name, String icon, String kind, Runnable run) {
 	    this.name = name; this.icon = icon; this.kind = kind; this.run = run;
+	}
+
+	public Command when(java.util.function.BooleanSupplier shown) {
+	    this.shown = shown;
+	    return(this);
 	}
     }
 
@@ -173,7 +182,7 @@ public class HlPalette extends Widget {
     private Entry resolve(String key, Map<String, MenuGrid.PagButton> bykey) {
 	if(key.startsWith("c:")) {
 	    for(Command c : commands) {
-		if(c.name.equals(key.substring(2)))
+		if(c.name.equals(key.substring(2)) && c.shown.getAsBoolean())
 		    return(new Entry(c));
 	    }
 	} else if(key.startsWith("a:")) {
@@ -286,13 +295,15 @@ public class HlPalette extends Widget {
 	    }
 	    if(scope == null) {
 		for(Command c : commands) {
-		    if(!seen.contains("c:" + c.name))
+		    if(!seen.contains("c:" + c.name) && c.shown.getAsBoolean())
 			ret.add(new Entry(c));
 		}
 	    }
 	} else {
 	    List<Object[]> ranked = new ArrayList<>();
 	    for(Command c : commands) {
+		if(!c.shown.getAsBoolean())
+		    continue;
 		int r = rank(c.name, q);
 		if(r >= 0)
 		    ranked.add(new Object[] {r * 2, new Entry(c)});

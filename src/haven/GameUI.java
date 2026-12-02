@@ -346,9 +346,9 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	l.add(new HlPalette.Command("Drop junk", "trash", "Tool", () -> JunkDrop.run(this)));
 	l.add(new HlPalette.Command("Junk list", "list", "Window", () -> JunkWindow.toggle(this)));
 	l.add(new HlPalette.Command("Crafting window", "hammer", "Window", () -> CraftWindow.toggle(this)));
-	l.add(new HlPalette.Command("Recipe book", "book", "Window", () -> CraftWindow.open(this, CraftWindow.TAB_BOOK)));
-	l.add(new HlPalette.Command("Craft the recipe book", "book", "Tool", () -> BookCraft.craftbook(this)));
-	l.add(new HlPalette.Command("Ingredient groups", "list", "Window", () -> GroupsWindow.toggle(this)));
+	l.add(new HlPalette.Command("Recipe book", "book", "Window", () -> CraftWindow.open(this, CraftWindow.TAB_BOOK)).when(() -> HlOpts.expbook));
+	l.add(new HlPalette.Command("Craft the recipe book", "book", "Tool", () -> BookCraft.craftbook(this)).when(() -> HlOpts.expbook));
+	l.add(new HlPalette.Command("Ingredient groups", "list", "Window", () -> GroupsWindow.toggle(this)).when(() -> HlOpts.expbook));
 	l.add(new HlPalette.Command("Timers", "clock", "Window", () -> TimerWindow.toggle(this)));
 	l.add(new HlPalette.Command("Quality on items", "info", "Toggle", () -> {
 		    ItemQuality.set(!ItemQuality.show);

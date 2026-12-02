@@ -62,8 +62,13 @@ public class CraftWindow extends Window {
 	    }
 	}
 
+	/* The recipe book tab only with the experimental feature turned on. */
+	private int count() {
+	    return(HlOpts.expbook ? tabnames.length : TAB_BOOK);
+	}
+
 	public void draw(GOut g) {
-	    for(int i = 0; i < tabnames.length; i++) {
+	    for(int i = 0; i < count(); i++) {
 		Text tx = (i == tab) ? on[i] : off[i];
 		g.image(tx.tex(), Coord.of(x[i] + ((x[i + 1] - x[i] - tx.sz().x) / 2), (sz.y - tx.sz().y) / 2 - 1));
 		if(i == tab) {
@@ -76,7 +81,7 @@ public class CraftWindow extends Window {
 
 	public boolean mousedown(MouseDownEvent ev) {
 	    if(ev.b == 1) {
-		for(int i = 0; i < tabnames.length; i++) {
+		for(int i = 0; i < count(); i++) {
 		    if((ev.c.x >= x[i]) && (ev.c.x < x[i + 1])) {
 			settab(i);
 			return(true);
@@ -344,6 +349,8 @@ public class CraftWindow extends Window {
     }
 
     public void settab(int t) {
+	if((t == TAB_BOOK) && !HlOpts.expbook)
+	    t = TAB_CRAFT;
 	tab = t;
 	Utils.setprefi("craftwin-tab", t);
 	boolean isbook = (t == TAB_BOOK);
@@ -490,6 +497,8 @@ public class CraftWindow extends Window {
 
     public void tick(double dt) {
 	super.tick(dt);
+	if((tab == TAB_BOOK) && !HlOpts.expbook)
+	    settab(TAB_CRAFT);
 	if(tab != TAB_BOOK)
 	    rebuild();
     }

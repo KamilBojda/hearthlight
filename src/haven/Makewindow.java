@@ -40,7 +40,7 @@ public class Makewindow extends Widget {
     public static final Coord boff = UI.scale(new Coord(7, 9));
     public String rcpnm;
     private TextEntry nentry;
-    private Widget infobtn;
+    private Widget infobtn, bookbtn;
     /* The menu entry that was last used when this panel was opened. */
     public final String pagres = RecipeBook.lastpag;
     public List<Input> inputs = Collections.emptyList();
@@ -156,7 +156,8 @@ public class Makewindow extends Widget {
 		infoopen = !infoopen;
 		Utils.setprefb("makewnd-info", infoopen);
 	    }), UI.scale(new Coord(360, 38))).settip("Show recipe details");
-	add(new Button(UI.scale(85), "To book", this::tobook), UI.scale(new Coord(265, 38))).settip("Add this recipe to the recipe book (once more per click)");
+	bookbtn = add(new Button(UI.scale(85), "To book", this::tobook), UI.scale(new Coord(265, 38))).settip("Add this recipe to the recipe book (once more per click)");
+	bookbtn.visible = HlOpts.expbook;
 	nentry = add(new TextEntry(UI.scale(40), "5"), UI.scale(new Coord(265, 106)));
 	nentry.settip("How many times to craft");
 	add(new Button(UI.scale(140), "Craft this many"), UI.scale(new Coord(310, 106))).action(() -> {
@@ -531,7 +532,11 @@ public class Makewindow extends Widget {
 
     public void tick(double dt) {
 	super.tick(dt);
-	learnrecipes();
+	/* The recipe book is experimental (Options -> Experimental features). */
+	if(bookbtn.visible != HlOpts.expbook)
+	    bookbtn.visible = HlOpts.expbook;
+	if(HlOpts.expbook)
+	    learnrecipes();
 	Coord want = basesz;
 	if(infoopen) {
 	    Tex t = infotex();

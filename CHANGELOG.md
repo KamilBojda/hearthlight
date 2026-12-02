@@ -3,6 +3,16 @@
 What Hearthlight changes compared to the official Haven & Hearth client
 (upstream commit `2fce1843`, the engine this client is built on).
 
+## Unreleased
+
+### Changed
+- **Options → Experimental features**: a new panel for unfinished features,
+  each off until turned on there.
+- The **recipe book** is experimental and off by default: the Recipe book
+  tab, "To book" in the crafting panel, the ingredient groups and crafting
+  the whole book appear only when it is turned on. "Craft this many",
+  favourites and history are unaffected.
+
 ## 0.1.3-rc1 — 2026-12-02 (release candidate)
 
 ### Added

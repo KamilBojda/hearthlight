@@ -161,6 +161,8 @@ public class RecipeBook {
 
     /* The player started crafting a recipe. */
     public static void starting(String name) {
+	if(!HlOpts.expbook)
+	    return;
 	active = name;
 	activeat = Utils.rtime();
     }
@@ -307,6 +309,8 @@ public class RecipeBook {
      * resource, name or group, the carried kinds with a word in common with its name
      * (e.g. "Spruce Cone" for a "Conifer Cone") are added to the ingredient's group. */
     public static void learn(GameUI gui, String ing, String ingname) {
+	if(!HlOpts.expbook)
+	    return;
 	long now = System.currentTimeMillis();
 	if(now - lastlearn < 1500)
 	    return;

@@ -532,6 +532,38 @@ public class OptWnd extends Window {
 	}
     }
 
+    /* Features that are not finished: off unless turned on here. Each has a
+     * switch and a line on what it does and what may not work yet. */
+    public class ExperimentalPanel extends Panel {
+	private Widget feature(Widget prev, String name, String desc, boolean val, java.util.function.Consumer<Boolean> set) {
+	    Widget cb = add(new CheckBox(name) {
+		    {a = val;}
+
+		    public void set(boolean v) {
+			a = v;
+			set.accept(v);
+		    }
+		}, prev.pos("bl").adds(0, 12).x(0));
+	    return(add(note(desc, UI.scale(320)), cb.pos("bl").adds(UI.scale(20), 2)));
+	}
+
+	private Widget note(String text, int w) {
+	    return(new Img(HlTheme.body.renderwrap(text, HlTheme.dim, w).tex()));
+	}
+
+	public ExperimentalPanel(Panel back) {
+	    Widget prev = add(new Img(HlTheme.title.render("Experimental features", HlTheme.hot).tex()), 0, 0);
+	    prev = add(note("Unfinished features. They may not work well, may change or may be removed. They are off unless turned on here.",
+			    UI.scale(340)), prev.pos("bl").adds(0, 4));
+	    prev = feature(prev, "Recipe book",
+			   "Plan recipes in quantities and see the ingredients they need (Crafting window \u2192 Recipe book tab, \"To book\" in the crafting panel), "
+			   + "ingredient groups, and crafting the whole book. Counting crafts and matching carried items to ingredients are unreliable.",
+			   HlOpts.expbook, HlOpts::expbook);
+	    add(new PButton(UI.scale(200), "Back", 27, back), prev.pos("bl").adds(0, 30).x(0));
+	    pack();
+	}
+    }
+
     private static final Text kbtt = RichText.render("$col[255,255,0]{Escape}: Cancel input\n" +
 						     "$col[255,255,0]{Backspace}: Revert to default\n" +
 						     "$col[255,255,0]{Delete}: Disable keybinding", 0);
@@ -581,7 +613,7 @@ public class OptWnd extends Window {
 	    y = addbtn(cont, "Drop junk", HlKeys.kb_dropjunk, y);
 	    y = addbtn(cont, "Toggle auto drink", HlKeys.kb_autodrink, y);
 	    y = addbtn(cont, "Crafting window", HlKeys.kb_craftwin, y);
-	    y = addbtn(cont, "Recipe book", HlKeys.kb_book, y);
+	    y = addbtn(cont, "Recipe book (experimental)", HlKeys.kb_book, y);
 	    y = addbtn(cont, "Timers", HlKeys.kb_timers, y);
 	    y = addbtn(cont, "Toggle item quality", HlKeys.kb_quality, y);
 	    y = cont.adda(new Label("Camera control"), cont.sz.x / 2, y + UI.scale(10), 0.5, 0.0).pos("bl").adds(0, 5).y;
@@ -759,6 +791,7 @@ public class OptWnd extends Window {
 	y = main.add(new PButton(UI.scale(200), "Video settings", 'v', () -> new VideoPanel(ui, main)), 0, y).pos("bl").adds(0, 5).y;
 	y = main.add(new PButton(UI.scale(200), "Audio settings", 'a', () -> new AudioPanel(ui, main)), 0, y).pos("bl").adds(0, 5).y;
 	y = main.add(new PButton(UI.scale(200), "Keybindings", 'k', () -> new BindingPanel(main)), 0, y).pos("bl").adds(0, 5).y;
+	y = main.add(new PButton(UI.scale(200), "Experimental features", 'e', () -> new ExperimentalPanel(main)), 0, y).pos("bl").adds(0, 5).y;
 	y += UI.scale(60);
 	if(gopts) {
 	    if((SteamStore.steamsvc.get() != null) && (Steam.get() != null)) {

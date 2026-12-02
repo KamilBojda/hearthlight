@@ -68,7 +68,10 @@ public class HlKeys {
 	} else if(kb_craftwin.key().match(ev)) {
 	    CraftWindow.toggle(gui);
 	} else if(kb_book.key().match(ev)) {
-	    CraftWindow.open(gui, CraftWindow.TAB_BOOK);
+	    if(HlOpts.expbook)
+		CraftWindow.open(gui, CraftWindow.TAB_BOOK);
+	    else
+		gui.error("The recipe book is experimental: turn it on in Options \u2192 Experimental features.");
 	} else if(kb_light.key().match(ev)) {
 	    LightFire.run(gui);
 	} else if(kb_autopick.key().match(ev)) {

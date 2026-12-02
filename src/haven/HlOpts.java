@@ -75,4 +75,13 @@ public class HlOpts {
 	hidestackhelp = val;
 	Utils.setprefb("ui-hidestackhelp", val);
     }
+
+    /* Experimental features: unfinished, off unless turned on in Options ->
+     * Experimental features. */
+
+    /* The recipe book: recipes planned in quantities, the ingredients they
+     * need, ingredient groups, and crafting the whole book. */
+    public static volatile boolean expbook = Utils.getprefb("hl-exp-recipebook", false);
+
+    public static void expbook(boolean v) {expbook = v; Utils.setprefb("hl-exp-recipebook", v);}
 }
