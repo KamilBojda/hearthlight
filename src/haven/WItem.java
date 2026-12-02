@@ -243,55 +243,11 @@ public class WItem extends Widget implements DTarget {
 	g.aimage(studytex, Coord.of(sz.x / 2, sz.y), 0.5, 1.0);
     }
 
-    /* The server does not transfer a stack as such, but the stack widget
-     * itself can move items to another inventory ("invxf", the message
-     * behind Shift+scroll). Move one item out of the stack, or with Ctrl
-     * all of them: from the inventory to the container opened last, or
-     * from a container to the inventory. False if this is not a stack or
-     * there is nowhere to move it. */
-    private boolean transferstack(int n) {
-	if(!isstack())
-	    return(false);
-	Widget cont = item.contents;
-	GameUI gui = getparent(GameUI.class);
-	if((gui == null) || (gui.maininv == null))
-	    return(false);
-	Inventory target = null;
-	if(parent == gui.maininv) {
-	    for(Widget w = gui.child; w != null; w = w.next) {
-		if((w.getClass() != Window.class) || !w.visible())
-		    continue;
-		for(Widget ch = w.child; ch != null; ch = ch.next) {
-		    if(ch instanceof Inventory)
-			target = (Inventory)ch;
-		}
-	    }
-	} else if(parent instanceof Inventory) {
-	    target = gui.maininv;
-	}
-	if(target == null)
-	    return(false);
-	int cnt = 1;
-	if(n < 0) {
-	    Set<GItem> members = Collections.newSetFromMap(new IdentityHashMap<>());
-	    for(Widget ch : cont.children()) {
-		if(ch instanceof GItem)
-		    members.add((GItem)ch);
-		else if(ch instanceof WItem)
-		    members.add(((WItem)ch).item);
-	    }
-	    cnt = Math.max(1, members.size());
-	}
-	cont.wdgmsg("invxf", target.wdgid(), cnt);
-	return(true);
-    }
-
     public boolean mousedown(MouseDownEvent ev) {
 	if(ev.b == 1) {
 	    if(ui.modshift) {
 		int n = ui.modctrl ? -1 : 1;
-		if(!transferstack(n))
-		    item.wdgmsg("transfer", ev.c, n);
+		item.wdgmsg("transfer", ev.c, n);
 	    } else if(ui.modctrl) {
 		int n = ui.modmeta ? -1 : 1;
 		item.wdgmsg("drop", ev.c, n);

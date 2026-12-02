@@ -448,10 +448,10 @@ public class Inventory extends Widget implements DTarget {
 	}
     }
 
-    /* The search and sort bar under the inventory, in the same window. */
     /* Containers with fewer slots than this get no button row. */
     public static final int SMALLINV = 12;
 
+    /* The search and sort bar under the inventory, in the same window. */
     public void addbar() {
 	if((bar != null) || (parent == null))
 	    return;
