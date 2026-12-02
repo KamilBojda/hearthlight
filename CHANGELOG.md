@@ -3,6 +3,20 @@
 What Hearthlight changes compared to the official Haven & Hearth client
 (upstream commit `2fce1843`, the engine this client is built on).
 
+## 0.1.3-rc3 — 2026-12-02 (release candidate)
+
+### Changed
+- **Vitals**: the numbers are beside the bars in plain text, with a state
+  such as "Healing" after them in a dimmer colour, instead of on top of the
+  bars (#5).
+
+### Fixed
+- **Tools window**: labels no longer run under the switches with wider
+  system fonts (Windows); columns are as wide as their longest row and fill
+  the window (#3, #6).
+- **Container popups** (e.g. the belt on the action bar) open above the item
+  when they would leave the bottom of the screen (#4).
+
 ## 0.1.3-rc2 — 2026-12-02 (release candidate)
 
 ### Changed
