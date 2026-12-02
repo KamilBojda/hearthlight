@@ -42,13 +42,13 @@ public class ISBox extends Widget implements DTarget {
     public static final Text.Foundry lf = new Text.Foundry(Text.fraktur, 22, Color.WHITE).aa(true);
     private final Indir<Resource> res;
     private Text label;
-    /* Hearthlight: the number of items in the pile, and a field to take a
-     * given number of them (one at a time, as the scroll wheel does). */
+    /* Hearthlight: in stockpile windows, a field to take a given number of
+     * items (focused when the window opens), with Take and All. Taking is
+     * the Shift+scroll transfer, one message per item (as KamiClient does). */
     private int rem = -1;
-    private TextEntry nentry;
-    private int want = 0, taken = 0, lastrem = -1;
-    private double lastsend = 0;
+    private TextEntry nentry = null;
     private static final int rowh = UI.scale(28);
+    private boolean row = false;
 
     @RName("isbox")
     public static class $_ implements Factory {
@@ -71,69 +71,51 @@ public class ISBox extends Widget implements DTarget {
     }
 
     public ISBox(Indir<Resource> res, int rem, int av, int bi) {
-	super(Coord.of(Math.max(defsz.x, UI.scale(44 + 4 + 56 + 4 + 44)), defsz.y + rowh));
+	super(defsz);
 	this.res = res;
 	setlabel(rem, av, bi);
 	tooltip = new PaginaTip(res, true);
+    }
+
+    protected void added() {
+	super.added();
+	if(!(parent instanceof Window) || !"Stockpile".equals(((Window)parent).cap) || row)
+	    return;
+	row = true;
+	resize(Coord.of(Math.max(defsz.x, UI.scale(44 + 4 + 56 + 4 + 44)), defsz.y + rowh));
 	nentry = add(new TextEntry(UI.scale(44), "") {
 		public void activate(String text) {
-		    take();
+		    take(false);
 		}
 	    }, Coord.of(0, defsz.y + UI.scale(4)));
-	nentry.settip("How many to take");
-	Widget tb = add(new Button(UI.scale(56), "Take", false, this::take), nentry.pos("ur").adds(UI.scale(4), 0)).settip("Take this many from the pile (Esc in the field stops)");
-	add(new Button(UI.scale(44), "All", false, () -> {nentry.settext(Integer.toString(Math.max(0, this.rem))); take();}), tb.pos("ur").adds(UI.scale(4), 0)).settip("Take everything from the pile");
+	nentry.settip("How many to take (Enter takes them)");
+	Widget tb = add(new Button(UI.scale(56), "Take", false, () -> take(false)), nentry.pos("ur").adds(UI.scale(4), 0)).settip("Take this many from the pile");
+	add(new Button(UI.scale(44), "All", false, () -> take(true)), tb.pos("ur").adds(UI.scale(4), 0)).settip("Take everything from the pile");
+	parent.pack();
+	/* Focus the field, and the window in the game screen. */
+	setfocus(nentry);
+	for(Widget w = this; w.parent != null; w = w.parent)
+	    w.parent.setfocus(w);
     }
 
-    private void take() {
+    private void take(boolean all) {
 	int n;
-	try {
-	    n = Integer.parseInt(nentry.text().trim());
-	} catch(NumberFormatException e) {
-	    n = 0;
-	}
-	if(n <= 0) {
-	    ui.error("Enter how many to take.");
-	    return;
-	}
-	want = n;
-	taken = 0;
-	lastrem = -1;
-	lastsend = 0;
-    }
-
-    public void tick(double dt) {
-	super.tick(dt);
-	if(want <= 0)
-	    return;
-	double now = Utils.rtime();
-	if(lastrem >= 0) {
-	    if(rem < lastrem) {
-		taken += lastrem - rem;
-		lastrem = -1;
-	    } else if(now - lastsend > 1.0) {
-		/* Nothing came: the pile is empty or the inventory is full. */
-		want = 0;
-		return;
-	    } else {
+	if(all) {
+	    n = rem;
+	} else {
+	    try {
+		n = Integer.parseInt(nentry.text().trim());
+	    } catch(NumberFormatException e) {
+		n = 0;
+	    }
+	    if(n <= 0) {
+		ui.error("Enter how many to take.");
 		return;
 	    }
 	}
-	if((taken >= want) || (rem == 0)) {
-	    want = 0;
-	    return;
-	}
-	lastrem = rem;
-	lastsend = now;
-	wdgmsg("xfer2", -1, 0);
-    }
-
-    public boolean keydown(KeyDownEvent ev) {
-	if((want > 0) && (ev.code == java.awt.event.KeyEvent.VK_ESCAPE)) {
-	    want = 0;
-	    return(true);
-	}
-	return(super.keydown(ev));
+	n = Math.min(n, rem);
+	for(int i = 0; i < n; i++)
+	    wdgmsg("xfer2", -1, KeyMatch.S);
     }
 
     public void draw(GOut g) {
