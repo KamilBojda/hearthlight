@@ -43,7 +43,8 @@ public class ISBox extends Widget implements DTarget {
     private final Indir<Resource> res;
     private Text label;
     /* Hearthlight: in stockpile windows, a field to take a given number of
-     * items (focused when the window opens), with Take and All. Taking is
+     * items (focused when the window opens), with Take (Shift+click on the
+     * pile already takes everything). Taking is
      * the Shift+scroll transfer, one message per item (as KamiClient does). */
     private int rem = -1;
     private TextEntry nentry = null;
@@ -82,15 +83,14 @@ public class ISBox extends Widget implements DTarget {
 	if(!(parent instanceof Window) || !"Stockpile".equals(((Window)parent).cap) || row)
 	    return;
 	row = true;
-	resize(Coord.of(Math.max(defsz.x, UI.scale(44 + 4 + 56 + 4 + 44)), defsz.y + rowh));
+	resize(Coord.of(defsz.x, defsz.y + rowh));
 	nentry = add(new TextEntry(UI.scale(44), "") {
 		public void activate(String text) {
-		    take(false);
+		    take();
 		}
 	    }, Coord.of(0, defsz.y + UI.scale(4)));
-	nentry.settip("How many to take (Enter takes them)");
-	Widget tb = add(new Button(UI.scale(56), "Take", false, () -> take(false)), nentry.pos("ur").adds(UI.scale(4), 0)).settip("Take this many from the pile");
-	add(new Button(UI.scale(44), "All", false, () -> take(true)), tb.pos("ur").adds(UI.scale(4), 0)).settip("Take everything from the pile");
+	nentry.settip("How many to take (Enter takes them; Shift+click the pile takes all)");
+	add(new Button(UI.scale(56), "Take", false, this::take), nentry.pos("ur").adds(UI.scale(4), 0)).settip("Take this many from the pile");
 	parent.pack();
 	/* Focus the field, and the window in the game screen. */
 	setfocus(nentry);
@@ -98,20 +98,16 @@ public class ISBox extends Widget implements DTarget {
 	    w.parent.setfocus(w);
     }
 
-    private void take(boolean all) {
+    private void take() {
 	int n;
-	if(all) {
-	    n = rem;
-	} else {
-	    try {
-		n = Integer.parseInt(nentry.text().trim());
-	    } catch(NumberFormatException e) {
-		n = 0;
-	    }
-	    if(n <= 0) {
-		ui.error("Enter how many to take.");
-		return;
-	    }
+	try {
+	    n = Integer.parseInt(nentry.text().trim());
+	} catch(NumberFormatException e) {
+	    n = 0;
+	}
+	if(n <= 0) {
+	    ui.error("Enter how many to take.");
+	    return;
 	}
 	n = Math.min(n, rem);
 	for(int i = 0; i < n; i++)
