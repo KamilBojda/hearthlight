@@ -1336,8 +1336,21 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	    this.prog = prog;
 	}
 
+	/* Hearthlight: the percentage over the hourglass. */
+	private Tex pct = null;
+	private int pctn = -1;
+
 	public void draw(GOut g) {
 	    g.image(curi, Coord.z);
+	    int n = Utils.clip((int)Math.floor(prog * 100), 0, 100);
+	    if(n != pctn) {
+		pctn = n;
+		if(pct != null)
+		    pct.dispose();
+		java.awt.image.BufferedImage img = HlTheme.title.render(n + "%", Color.WHITE).img;
+		pct = new TexI(Utils.outline2(img, new Color(0, 0, 0, 220)));
+	    }
+	    g.aimage(pct, sz.div(2), 0.5, 0.5);
 	}
 
 	public boolean checkhit(Coord c) {
