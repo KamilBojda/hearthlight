@@ -11,7 +11,8 @@ public class HlActionBar extends GameUI.Belt {
     public int curbelt = 0;
     private final int pad = HlTheme.pad, sgap = UI.scale(3);
     private final Coord sq = Inventory.invsq.sz();
-    private final int beltx, prompth = UI.scale(22);
+    private int beltx;
+    private final int prompth = UI.scale(22);
     private Text prompt, ptext;
     private boolean phover = false;
 
@@ -19,9 +20,20 @@ public class HlActionBar extends GameUI.Belt {
 	gui.super(Coord.z);
 	this.gui = gui;
 	hands = add(new HlHands(), Coord.of(pad, pad));
+	layout();
+	prompt = HlTheme.small.render("Space  —  search actions, recipes, windows and commands", HlTheme.dim);
+    }
+
+    /* The belt slots start after the equipment slots, which vary. */
+    private void layout() {
 	beltx = pad + hands.sz.x + UI.scale(12);
 	resize(Coord.of(beltx + (10 * (sq.x + sgap)) - sgap + pad, pad + sq.y + UI.scale(6) + prompth + pad));
-	prompt = HlTheme.small.render("Space  —  search actions, recipes, windows and commands", HlTheme.dim);
+    }
+
+    public void tick(double dt) {
+	super.tick(dt);
+	if(beltx != pad + hands.sz.x + UI.scale(12))
+	    layout();
     }
 
     private Coord beltc(int i) {

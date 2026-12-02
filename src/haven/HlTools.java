@@ -98,6 +98,9 @@ public class HlTools extends Widget {
 	head("Action menu", false);
 	sw("Show the action menu grid", "list", () -> HlOpts.showgrid, HlOpts::showgrid);
 	sw("Show the category the action hotkeys are in", "list", () -> HlOpts.menupath, HlOpts::menupath);
+	head("Action bar", false);
+	sw("Pouches on the action bar", "inv", () -> HlOpts.barpouches, HlOpts::barpouches);
+	sw("Belt on the action bar", "stack", () -> HlOpts.barbelt, HlOpts::barbelt);
 	tab("Combat");
 	head("Combat", false);
 	sw("Auto peace", "shield", () -> CombatHelpers.autopeace, CombatHelpers::autopeace);

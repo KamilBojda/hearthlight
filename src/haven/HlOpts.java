@@ -44,6 +44,13 @@ public class HlOpts {
     public static void showgrid(boolean v) {showgrid = v; Utils.setprefb("hl-showgrid", v);}
     public static void menupath(boolean v) {menupath = v; Utils.setprefb("hl-menupath", v);}
 
+    /* Equipment slots on the action bar besides the hands. */
+    public static volatile boolean barpouches = Utils.getprefb("hl-barpouches", false);
+    public static volatile boolean barbelt = Utils.getprefb("hl-barbelt", false);
+
+    public static void barpouches(boolean v) {barpouches = v; Utils.setprefb("hl-barpouches", v);}
+    public static void barbelt(boolean v) {barbelt = v; Utils.setprefb("hl-barbelt", v);}
+
     /* Show the full tooltip at once instead of after a moment. */
     public static volatile boolean fulltt = Utils.getprefb("ui-fulltt", true);
 
