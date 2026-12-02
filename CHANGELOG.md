@@ -3,7 +3,7 @@
 What Hearthlight changes compared to the official Haven & Hearth client
 (upstream commit `2fce1843`, the engine this client is built on).
 
-## Unreleased
+## 0.1.3-rc2 — 2026-12-02 (release candidate)
 
 ### Changed
 - **Options → Experimental features**: a new panel for unfinished features,
@@ -12,6 +12,11 @@ What Hearthlight changes compared to the official Haven & Hearth client
   tab, "To book" in the crafting panel, the ingredient groups and crafting
   the whole book appear only when it is turned on. "Craft this many",
   favourites and history are unaffected.
+
+### Fixed
+- The crafting panel opened on its own (outside the Crafting window) cut
+  off the recipe details when Info was on; the window now grows with them,
+  and they start below all the buttons.
 
 ## 0.1.3-rc1 — 2026-12-02 (release candidate)
 
