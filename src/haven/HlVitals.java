@@ -123,7 +123,10 @@ public class HlVitals extends Widget {
 	    if((t != null) && (r.m != null))
 		nw = Math.max(nw, t.sz().x);
 	}
-	fit(rows.size(), nw);
+	Speedget sg = speed();
+	if(sg != null)
+	    nw = Math.max(nw, HlTheme.body.strsize(speedname(sg)).x);
+	fit(rows.size() + ((sg != null) ? 1 : 0), nw);
 	HlDraw.card(g, Coord.z, sz);
 	int bx = pad + lw, bw = barw, nx = bx + bw + ngap;
 	for(int i = 0; i < rows.size(); i++) {
@@ -184,6 +187,83 @@ public class HlVitals extends Widget {
 	    }
 	    g.aimage(ntex.get(r.key), Coord.of(nx, y + (barh / 2)), 0.0, 0.5);
 	}
+	if(sg != null)
+	    drawspeed(g, sg, rowy(rows.size()), bx, nx);
+    }
+
+    /* The movement speed: the server's speed widget stays hidden (its keys
+     * still work), and this row shows its four steps; click one or scroll. */
+    private Speedget speed() {
+	for(Widget w : gui.meterlist()) {
+	    if(w instanceof Speedget)
+		return((Speedget)w);
+	}
+	return(null);
+    }
+
+    private static String speedname(Speedget sg) {
+	return(((sg.cur >= 0) && (sg.cur < Speedget.tips.length)) ? Speedget.tips[sg.cur] : "");
+    }
+
+    private Tex speedlabel = null, speedtex = null;
+    private String speedstr = null;
+    private final int sgap = UI.scale(3);
+
+    private int segw() {
+	return((barw - (sgap * 3)) / 4);
+    }
+
+    private void drawspeed(GOut g, Speedget sg, int y, int bx, int nx) {
+	if(speedlabel == null)
+	    speedlabel = HlTheme.label.render("SPD", HlTheme.dim).tex();
+	g.image(speedlabel, Coord.of(pad, y + ((barh - speedlabel.sz().y) / 2)));
+	int sw = segw();
+	for(int i = 0; i < 4; i++) {
+	    Coord c = Coord.of(bx + (i * (sw + sgap)), y);
+	    boolean cur = (i == sg.cur), able = (sg.max < 0) || (i <= sg.max);
+	    HlDraw.field(g, c, Coord.of(sw, barh), cur ? HlTheme.accent : (able ? HlTheme.slot : HlDraw.darker(HlTheme.slot, 0.4)),
+			 cur ? HlTheme.hot : (able ? HlTheme.slotedge : HlTheme.alpha(HlTheme.slotedge, 90)), 3);
+	}
+	String nm = speedname(sg);
+	if(!nm.equals(speedstr)) {
+	    speedstr = nm;
+	    if(speedtex != null)
+		speedtex.dispose();
+	    speedtex = HlTheme.body.render(nm, HlTheme.text).tex();
+	}
+	g.aimage(speedtex, Coord.of(nx, y + (barh / 2)), 0.0, 0.5);
+    }
+
+    private boolean onspeed(Coord c) {
+	Speedget sg = speed();
+	if(sg == null)
+	    return(false);
+	int y = rowy(rows().size());
+	return((c.y >= y - UI.scale(3)) && (c.y < y + barh + UI.scale(3)));
+    }
+
+    public boolean mousedown(MouseDownEvent ev) {
+	if((ev.b == 1) && onspeed(ev.c)) {
+	    Speedget sg = speed();
+	    int x = ev.c.x - (pad + lw), sw = segw();
+	    if((x >= 0) && (x < (sw + sgap) * 4)) {
+		int i = Utils.clip(x / (sw + sgap), 0, 3);
+		if((sg.max < 0) || (i <= sg.max))
+		    sg.set(i);
+	    }
+	    return(true);
+	}
+	return(super.mousedown(ev));
+    }
+
+    public boolean mousewheel(MouseWheelEvent ev) {
+	if(onspeed(ev.c)) {
+	    Speedget sg = speed();
+	    if(sg.max >= 0)
+		sg.set(Utils.clip(sg.cur + ev.a, 0, sg.max));
+	    return(true);
+	}
+	return(super.mousewheel(ev));
     }
 
     /* The numbers in plain text on the card, and a state after them in a
@@ -266,6 +346,8 @@ public class HlVitals extends Widget {
     }
 
     public Object tooltip(Coord c, Widget prev) {
+	if(onspeed(c))
+	    return("Speed: " + speedname(speed()) + " (click a step or scroll; " + Speedget.kb_speedup.key().name() + " / " + Speedget.kb_speeddn.key().name() + ")");
 	List<Row> rows = rows();
 	for(int i = 0; i < rows.size(); i++) {
 	    int y = rowy(i);
