@@ -155,6 +155,7 @@ public class HlTools extends Widget {
 	act("Reset the quality tiers", "back", ItemQuality::resetthresholds);
 	sw("Full tooltips at once", "info", () -> HlOpts.fulltt, HlOpts::fulltt);
 	sw("Leave the stacking help out", "stack", () -> HlOpts.hidestackhelp, HlOpts::hidestackhelp);
+	sw("Inventory buttons on small containers", "search", () -> HlOpts.smallinvbar, HlOpts::smallinvbar);
 	sw("Curiosity times in real time", "clock", () -> HlOpts.realcurio, HlOpts::realcurio);
 	sw("Curiosity time left in tooltip", "clock", () -> HlOpts.curiorem, HlOpts::curiorem);
 	sw("Curiosity time left on the icon", "clock", () -> HlOpts.curiometer, HlOpts::curiometer);

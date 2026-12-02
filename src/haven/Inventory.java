@@ -449,6 +449,9 @@ public class Inventory extends Widget implements DTarget {
     }
 
     /* The search and sort bar under the inventory, in the same window. */
+    /* Containers with fewer slots than this get no button row. */
+    public static final int SMALLINV = 12;
+
     public void addbar() {
 	if((bar != null) || (parent == null))
 	    return;
@@ -461,8 +464,10 @@ public class Inventory extends Widget implements DTarget {
 
     protected void added() {
 	super.added();
-	/* Containers arrive in plain server-made windows. */
-	if((parent != null) && (parent.getClass() == Window.class))
+	/* Containers arrive in plain server-made windows. Stations such as
+	 * drying frames, fireplaces or kilns have only a few slots and do not
+	 * need the search, list, stack and sort buttons. */
+	if((parent != null) && (parent.getClass() == Window.class) && (HlOpts.smallinvbar || ((isz.x * isz.y) >= SMALLINV)))
 	    addbar();
     }
 

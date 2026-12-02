@@ -63,6 +63,12 @@ public class HlOpts {
 
     public static void simpleopenings(boolean v) {simpleopenings = v; Utils.setprefb("hl-simpleopenings", v);}
 
+    /* The search, list, stack and sort buttons also on containers with
+     * few slots (stations such as drying frames or fireplaces). */
+    public static volatile boolean smallinvbar = Utils.getprefb("hl-smallinvbar", false);
+
+    public static void smallinvbar(boolean v) {smallinvbar = v; Utils.setprefb("hl-smallinvbar", v);}
+
     /* Show the full tooltip at once instead of after a moment. */
     public static volatile boolean fulltt = Utils.getprefb("ui-fulltt", true);
 
