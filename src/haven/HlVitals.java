@@ -102,6 +102,19 @@ public class HlVitals extends Widget {
     }
 
     private String tipnums(IMeter m) {
+	/* Most meters get a plain text tooltip from the server. */
+	if(m.tooltip instanceof Widget.KeyboundTip) {
+	    String txt = ((Widget.KeyboundTip)m.tooltip).base;
+	    if(tipinfo.get(m) == txt)
+		return(tipnum.get(m));
+	    if(System.getProperty("haven.dbgmeter") != null)
+		System.err.println("meter tip: " + txt.replace('\n', '|'));
+	    java.util.regex.Matcher mt = numpat.matcher(txt);
+	    String ret = mt.find() ? mt.group().replaceAll("\\s*/\\s*", " / ") : null;
+	    tipinfo.put(m, txt);
+	    tipnum.put(m, ret);
+	    return(ret);
+	}
 	List<ItemInfo> info;
 	try {
 	    info = m.info();
