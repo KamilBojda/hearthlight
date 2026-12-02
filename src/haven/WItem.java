@@ -243,16 +243,16 @@ public class WItem extends Widget implements DTarget {
 	g.aimage(studytex, Coord.of(sz.x / 2, sz.y), 0.5, 1.0);
     }
 
-    /* The server does not transfer a stack as such, but the stack widget
-     * itself can move items to another inventory ("invxf", the message
-     * behind Shift+scroll). Move one item out of the stack, or with Ctrl
-     * all of them: from the inventory to the container opened last, or
-     * from a container to the inventory. False if this is not a stack or
-     * there is nowhere to move it. */
-    private boolean transferstack(int n) {
+    /* Stacks between the inventory and the container opened last (or
+     * from a container to the inventory). Shift+click moves the whole stack
+     * and keeps it stacked: it is picked up and put into a free place of
+     * the other inventory, as a drag would. Ctrl+Shift+click moves one item
+     * out of the stack ("invxf", the stack's own message behind
+     * Shift+scroll). False if this is not a stack or there is nowhere to
+     * move it. */
+    private boolean transferstack(boolean whole, Coord c) {
 	if(!isstack())
 	    return(false);
-	Widget cont = item.contents;
 	GameUI gui = getparent(GameUI.class);
 	if((gui == null) || (gui.maininv == null))
 	    return(false);
@@ -271,18 +271,21 @@ public class WItem extends Widget implements DTarget {
 	}
 	if(target == null)
 	    return(false);
-	int cnt = 1;
-	if(n < 0) {
-	    Set<GItem> members = Collections.newSetFromMap(new IdentityHashMap<>());
-	    for(Widget ch : cont.children()) {
-		if(ch instanceof GItem)
-		    members.add((GItem)ch);
-		else if(ch instanceof WItem)
-		    members.add(((WItem)ch).item);
-	    }
-	    cnt = Math.max(1, members.size());
+	if(!whole) {
+	    item.contents.wdgmsg("invxf", target.wdgid(), 1);
+	    return(true);
 	}
-	cont.wdgmsg("invxf", target.wdgid(), cnt);
+	if(!gui.hand.isEmpty()) {
+	    gui.error("Empty your hand to move a whole stack.");
+	    return(true);
+	}
+	Coord spot = target.freespot(HlUtil.cells(this));
+	if(spot == null) {
+	    gui.error("There is no room for the stack.");
+	    return(true);
+	}
+	item.wdgmsg("take", c);
+	target.wdgmsg("drop", spot);
 	return(true);
     }
 
@@ -290,7 +293,7 @@ public class WItem extends Widget implements DTarget {
 	if(ev.b == 1) {
 	    if(ui.modshift) {
 		int n = ui.modctrl ? -1 : 1;
-		if(!transferstack(n))
+		if(!transferstack(!ui.modctrl, ev.c))
 		    item.wdgmsg("transfer", ev.c, n);
 	    } else if(ui.modctrl) {
 		int n = ui.modmeta ? -1 : 1;
