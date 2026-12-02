@@ -62,6 +62,13 @@ public class MobRings {
 	tokens = parse(list);
     }
 
+    /* Parts of big animals that lie about as objects under gfx/kritter/
+     * (as KamiClient lists them); not creatures. */
+    private static final String[] bigparts = {
+	"/orca/orcabeef", "/spermwhale/spermwhaleskull", "/spermwhale/spermwhalesteak",
+	"/spermwhale/spermwhaleheart", "/spermwhale/spermwhaleskeleton", "/mammoth/mammothskull"
+    };
+
     private static boolean matches(Gob g, String[] toks) {
 	Drawable d = g.getattr(Drawable.class);
 	if(d == null)
@@ -77,6 +84,16 @@ public class MobRings {
 	}
 	if(!nm.startsWith("gfx/kritter/") || nm.contains("dead") || nm.contains("body"))
 	    return(false);
+	for(String p : bigparts) {
+	    if(nm.contains(p))
+		return(false);
+	}
+	/* Not when dead or knocked out. */
+	if(d instanceof Composite) {
+	    Composite c = (Composite)d;
+	    if(c.hasPose("/dead") || c.hasPose("/waterdead") || c.hasPose("/knock"))
+		return(false);
+	}
 	String rest = nm.substring("gfx/kritter/".length());
 	for(String t : toks) {
 	    if(rest.startsWith(t))

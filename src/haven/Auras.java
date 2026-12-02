@@ -29,6 +29,11 @@ public class Auras {
 	"/woodgrouse-f", "/woodworm"
     };
 
+    /* Not creatures, but picked up like them (as KamiClient lists them). */
+    private static final String[] likecritter = {
+	"gfx/terobjs/items/hoppedcow", "gfx/terobjs/items/mandrakespirited", "gfx/terobjs/items/grub"
+    };
+
     private static final int olid = Integer.MIN_VALUE + 80;
     private static final Color[] fills = {null, new Color(200, 255, 230, 140), new Color(0, 255, 119, 140), new Color(150, 230, 255, 140)};
     private static final float[] radii = {0, 6, 10, 10};
@@ -52,10 +57,19 @@ public class Auras {
 	if(speed && nm.equals("gfx/terobjs/boostspeed"))
 	    return(1);
 	boolean rab = nm.startsWith("gfx/kritter/") && nm.contains("/rabbit");
+	/* Only creatures and the few items picked up like them: the names
+	 * would also match items lying on the ground, e.g. "/toad" in
+	 * toadflax or "/squirrel" in a squirrel tail. */
 	boolean crit = false;
-	if(critter && !rab && (nm.startsWith("gfx/kritter/") || nm.startsWith("gfx/terobjs/items/"))) {
-	    for(String c : critters) {
-		if(nm.contains(c)) {crit = true; break;}
+	if(critter && !rab) {
+	    boolean like = false;
+	    for(String c : likecritter) {
+		if(nm.startsWith(c)) {like = true; break;}
+	    }
+	    if(like || nm.startsWith("gfx/kritter/")) {
+		for(String c : critters) {
+		    if(nm.contains(c)) {crit = true; break;}
+		}
 	    }
 	}
 	if(!(rab && rabbit) && !crit)
