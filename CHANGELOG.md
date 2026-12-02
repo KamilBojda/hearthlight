@@ -3,6 +3,35 @@
 What Hearthlight changes compared to the official Haven & Hearth client
 (upstream commit `2fce1843`, the engine this client is built on).
 
+## 0.2.0 (unreleased)
+
+### Added
+- **Versions you can see**: the login screen and Options show the
+  Hearthlight version, with a badge for test builds (TEST), release
+  candidates (RC) and local builds (DEV). Jars are named
+  `hearthlight-<version>.jar`.
+- **Speed** selector back, as a row in the vitals card: click a step or
+  scroll; the game's keys still work (#13).
+- **Stockpiles**: a field to take a given number of items, focused when
+  the window opens; Enter or Take (#12).
+- **Progress**: the percentage over the hourglass (#11).
+- **View distance** on the full map and the minimap, as KamiClient draws
+  it (eye button, Tools → World, palette) (#14).
+- **Sorting** a full inventory sorts the single-slot items and leaves the
+  larger ones where they are (#16).
+
+### Changed
+- Stacks move the vanilla way: Shift+click and Ctrl+Shift+click send the
+  game's own transfer (the custom stack handling is gone) (#15).
+- Containers with fewer than 12 slots (drying frames, fireplaces, kilns…)
+  have no search, list, stack and sort buttons; a switch in Tools → Items
+  brings them back (#17).
+
+### Fixed
+- Quest helper: a real dash instead of `\u2014`, and the lines are no
+  longer cut off (#18).
+- Action bar: the page number is no longer cut off (#19).
+
 ## 0.1.3 — 2026-12-02
 
 ### Added

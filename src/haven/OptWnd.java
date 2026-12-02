@@ -809,6 +809,7 @@ public class OptWnd extends Window {
 	y = main.add(new Button(UI.scale(200), "Close", false).action(() -> {
 		    OptWnd.this.hide();
 	}), 0, y).pos("bl").adds(0, 5).y;
+	main.add(new Img(HlVersion.tex()), 0, y + UI.scale(6));
 	this.main.pack();
 
 	chpanel(this.main);

@@ -28,6 +28,28 @@ engine of the official client (network session, resources, renderer and the
 `lib/ext` (JOGL, LWJGL, Steamworks) is not in the repository; copy it from a
 working hafen-client checkout.
 
+## Versions and releases
+
+Three channels, all on GitHub Releases. The client shows its version on the
+login screen and at the bottom of Options, with a badge for the channel.
+
+| Channel | Version | Made from | On GitHub |
+|---|---|---|---|
+| Test build | `0.2.0-test.7` (TEST badge) | `test` | one rolling pre-release "Test build", replaced each time |
+| Release candidate | `0.2.0-rc.1` (RC badge) | `test` | a pre-release of its own |
+| Stable | `0.2.0` | `master` | a release marked Latest |
+| Local build | `0.2.0-dev+commit` (DEV badge) | anything | not published |
+
+`VERSION` holds the next release. Numbers are major.minor.patch: patch for
+fixes only, minor for new features, major for a big break.
+
+    ./release.sh test      # from test
+    ./release.sh rc        # from test; notes from the CHANGELOG section of VERSION
+    ./release.sh stable    # from master; then bump VERSION
+
+Branches: feature branches → `test` → `master`. The jar is
+`dist/hearthlight-<version>.jar`.
+
 ## Code map
 
 - `Hl*.java` — the new interface: `HlTheme` (colors, fonts), `HlDraw` and

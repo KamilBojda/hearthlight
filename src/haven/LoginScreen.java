@@ -448,6 +448,9 @@ public class LoginScreen extends Widget {
 	g.frect(Coord.of(a.ul.x + cpad, a.ul.y + cpad + headh - UI.scale(14)), Coord.of(a.sz().x - (cpad * 2), Math.max(1, UI.scale(1))));
 	g.chcolor();
 	super.draw(g);
+	/* The version, with its channel, in the bottom right corner. */
+	Tex vt = HlVersion.tex();
+	g.image(vt, sz.sub(vt.sz()).sub(UI.scale(12), UI.scale(10)));
 	int ty = a.br.y + UI.scale(12);
 	for(Text t : new Text[] {progress, error}) {
 	    if(t == null)

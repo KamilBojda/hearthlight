@@ -156,7 +156,23 @@
     </unjar>
   </target>
 
-  <target name="jar" depends="hafen-client, buildinfo, lib-classes">
+  <!-- The Hearthlight version: VERSION holds the next release; a local
+       build is VERSION-dev+commit, and release.sh passes the exact version
+       (-Dhl.version=0.2.0-test.7, 0.2.0-rc.1 or 0.2.0). It goes into its own
+       file, not the buildinfo that the game sends to the server. -->
+  <target name="hl-version" depends="build-env">
+    <loadfile property="hl.base" srcFile="VERSION">
+      <filterchain><striplinebreaks /></filterchain>
+    </loadfile>
+    <exec executable="git" outputproperty="hl.rev" failifexecutionfails="false">
+      <arg line="rev-parse --short HEAD" />
+    </exec>
+    <property name="hl.version" value="${hl.base}-dev+${hl.rev}" />
+    <mkdir dir="build/classes" />
+    <echo file="build/classes/hearthlight-version" message="${hl.version}" />
+  </target>
+
+  <target name="jar" depends="hafen-client, buildinfo, hl-version, lib-classes">
     <jar destfile="build/hafen.jar" update="true">
       <fileset dir="build/classes" />
       <fileset dir="build/classes-lib" />
@@ -224,6 +240,7 @@
        the built-in boot properties. Run it with: java -jar hearthlight.jar -->
   <target name="dist" depends="bin">
     <mkdir dir="dist" />
+    <delete><fileset dir="dist" includes="hearthlight*.jar" /></delete>
     <copy file="bin/haven-config.properties" tofile="build/dist-boot/haven/boot-props" />
     <jar destfile="dist/hearthlight.jar" duplicate="preserve">
       <fileset dir="build/dist-boot" />
@@ -239,7 +256,8 @@
     <zip destfile="dist/hearthlight-clean.jar">
       <zipfileset src="dist/hearthlight.jar" excludes="META-INF/*.SF META-INF/*.RSA META-INF/*.DSA META-INF/*.EC META-INF/INDEX.LIST" />
     </zip>
-    <move file="dist/hearthlight-clean.jar" tofile="dist/hearthlight.jar" />
+    <move file="dist/hearthlight-clean.jar" tofile="dist/hearthlight-${hl.version}.jar" />
+    <delete file="dist/hearthlight.jar" />
   </target>
 
   <target name="deftgt" depends="jars, opt/panama, bin" />
