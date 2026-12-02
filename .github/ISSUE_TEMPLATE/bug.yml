@@ -1,0 +1,43 @@
+name: Bug report
+description: Something in Hearthlight does not work or looks wrong
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What went wrong, and what you expected instead. Screenshots help a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen
+      description: The steps that lead to it, if you know them.
+      placeholder: |
+        1. Open the crafting window
+        2. Click Info
+        3. ...
+  - type: input
+    id: version
+    attributes:
+      label: Hearthlight version
+      description: The release you downloaded, e.g. 0.1.3-rc2.
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: System
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Error text
+      description: Any error message or exception, copied as text.
+      render: text

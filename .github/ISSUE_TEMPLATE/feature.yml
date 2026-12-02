@@ -1,0 +1,16 @@
+name: Feature idea
+description: Something Hearthlight could do or do better
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What you would like, and what it would help with in game.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Examples
+      description: Another client that does it, a screenshot or a sketch, if you have one.
