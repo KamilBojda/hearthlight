@@ -3,11 +3,18 @@ package haven;
 import java.util.*;
 import java.util.function.*;
 
-/* The Tools window: the client's switches in two columns, as rows with an
- * icon, a name and a small switch (or a state text for multi-way ones). */
+/* The Tools window: the client's switches on tabs, as rows with an icon,
+ * a name and a small switch (or a value, a text field or a state text).
+ * A tab with many rows lays them out in two columns; the window keeps the
+ * size of its largest tab. */
 public class HlTools extends Widget {
     private final List<Row> rows = new ArrayList<>();
+    private final List<String> tabnames = new ArrayList<>();
     private final int rowh = UI.scale(24), colw = UI.scale(250), cgap = UI.scale(14), headh = UI.scale(22);
+    private final int tabh = UI.scale(30), maxcol = UI.scale(14 * 24);
+    private int curtab = -1, tab = Utils.getprefi("hl-tools-tab", 0);
+    private Text[] tabon, taboff;
+    private int[] tabx;
     private Row hover = null;
 
     private class Row {
@@ -16,6 +23,7 @@ public class HlTools extends Widget {
 	final Supplier<String> state;
 	final Runnable click;
 	final boolean head, newcol;
+	int tab;
 	Runnable dec, inc;
 	TextEntry field;
 	HlIconButton reset;
@@ -25,9 +33,14 @@ public class HlTools extends Widget {
 
 	Row(String label, String icon, Supplier<Boolean> on, Supplier<String> state, Runnable click, boolean head, boolean newcol) {
 	    this.label = label; this.icon = icon; this.on = on; this.state = state; this.click = click; this.head = head; this.newcol = newcol;
+	    this.tab = curtab;
 	}
     }
 
+    private void tab(String name) {
+	tabnames.add(name);
+	curtab = tabnames.size() - 1;
+    }
     private void head(String label, boolean newcol) {rows.add(new Row(label.toUpperCase(), null, null, null, null, true, newcol));}
     private void sw(String label, String icon, Supplier<Boolean> on, Consumer<Boolean> set) {
 	rows.add(new Row(label, icon, on, null, () -> set.accept(!on.get()), false, false));
@@ -62,6 +75,7 @@ public class HlTools extends Widget {
 
     public HlTools(GameUI gui) {
 	super(Coord.z);
+	tab("World");
 	head("World", false);
 	sw("Hide trees", "tree", () -> TreeHide.enabled, v -> TreeHide.enabled = v);
 	cyc("Hitboxes", "box", TreeHide::hbname, TreeHide::cyclehb);
@@ -75,13 +89,15 @@ public class HlTools extends Widget {
 	sw("Speed pad rings", "ring", () -> Auras.speed, v -> Auras.set("speed", v));
 	sw("Rabbit rings", "ring", () -> Auras.rabbit, v -> Auras.set("rabbit", v));
 	sw("Critter rings", "ring", () -> Auras.critter, v -> Auras.set("critter", v));
+	tab("Combat");
 	head("Combat", false);
 	sw("Auto peace", "shield", () -> CombatHelpers.autopeace, CombatHelpers::autopeace);
 	sw("Re-aggro on flee", "sword", () -> CombatHelpers.reaggro, CombatHelpers::reaggro);
 	sw("Clear my damage after a fight", "burst", () -> DamageNumbers.clearmine, DamageNumbers::clearmine);
 	sw("Clear all damage after a fight", "burst", () -> DamageNumbers.clearall, DamageNumbers::clearall);
 	act("Clear damage numbers now", "x", DamageNumbers::clearall);
-	head("Automation", true);
+	tab("Automation");
+	head("Automation", false);
 	sw("Auto drink", "cup", () -> AutoDrink.enabled, AutoDrink::enabled);
 	val("Drink below stamina", "cup", () -> AutoDrink.threshold + "%",
 	    () -> AutoDrink.threshold(AutoDrink.threshold - 5), () -> AutoDrink.threshold(AutoDrink.threshold + 5));
@@ -98,14 +114,15 @@ public class HlTools extends Widget {
 	val("Water search range", "drop", () -> DrinkRefill.seekrange() + " tiles",
 	    () -> DrinkRefill.seekrange(Math.max(1, DrinkRefill.seekrange() - 1)), () -> DrinkRefill.seekrange(Math.min(25, DrinkRefill.seekrange() + 1)));
 	text("Water tiles for refilling", "drop", DrinkRefill::tilelist, DrinkRefill::tilelist, DrinkRefill.deftiles);
-	head("Actions", false);
+	head("Actions", true);
 	act("Light fire", "fire", () -> LightFire.run(gui));
 	act("Auto-pick nearby", "hand", () -> AutoPick.run(gui));
 	act("Refill all drinks", "drop", () -> DrinkRefill.run(gui));
 	act("Drop junk", "trash", () -> JunkDrop.run(gui));
 	act("Junk list...", "list", () -> JunkWindow.toggle(gui));
 	act("Timers...", "clock", () -> TimerWindow.toggle(gui));
-	head("Items", true);
+	tab("Items");
+	head("Items", false);
 	sw("Quality on items", "info", () -> ItemQuality.show, ItemQuality::set);
 	sw("Quality in tier colours", "info", () -> ItemQuality.colored, ItemQuality::colored);
 	for(int i = 0; i < ItemQuality.thr.length; i++) {
@@ -120,6 +137,7 @@ public class HlTools extends Widget {
 	sw("Curiosity time left in tooltip", "clock", () -> HlOpts.curiorem, HlOpts::curiorem);
 	sw("Curiosity time left on the icon", "clock", () -> HlOpts.curiometer, HlOpts::curiometer);
 	sw("Learning points per hour and weight", "book", () -> HlOpts.curiolph, HlOpts::curiolph);
+	tab("Object info");
 	head("Object information shows", false);
 	for(int i = 0; i < ObjInfo.partids.length; i++) {
 	    final String pid = ObjInfo.partids[i];
@@ -128,26 +146,82 @@ public class HlTools extends Widget {
 	layout();
     }
 
+    /* Lay out each tab: one column, or two when the rows do not fit in
+     * one; the second column starts at a heading marked for it, or else
+     * at the row where the first passes half the height. */
     private void layout() {
-	int x = 0, y = 0, maxy = 0;
-	for(Row r : rows) {
-	    if(r.newcol) {
-		maxy = Math.max(maxy, y);
-		x += colw + cgap;
-		y = 0;
+	int w = colw, h = 0;
+	for(int t = 0; t < tabnames.size(); t++) {
+	    List<Row> l = new ArrayList<>();
+	    int total = 0;
+	    for(Row r : rows) {
+		if(r.tab == t) {
+		    l.add(r);
+		    total += r.h();
+		}
 	    }
-	    r.c = Coord.of(x, y);
-	    if(r.field != null) {
-		r.field.c = Coord.of(x + UI.scale(26), y + rowh - UI.scale(2));
-		r.reset.c = Coord.of(x + colw - r.reset.sz.x - UI.scale(2), r.field.c.y + ((r.field.sz.y - r.reset.sz.y) / 2));
+	    boolean two = total > maxcol;
+	    int x = 0, y = tabh, maxy = tabh;
+	    boolean second = false;
+	    for(Row r : l) {
+		if(two && !second && (r.newcol || ((y - tabh) >= ((total + 1) / 2) && r.head))) {
+		    second = true;
+		    maxy = Math.max(maxy, y);
+		    x = colw + cgap;
+		    y = tabh;
+		}
+		r.c = Coord.of(x, y);
+		if(r.field != null) {
+		    r.field.c = Coord.of(x + UI.scale(26), y + rowh - UI.scale(2));
+		    r.reset.c = Coord.of(x + colw - r.reset.sz.x - UI.scale(2), r.field.c.y + ((r.field.sz.y - r.reset.sz.y) / 2));
+		}
+		y += r.h();
 	    }
-	    y += r.h();
+	    maxy = Math.max(maxy, y);
+	    w = Math.max(w, x + colw);
+	    h = Math.max(h, maxy);
 	}
-	resize(Coord.of(x + colw, Math.max(maxy, y)));
+	tabon = new Text[tabnames.size()];
+	taboff = new Text[tabnames.size()];
+	tabx = new int[tabnames.size() + 1];
+	for(int t = 0; t < tabnames.size(); t++) {
+	    tabon[t] = HlTheme.title.render(tabnames.get(t), HlTheme.hot);
+	    taboff[t] = HlTheme.title.render(tabnames.get(t), HlTheme.dim);
+	    tabx[t + 1] = tabx[t] + tabon[t].sz().x + UI.scale(20);
+	}
+	w = Math.max(w, tabx[tabnames.size()]);
+	resize(Coord.of(w, h));
+	settab(Utils.clip(tab, 0, tabnames.size() - 1));
+    }
+
+    private void settab(int t) {
+	tab = t;
+	Utils.setprefi("hl-tools-tab", t);
+	for(Row r : rows) {
+	    if(r.field != null) {
+		r.field.show(r.tab == t);
+		r.reset.show(r.tab == t);
+	    }
+	}
+	hover = null;
     }
 
     public void draw(GOut g) {
+	for(int t = 0; t < tabnames.size(); t++) {
+	    Text tx = (t == tab) ? tabon[t] : taboff[t];
+	    g.image(tx.tex(), Coord.of(tabx[t] + ((tabx[t + 1] - tabx[t] - tx.sz().x) / 2), (tabh - UI.scale(6) - tx.sz().y) / 2));
+	    if(t == tab) {
+		g.chcolor(HlTheme.accent);
+		g.frect(Coord.of(tabx[t] + UI.scale(4), tabh - UI.scale(8)), Coord.of(tabx[t + 1] - tabx[t] - UI.scale(8), UI.scale(2)));
+		g.chcolor();
+	    }
+	}
+	g.chcolor(HlTheme.alpha(HlTheme.edge, 120));
+	g.frect(Coord.of(0, tabh - UI.scale(5)), Coord.of(sz.x, Math.max(1, UI.scale(1))));
+	g.chcolor();
 	for(Row r : rows) {
+	    if(r.tab != tab)
+		continue;
 	    if(r.tx == null)
 		r.tx = r.head ? HlTheme.label.render(r.label, HlTheme.dim) : HlTheme.body.render(r.label, HlTheme.text);
 	    if(r.head) {
@@ -200,7 +274,7 @@ public class HlTools extends Widget {
 
     private Row at(Coord c) {
 	for(Row r : rows) {
-	    if(!r.head && (r.field == null) && c.isect(r.c, Coord.of(colw, rowh)))
+	    if((r.tab == tab) && !r.head && (r.field == null) && c.isect(r.c, Coord.of(colw, rowh)))
 		return(r);
 	}
 	return(null);
@@ -209,6 +283,14 @@ public class HlTools extends Widget {
     public boolean mousedown(MouseDownEvent ev) {
 	if(ev.propagate(this))
 	    return(true);
+	if((ev.b == 1) && (ev.c.y < tabh - UI.scale(4))) {
+	    for(int t = 0; t < tabnames.size(); t++) {
+		if((ev.c.x >= tabx[t]) && (ev.c.x < tabx[t + 1])) {
+		    settab(t);
+		    return(true);
+		}
+	    }
+	}
 	Row r = at(ev.c);
 	if((ev.b == 1) && (r != null)) {
 	    if(r.dec != null) {
