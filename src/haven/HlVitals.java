@@ -3,37 +3,108 @@ package haven;
 import java.awt.Color;
 import java.util.*;
 
-/* The vitals card: health, stamina and energy as slim labelled bars. The
- * server's meter widgets stay hidden; this card reads their values. */
+/* The vitals card: health, stamina and energy as slim labelled bars, and
+ * a bar for every other meter the server shows (on horseback: pony power
+ * and wellfedness). The server's meter widgets stay hidden; this card
+ * reads their values. */
 public class HlVitals extends Widget {
     private static final String[] kinds = {"/hp", "/stam", "/nrj"};
     private static final String[] labels = {"HP", "STA", "NRG"};
     private static final int[] scales = {100, 100, 10000};
     private final GameUI gui;
-    private final Tex[] ltex = new Tex[3];
-    private final String[] nstr = new String[3];
-    private final Tex[] ntex = new Tex[3];
+    private final Map<String, Tex> ltex = new HashMap<>();
+    private final Map<String, String> nstr = new HashMap<>();
+    private final Map<String, Tex> ntex = new HashMap<>();
     private final int barh = UI.scale(10), lw = UI.scale(32), pad = HlTheme.pad, rowh = UI.scale(16);
+
+    private static class Row {
+	final String key, label;
+	final IMeter m;
+	final int scale;
+	final boolean hp;
+
+	Row(String key, String label, IMeter m, int scale, boolean hp) {
+	    this.key = key; this.label = label; this.m = m; this.scale = scale; this.hp = hp;
+	}
+    }
 
     public HlVitals(GameUI gui) {
 	super(UI.scale(230, 0));
-	resize(Coord.of(sz.x, (pad * 2) + (rowh * 3) - (rowh - barh)));
 	this.gui = gui;
-	for(int i = 0; i < 3; i++)
-	    ltex[i] = HlTheme.label.render(labels[i], HlTheme.dim).tex();
+	fit(3);
     }
 
-    private IMeter meter(int i) {
-	for(Widget w : gui.meterlist()) {
-	    if(w instanceof IMeter) {
-		try {
-		    if(((IMeter)w).bg.get().name.endsWith(kinds[i]))
-			return((IMeter)w);
-		} catch(Loading l) {
-		}
-	    }
+    private void fit(int n) {
+	int h = (pad * 2) + (rowh * n) - (rowh - barh);
+	if(sz.y != h)
+	    resize(Coord.of(sz.x, h));
+    }
+
+    private static String resname(IMeter m) {
+	try {
+	    return(m.bg.get().name);
+	} catch(Loading l) {
+	    return(null);
 	}
-	return(null);
+    }
+
+    /* A short label for another meter, from the name in its tooltip. */
+    private String shortlabel(IMeter m) {
+	String nm = null;
+	if(m.tooltip instanceof Widget.KeyboundTip) {
+	    String t = ((Widget.KeyboundTip)m.tooltip).base;
+	    int c = t.indexOf(':');
+	    nm = (c > 0) ? t.substring(0, c) : t;
+	}
+	if(nm == null) {
+	    String rn = resname(m);
+	    nm = (rn == null) ? "?" : rn.substring(rn.lastIndexOf('/') + 1);
+	}
+	String l = nm.toLowerCase();
+	if(l.contains("power"))
+	    return("PWR");
+	if(l.contains("fed"))
+	    return("FED");
+	String[] w = nm.trim().split("\\s+");
+	if(w.length > 1) {
+	    StringBuilder b = new StringBuilder();
+	    for(String x : w) {
+		if(!x.isEmpty())
+		    b.append(Character.toUpperCase(x.charAt(0)));
+	    }
+	    return(b.toString());
+	}
+	return(nm.substring(0, Math.min(3, nm.length())).toUpperCase());
+    }
+
+    /* The three bars of the character, then the other meters in the order
+     * the server added them. */
+    private List<Row> rows() {
+	List<Row> ret = new ArrayList<>();
+	IMeter[] base = new IMeter[3];
+	List<IMeter> other = new ArrayList<>();
+	for(Widget w : gui.meterlist()) {
+	    if(!(w instanceof IMeter))
+		continue;
+	    IMeter m = (IMeter)w;
+	    String rn = resname(m);
+	    if(rn == null)
+		continue;
+	    int k = -1;
+	    for(int i = 0; i < kinds.length; i++) {
+		if(rn.endsWith(kinds[i]))
+		    k = i;
+	    }
+	    if(k >= 0)
+		base[k] = m;
+	    else
+		other.add(m);
+	}
+	for(int i = 0; i < 3; i++)
+	    ret.add(new Row(labels[i], labels[i], base[i], scales[i], i == 0));
+	for(IMeter m : other)
+	    ret.add(new Row(resname(m), shortlabel(m), m, 100, false));
+	return(ret);
     }
 
     private int rowy(int i) {
@@ -41,13 +112,19 @@ public class HlVitals extends Widget {
     }
 
     public void draw(GOut g) {
+	List<Row> rows = rows();
+	fit(rows.size());
 	HlDraw.card(g, Coord.z, sz);
 	int bx = pad + lw, bw = sz.x - bx - pad;
-	for(int i = 0; i < 3; i++) {
+	for(int i = 0; i < rows.size(); i++) {
+	    Row r = rows.get(i);
 	    int y = rowy(i);
-	    g.image(ltex[i], Coord.of(pad, y + ((barh - ltex[i].sz().y) / 2)));
+	    Tex lt = ltex.get(r.label);
+	    if(lt == null)
+		ltex.put(r.label, lt = HlTheme.label.render(r.label, HlTheme.dim).tex());
+	    g.image(lt, Coord.of(pad, y + ((barh - lt.sz().y) / 2)));
 	    HlDraw.field(g, Coord.of(bx, y), Coord.of(bw, barh), HlTheme.slot, HlTheme.slotedge, 3);
-	    IMeter m = meter(i);
+	    IMeter m = r.m;
 	    if(m == null)
 		continue;
 	    StringBuilder num = new StringBuilder();
@@ -57,7 +134,7 @@ public class HlVitals extends Widget {
 		g.frect(Coord.of(bx + 1, y + 1), Coord.of((int)Math.round((bw - 2) * a), barh - 2));
 		if(num.length() > 0)
 		    num.append(" / ");
-		num.append((int)Math.round(a * scales[i]));
+		num.append((int)Math.round(a * r.scale));
 	    }
 	    g.chcolor();
 	    /* The game's own numbers from the meter's tooltip (for health:
@@ -66,7 +143,7 @@ public class HlVitals extends Widget {
 	    String s = (tn != null) ? tn : num.toString();
 	    /* Health: darken what is beyond the soft HP (the wounds) and mark
 	     * where the soft HP ends. */
-	    if((tn != null) && kinds[i].equals("/hp")) {
+	    if((tn != null) && r.hp) {
 		String[] p = tn.split(" / ");
 		if(p.length >= 3) {
 		    try {
@@ -87,13 +164,15 @@ public class HlVitals extends Widget {
 	    String st = tipstate.get(m);
 	    if((st != null) && !st.isEmpty())
 		s = s + "  \u00b7  " + st;
-	    if(!s.equals(nstr[i])) {
-		nstr[i] = s;
-		BufferedImageHolder.dispose(ntex[i]);
+	    if(!s.equals(nstr.get(r.key))) {
+		nstr.put(r.key, s);
+		Tex old = ntex.remove(r.key);
+		if(old != null)
+		    old.dispose();
 		java.awt.image.BufferedImage img = HlTheme.label.render(s, Color.WHITE).img;
-		ntex[i] = new TexI(Utils.outline2(Utils.outline2(img, Color.BLACK), Color.BLACK));
+		ntex.put(r.key, new TexI(Utils.outline2(Utils.outline2(img, Color.BLACK), Color.BLACK)));
 	    }
-	    g.aimage(ntex[i], Coord.of(bx + (bw / 2), y + (barh / 2)), 0.5, 0.5);
+	    g.aimage(ntex.get(r.key), Coord.of(bx + (bw / 2), y + (barh / 2)), 0.5, 0.5);
 	}
     }
 
@@ -161,18 +240,12 @@ public class HlVitals extends Widget {
 	return(ret);
     }
 
-    private static class BufferedImageHolder {
-	static void dispose(Tex t) {
-	    if(t != null)
-		t.dispose();
-	}
-    }
-
     public Object tooltip(Coord c, Widget prev) {
-	for(int i = 0; i < 3; i++) {
+	List<Row> rows = rows();
+	for(int i = 0; i < rows.size(); i++) {
 	    int y = rowy(i);
 	    if((c.y >= y - UI.scale(3)) && (c.y < y + barh + UI.scale(3))) {
-		IMeter m = meter(i);
+		IMeter m = rows.get(i).m;
 		if(m != null)
 		    return(m.tooltip(Coord.z, prev));
 	    }

@@ -36,6 +36,14 @@ public class HlOpts {
     public static void camflipx(boolean v) {camflipx = v; Utils.setprefb("hl-camflipx", v);}
     public static void camflipy(boolean v) {camflipy = v; Utils.setprefb("hl-camflipy", v);}
 
+    /* The action menu grid in the bottom-right corner, and the card that
+     * shows which category of the action menu its hotkeys are in. */
+    public static volatile boolean showgrid = Utils.getprefb("hl-showgrid", false);
+    public static volatile boolean menupath = Utils.getprefb("hl-menupath", true);
+
+    public static void showgrid(boolean v) {showgrid = v; Utils.setprefb("hl-showgrid", v);}
+    public static void menupath(boolean v) {menupath = v; Utils.setprefb("hl-menupath", v);}
+
     /* Show the full tooltip at once instead of after a moment. */
     public static volatile boolean fulltt = Utils.getprefb("ui-fulltt", true);
 

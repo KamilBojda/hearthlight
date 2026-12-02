@@ -42,7 +42,8 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
     private HlRail rail;
     private HlStatus status;
     private HlVitals vitals;
-    private HlCard mapcard, qqcard, fightcard;
+    private HlCard mapcard, qqcard, fightcard, menucard;
+    private HlMenuPath menupath;
     private HlActionBar bar;
     private HlPalette palette;
     private Widget party;
@@ -286,6 +287,10 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	qqcard.hide();
 	fightcard = add(new HlCard(null));
 	fightcard.hide();
+	/* The action menu grid: hidden unless chosen (its hotkeys work either way). */
+	menucard = add(new HlCard(null));
+	menucard.hide();
+	menupath = add(new HlMenuPath(this));
 	bar = add(new HlActionBar(this));
 	beltwdg = bar;
 	List<HlRail.Item> ri = new ArrayList<>();
@@ -330,6 +335,7 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	l.add(new HlPalette.Command("Provinces", "rlm", "Overlay", () -> olrlm = toggleol("prov", !olrlm)));
 	l.add(new HlPalette.Command("Tools", "tools", "Window", this::toggletools));
 	l.add(new HlPalette.Command("Next camera type", "eye", "Camera", () -> HlKeys.nextcam(this)));
+	l.add(new HlPalette.Command("Action menu grid", "list", "Toggle", () -> HlOpts.showgrid(!HlOpts.showgrid)));
 	l.add(new HlPalette.Command("Hide trees", "tree", "Tool", () -> HlKeys.toggletrees(this)));
 	l.add(new HlPalette.Command("Hitboxes", "box", "Tool", () -> HlKeys.cyclehitboxes(this)));
 	l.add(new HlPalette.Command("Object information", "info", "Tool", () -> HlKeys.toggleobjinfo(this)));
@@ -607,6 +613,11 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	redock();
 	palette.c = Coord.of((sz.x - palette.sz.x) / 2, (int)(sz.y * 0.16));
 	taskcard.c = Coord.of(bar.c.x + ((bar.sz.x - taskcard.sz.x) / 2), bar.c.y - taskcard.sz.y - HlTheme.gap);
+	if(menucard.cont != null) {
+	    menucard.show(HlOpts.showgrid && (uimode != 2));
+	    menucard.c = Coord.of(sz.x - menucard.sz.x - m, sz.y - menucard.sz.y - m);
+	}
+	menupath.c = Coord.of(bar.c.x, bar.c.y - menupath.sz.y - HlTheme.gap);
 	docklayout();
     }
 
@@ -1049,8 +1060,8 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	} else if(place == "menu") {
 	    /* The grid itself is not shown; the palette browses it, and its
 	     * hotkeys keep working while it is hidden. */
-	    menu = add((MenuGrid)child, Coord.of(-10000, -10000));
-	    menu.hide();
+	    menu = menucard.set((MenuGrid)child);
+	    hllayout();
 	} else if(place == "fight") {
 	    fv = fightcard.set((Fightview)child);
 	    fightcard.show();

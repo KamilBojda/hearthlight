@@ -94,6 +94,10 @@ public class HlTools extends Widget {
 	cyc("Camera type", "eye", () -> (gui.map == null) ? "" : gui.map.camlabel(), () -> {if(gui.map != null) gui.map.nextcam();});
 	sw("Invert sideways drag (turning)", "eye", () -> HlOpts.camflipx, HlOpts::camflipx);
 	sw("Invert up/down drag (tilting)", "eye", () -> HlOpts.camflipy, HlOpts::camflipy);
+	tab("Interface");
+	head("Action menu", false);
+	sw("Show the action menu grid", "list", () -> HlOpts.showgrid, HlOpts::showgrid);
+	sw("Show the category the action hotkeys are in", "list", () -> HlOpts.menupath, HlOpts::menupath);
 	tab("Combat");
 	head("Combat", false);
 	sw("Auto peace", "shield", () -> CombatHelpers.autopeace, CombatHelpers::autopeace);
