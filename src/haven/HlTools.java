@@ -17,6 +17,9 @@ public class HlTools extends Widget {
 	final Runnable click;
 	final boolean head, newcol;
 	Runnable dec, inc;
+	TextEntry field;
+	HlIconButton reset;
+	int h() {return(head ? headh : ((field != null) ? (rowh * 2) : rowh));}
 	Text tx;
 	Coord c;
 
@@ -33,6 +36,22 @@ public class HlTools extends Widget {
 	rows.add(new Row(label, icon, null, state, click, false, false));
     }
     private void act(String label, String icon, Runnable click) {rows.add(new Row(label, icon, null, null, click, false, false));}
+    /* A list of words in a text field, with a button to restore the default. */
+    private void text(String label, String icon, Supplier<String> get, Consumer<String> set, String def) {
+	Row r = new Row(label, icon, null, null, null, false, false);
+	r.field = add(new TextEntry(colw - UI.scale(56), get.get()) {
+		protected void changed() {
+		    super.changed();
+		    set.accept(text());
+		}
+	    }, Coord.z);
+	r.reset = add(new HlIconButton(UI.scale(22), "back", "Restore the default list", () -> {
+		    r.field.settext(def);
+		    set.accept(def);
+		}), Coord.z);
+	rows.add(r);
+    }
+
     /* A number with - and + buttons. */
     private void val(String label, String icon, Supplier<String> show, Runnable dec, Runnable inc) {
 	Row r = new Row(label, icon, null, show, null, false, false);
@@ -50,6 +69,9 @@ public class HlTools extends Widget {
 	sw("Hide ground clutter", "grass", () -> HlOpts.hideflavor, HlOpts::hideflavor);
 	sw("Extra radar icons", "radar", () -> Radar.enabled, Radar::enabled);
 	sw("Dangerous animal rings", "ring", () -> MobRings.enabled, MobRings::enabled);
+	text("Ring these animals", "ring", MobRings::species, MobRings::species, MobRings.defspecies);
+	val("Ring radius", "ring", () -> String.format("%.1f tiles", MobRings.radius()),
+	    () -> MobRings.radius(Math.max(0.5, MobRings.radius() - 0.5)), () -> MobRings.radius(Math.min(8, MobRings.radius() + 0.5)));
 	sw("Speed pad rings", "ring", () -> Auras.speed, v -> Auras.set("speed", v));
 	sw("Rabbit rings", "ring", () -> Auras.rabbit, v -> Auras.set("rabbit", v));
 	sw("Critter rings", "ring", () -> Auras.critter, v -> Auras.set("critter", v));
@@ -72,8 +94,10 @@ public class HlTools extends Widget {
 	sw("Pick only what the minimap shows", "radar", () -> AutoPick.onlyicons, AutoPick::onlyicons);
 	val("Light fire range", "fire", () -> String.format("%.1f tiles", LightFire.range),
 	    () -> LightFire.range(LightFire.range - 0.5), () -> LightFire.range(LightFire.range + 0.5));
+	text("Light fire on objects named", "fire", LightFire::targets, LightFire::targets, LightFire.deftargets);
 	val("Water search range", "drop", () -> DrinkRefill.seekrange() + " tiles",
 	    () -> DrinkRefill.seekrange(Math.max(1, DrinkRefill.seekrange() - 1)), () -> DrinkRefill.seekrange(Math.min(25, DrinkRefill.seekrange() + 1)));
+	text("Water tiles for refilling", "drop", DrinkRefill::tilelist, DrinkRefill::tilelist, DrinkRefill.deftiles);
 	head("Actions", false);
 	act("Light fire", "fire", () -> LightFire.run(gui));
 	act("Auto-pick nearby", "hand", () -> AutoPick.run(gui));
@@ -84,6 +108,12 @@ public class HlTools extends Widget {
 	head("Items", true);
 	sw("Quality on items", "info", () -> ItemQuality.show, ItemQuality::set);
 	sw("Quality in tier colours", "info", () -> ItemQuality.colored, ItemQuality::colored);
+	for(int i = 0; i < ItemQuality.thr.length; i++) {
+	    final int ti = i;
+	    val(ItemQuality.tiernames[i + 1] + " from quality", "info", () -> Integer.toString(ItemQuality.thr[ti]),
+		() -> ItemQuality.threshold(ti, Math.max(0, ItemQuality.thr[ti] - 5)), () -> ItemQuality.threshold(ti, ItemQuality.thr[ti] + 5));
+	}
+	act("Reset the quality tiers", "back", ItemQuality::resetthresholds);
 	sw("Full tooltips at once", "info", () -> HlOpts.fulltt, HlOpts::fulltt);
 	sw("Leave the stacking help out", "stack", () -> HlOpts.hidestackhelp, HlOpts::hidestackhelp);
 	sw("Curiosity times in real time", "clock", () -> HlOpts.realcurio, HlOpts::realcurio);
@@ -107,7 +137,11 @@ public class HlTools extends Widget {
 		y = 0;
 	    }
 	    r.c = Coord.of(x, y);
-	    y += r.head ? headh : rowh;
+	    if(r.field != null) {
+		r.field.c = Coord.of(x + UI.scale(26), y + rowh - UI.scale(2));
+		r.reset.c = Coord.of(x + colw - r.reset.sz.x - UI.scale(2), r.field.c.y + ((r.field.sz.y - r.reset.sz.y) / 2));
+	    }
+	    y += r.h();
 	}
 	resize(Coord.of(x + colw, Math.max(maxy, y)));
     }
@@ -123,7 +157,7 @@ public class HlTools extends Widget {
 		g.chcolor();
 		continue;
 	    }
-	    if(r == hover) {
+	    if((r == hover) && (r.field == null)) {
 		g.chcolor(HlTheme.alpha(HlTheme.accent, 28));
 		g.frect(r.c, Coord.of(colw, rowh - UI.scale(2)));
 		g.chcolor();
@@ -141,6 +175,7 @@ public class HlTools extends Widget {
 		g.chcolor(on ? HlTheme.hot : HlTheme.dim);
 		g.fellipse(kc, Coord.of(kd / 2, kd / 2));
 		g.chcolor();
+	    } else if(r.field != null) {
 	    } else if(r.dec != null) {
 		Text st = HlTheme.body.render(r.state.get(), HlTheme.hot);
 		int bs = UI.scale(18);
@@ -160,17 +195,20 @@ public class HlTools extends Widget {
 		HlIcons.draw(g, "next", Coord.of(rx - UI.scale(6), cy), UI.scale(12), HlTheme.dim);
 	    }
 	}
+	super.draw(g);
     }
 
     private Row at(Coord c) {
 	for(Row r : rows) {
-	    if(!r.head && c.isect(r.c, Coord.of(colw, rowh)))
+	    if(!r.head && (r.field == null) && c.isect(r.c, Coord.of(colw, rowh)))
 		return(r);
 	}
 	return(null);
     }
 
     public boolean mousedown(MouseDownEvent ev) {
+	if(ev.propagate(this))
+	    return(true);
 	Row r = at(ev.c);
 	if((ev.b == 1) && (r != null)) {
 	    if(r.dec != null) {
