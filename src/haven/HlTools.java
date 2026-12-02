@@ -148,6 +148,8 @@ public class HlTools extends Widget {
 	head("Items", false);
 	sw("Quality on items", "info", () -> ItemQuality.show, ItemQuality::set);
 	sw("Quality in tier colours", "info", () -> ItemQuality.colored, ItemQuality::colored);
+	sw("Quality of the contents on containers", "info", () -> ItemQuality.contq, ItemQuality::contq);
+	sw("Wear bar on item icons", "info", () -> HlWear.show, HlWear::show);
 	for(int i = 0; i < ItemQuality.thr.length; i++) {
 	    final int ti = i;
 	    val(ItemQuality.tiernames[i + 1] + " from quality", "info", () -> Integer.toString(ItemQuality.thr[ti]),

@@ -182,8 +182,10 @@ public class WItem extends Widget implements DTarget {
 		for(GItem.InfoOverlay<?> ol : ols)
 		    ol.draw(g);
 	    }
-	    if(ItemQuality.show)
+	    if(ItemQuality.show || ItemQuality.contq)
 		ItemQuality.draw(g, sz, item);
+	    if(HlWear.show)
+		HlWear.draw(g, sz, item);
 	    Double meter = (item.meter > 0) ? Double.valueOf(item.meter / 100.0) : itemmeter.get();
 	    if((meter != null) && (meter > 0)) {
 		boolean study = item.instudy();

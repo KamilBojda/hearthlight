@@ -186,9 +186,43 @@ public class ItemQuality {
 	}
     }
 
+    /* Hearthlight: containers holding something (water in a jug or a
+     * waterskin) show the quality of what they hold instead of their own,
+     * as KamiClient does; a switch of its own, so it shows even with the
+     * quality of items off. */
+    public static volatile boolean contq = Utils.getprefb("hl-contq", true);
+    public static void contq(boolean v) {contq = v; Utils.setprefb("hl-contq", v);}
+
+    /* The quality of what an item holds, NaN if it holds nothing with one. */
+    @SuppressWarnings("unchecked")
+    public static double contents(GItem item) {
+	try {
+	    List<ItemInfo> info = item.info();
+	    ItemInfo.Contents c = ItemInfo.find(ItemInfo.Contents.class, info);
+	    if(c != null)
+		return(quality(c.sub));
+	    /* Named contents ("ui/tt/ncont", loaded from the game's
+	     * resources) carry theirs in a field of the same name. */
+	    for(ItemInfo inf : info) {
+		if(!inf.getClass().getName().endsWith(".NamedContents"))
+		    continue;
+		Object sub = inf.getClass().getField("sub").get(inf);
+		if(sub instanceof List)
+		    return(quality((List<ItemInfo>)sub));
+	    }
+	    return(Double.NaN);
+	} catch(Loading l) {
+	    return(Double.NaN);
+	} catch(ReflectiveOperationException | RuntimeException e) {
+	    return(Double.NaN);
+	}
+    }
+
     /* Draw the quality in the top-right corner of an item icon. */
     public static void draw(GOut g, Coord isz, GItem item) {
-	double q = of(item);
+	double q = contq ? contents(item) : Double.NaN;
+	if(Double.isNaN(q) && show)
+	    q = of(item);
 	if(Double.isNaN(q))
 	    return;
 	Tex t = tex((int)Math.round(q));

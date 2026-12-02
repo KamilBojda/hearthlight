@@ -23,6 +23,11 @@ What Hearthlight changes compared to the official Haven & Hearth client
   it (eye button, Tools → World, palette) (#14).
 - **Sorting** a full inventory sorts the single-slot items and leaves the
   larger ones where they are (#16).
+- **Wear bar** down the left edge of item icons: the durability left,
+  green through yellow and orange to red (Tools → Items) (#32).
+- **Contents quality**: water jugs, waterskins, flasks, kuksas, buckets and
+  other containers show the quality of what they hold instead of their own
+  (Tools → Items) (#34).
 
 ### Changed
 - Stacks move the vanilla way: Shift+click and Ctrl+Shift+click send the
