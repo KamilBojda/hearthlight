@@ -469,7 +469,15 @@ public class GItem extends AWidget implements ItemInfo.SpriteOwner, GSprite.Owne
 		    }
 		}
 		chstate("hover");
-		move(hover.parentpos(parent, hover.sz.sub(overlap).sub(HoverDeco.hovermarg)));
+		/* Below and to the right of the item, or above it when that
+		 * would leave the screen (e.g. for slots on the action bar). */
+		Coord pc = hover.parentpos(parent, hover.sz.sub(overlap).sub(HoverDeco.hovermarg));
+		if(pc.y + sz.y > parent.sz.y) {
+		    Coord top = hover.parentpos(parent, Coord.z);
+		    pc = Coord.of(pc.x, top.y + overlap.y + HoverDeco.hovermarg.y - sz.y);
+		}
+		pc = Coord.of(Math.max(0, Math.min(pc.x, parent.sz.x - sz.x)), Math.max(0, pc.y));
+		move(pc);
 	    }
 	}
 
