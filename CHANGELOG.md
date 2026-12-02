@@ -34,8 +34,9 @@ What Hearthlight changes compared to the official Haven & Hearth client
 - Critter rings only on creatures, and no danger ring on a mammoth skull,
   whale parts or dead and knocked-out animals (#20).
 - Pickling brains (and other curiosities with a progress meter outside the
-  study) no longer show the study time: the icon shows the time left of
-  the meter itself, estimated from how fast it moves (Tools → Items) (#33).
+  study) no longer show the study time. Items with a progress meter outside
+  the study show the percentage in place of the circle, as KamiClient does
+  (Tools → Items) (#33).
 
 ## 0.1.3 — 2026-12-02
 

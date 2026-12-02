@@ -38,51 +38,10 @@ public class GItem extends AWidget implements ItemInfo.SpriteOwner, GSprite.Owne
     public MessageBuf sdt;
     public int meter = 0;
     public long meterUpdated = 0;	/* when the meter or the tooltip last changed, in ms */
-    /* Hearthlight: how fast the progress meter moves, to tell the time
-     * left. Measured between two changes of the meter that were seen
-     * happen, so the first value shown gives no time yet. */
-    private double mval = -1, mtime = 0, mrate = 0;
-    private boolean mbase = false;
 
-    /* Whether the item is in the character sheet's study. */
+    /* Hearthlight: whether the item is in the character sheet's study. */
     public boolean instudy() {
 	return((parent != null) && (parent.parent instanceof SAttrWnd));
-    }
-
-    /* The real seconds left until the meter (0..1) is full, or -1 while
-     * that is not known yet. */
-    public double progleft(double m) {
-	double now = Utils.rtime();
-	if((mval < 0) || (m < mval)) {
-	    mval = m; mtime = now; mrate = 0; mbase = false;
-	} else if(m > mval) {
-	    if(mbase) {
-		mrate = (m - mval) / Math.max(now - mtime, 0.001);
-		String nm = resname();
-		if(nm != null)
-		    kindrates.put(nm, mrate);
-	    }
-	    mval = m; mtime = now; mbase = true;
-	}
-	if(mrate > 0)
-	    return(Math.max(0, ((1.0 - m) / mrate) - (now - mtime)));
-	/* Not measured on this item yet: the rate last measured on an item
-	 * of its kind (when a crock is opened again, say). */
-	String nm = resname();
-	Double kr = (nm == null) ? null : kindrates.get(nm);
-	if(kr == null)
-	    return(-1);
-	return(Math.max(0, ((1.0 - m) / kr) - (mbase ? (now - mtime) : 0)));
-    }
-
-    private static final Map<String, Double> kindrates = new java.util.concurrent.ConcurrentHashMap<>();
-
-    private String resname() {
-	try {
-	    return(res.get().name);
-	} catch(Loading l) {
-	    return(null);
-	}
     }
     public int num = -1;
     public Widget contents = null;

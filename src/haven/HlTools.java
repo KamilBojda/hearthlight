@@ -161,7 +161,7 @@ public class HlTools extends Widget {
 	sw("Curiosity time left in tooltip", "clock", () -> HlOpts.curiorem, HlOpts::curiorem);
 	sw("Curiosity time left on the icon", "clock", () -> HlOpts.curiometer, HlOpts::curiometer);
 	sw("Learning points per hour and weight", "book", () -> HlOpts.curiolph, HlOpts::curiolph);
-	sw("Progress time left on item icons", "clock", () -> HlOpts.progtime, HlOpts::progtime);
+	sw("Progress percentage on item icons", "clock", () -> HlOpts.progpct, HlOpts::progpct);
 	tab("Object info");
 	head("Object information shows", false);
 	for(int i = 0; i < ObjInfo.partids.length; i++) {

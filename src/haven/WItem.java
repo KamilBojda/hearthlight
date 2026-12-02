@@ -186,18 +186,17 @@ public class WItem extends Widget implements DTarget {
 		ItemQuality.draw(g, sz, item);
 	    Double meter = (item.meter > 0) ? Double.valueOf(item.meter / 100.0) : itemmeter.get();
 	    if((meter != null) && (meter > 0)) {
-		g.chcolor(255, 255, 255, 64);
-		Coord half = sz.div(2);
-		g.prect(half, half.inv(), half, meter * Math.PI * 2);
-		g.chcolor();
-		if(item.instudy()) {
-		    if(HlOpts.curiometer)
-			drawstudy(g, sz);
+		boolean study = item.instudy();
+		if(!study && HlOpts.progpct) {
+		    drawpct(g, sz, meter);
 		} else {
-		    double left = item.progleft(meter);
-		    if(HlOpts.progtime && (left >= 0))
-			drawlabel(g, sz, progtime(left));
+		    g.chcolor(255, 255, 255, 64);
+		    Coord half = sz.div(2);
+		    g.prect(half, half.inv(), half, meter * Math.PI * 2);
+		    g.chcolor();
 		}
+		if(study && HlOpts.curiometer)
+		    drawstudy(g, sz);
 	    }
 	} else {
 	    g.image(missing.layer(Resource.imgc).tex(), Coord.z, sz);
@@ -239,14 +238,19 @@ public class WItem extends Widget implements DTarget {
 	drawlabel(g, sz, Curiosity.shorttime(rem));
     }
 
-    /* Real seconds as "2h05", "4:30" or "42s". */
-    private static String progtime(double secs) {
-	int t = (int)Math.ceil(secs);
-	if(t >= 3600)
-	    return(String.format("%dh%02d", t / 3600, (t % 3600) / 60));
-	if(t >= 60)
-	    return(String.format("%d:%02d", t / 60, t % 60));
-	return(t + "s");
+    private int pctval = -1;
+    private Tex pcttex = null;
+
+    /* The meter as a percentage in the middle of the icon. */
+    private void drawpct(GOut g, Coord sz, double meter) {
+	int pct = (int)Math.round(meter * 100);
+	if((pct != pctval) || (pcttex == null)) {
+	    if(pcttex != null)
+		pcttex.dispose();
+	    pcttex = new TexI(Utils.outline2(HlTheme.label.render(pct + "%", java.awt.Color.WHITE).img, java.awt.Color.BLACK));
+	    pctval = pct;
+	}
+	g.aimage(pcttex, sz.div(2), 0.5, 0.5);
     }
 
     /* A time along the bottom of the icon. */
