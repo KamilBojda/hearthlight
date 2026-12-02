@@ -26,6 +26,8 @@
 
 package haven;
 
+import haven.resutil.Curiosity;
+
 import java.util.*;
 import java.util.function.*;
 import haven.render.*;
@@ -75,9 +77,20 @@ public class WItem extends Widget implements DTarget {
 	public LongTip(List<ItemInfo> info) {super(info, ItemInfo.longtip(info));}
     }
 
-    private double hoverstart;
+    private double hoverstart, ttstamp = 0;
+    private int ttcrev = 0;
+    private String studystr = null;
+    private Tex studytex = null;
     private ItemTip shorttip = null, longtip = null;
-    private List<ItemInfo> ttinfo = null;
+    private List<ItemInfo> ttinfo = null, ttshown = null;
+    private boolean tthide = false;
+
+    /* Stacks hold their items in a game-supplied ItemStack widget. */
+    private boolean isstack() {
+	Widget cont = item.contents;
+	return((cont != null) && "haven.res.ui.stackinv.ItemStack".equals(cont.getClass().getName()));
+    }
+
     public Object tooltip(Coord c, Widget prev) {
 	double now = Utils.rtime();
 	if(prev == this) {
@@ -93,17 +106,30 @@ public class WItem extends Widget implements DTarget {
 	List<ItemInfo> info = item.info();
 	if(info.size() < 1)
 	    return(null);
-	if(info != ttinfo) {
+	boolean hide = HlOpts.hidestackhelp && isstack();
+	boolean stale = false;
+	/* A curiosity's time left changes while it is studied. */
+	if(HlOpts.curiorem && (ItemInfo.find(Curiosity.class, info) != null) && (now - ttstamp > 1.0)) {
+	    ttstamp = now;
+	    stale = true;
+	}
+	if(HlOpts.curiorev != ttcrev) {
+	    ttcrev = HlOpts.curiorev;
+	    stale = true;
+	}
+	if((info != ttinfo) || (hide != tthide) || stale) {
 	    shorttip = longtip = null;
 	    ttinfo = info;
+	    tthide = hide;
+	    ttshown = hide ? info.stream().filter(inf -> !((inf instanceof ItemInfo.Pagina) || "haven.res.ui.tt.keypag.KeyPagina".equals(inf.getClass().getName()))).collect(java.util.stream.Collectors.toList()) : info;
 	}
-	if(now - hoverstart < 1.0) {
+	if(now - hoverstart < HlOpts.ttdelay(1.0)) {
 	    if(shorttip == null)
-		shorttip = new ShortTip(info);
+		shorttip = new ShortTip(ttshown);
 	    return(shorttip);
 	} else {
 	    if(longtip == null)
-		longtip = new LongTip(info);
+		longtip = new LongTip(ttshown);
 	    return(longtip);
 	}
     }
@@ -156,12 +182,16 @@ public class WItem extends Widget implements DTarget {
 		for(GItem.InfoOverlay<?> ol : ols)
 		    ol.draw(g);
 	    }
+	    if(ItemQuality.show)
+		ItemQuality.draw(g, sz, item);
 	    Double meter = (item.meter > 0) ? Double.valueOf(item.meter / 100.0) : itemmeter.get();
 	    if((meter != null) && (meter > 0)) {
 		g.chcolor(255, 255, 255, 64);
 		Coord half = sz.div(2);
 		g.prect(half, half.inv(), half, meter * Math.PI * 2);
 		g.chcolor();
+		if(HlOpts.curiometer)
+		    drawstudy(g, sz);
 	    }
 	} else {
 	    g.image(missing.layer(Resource.imgc).tex(), Coord.z, sz);
@@ -182,11 +212,81 @@ public class WItem extends Widget implements DTarget {
 	}
     }
 
+    /* The study time left, in real time, along the bottom of the icon. */
+    private void drawstudy(GOut g, Coord sz) {
+	Curiosity cur;
+	try {
+	    cur = ItemInfo.find(Curiosity.class, item.info());
+	} catch(Loading l) {
+	    return;
+	}
+	if(cur == null)
+	    return;
+	int rem = cur.remaining();
+	if(rem < 0)
+	    return;
+	String str = Curiosity.shorttime(rem);
+	if(!str.equals(studystr)) {
+	    if(studytex != null)
+		studytex.dispose();
+	    studytex = new TexI(Utils.outline2(HlTheme.label.render(str, java.awt.Color.WHITE).img, java.awt.Color.BLACK));
+	    studystr = str;
+	}
+	g.chcolor(8, 8, 8, 110);
+	g.frect(Coord.of(0, sz.y - studytex.sz().y - 1), Coord.of(sz.x, studytex.sz().y + 1));
+	g.chcolor();
+	g.aimage(studytex, Coord.of(sz.x / 2, sz.y), 0.5, 1.0);
+    }
+
+    /* The server does not transfer a stack as such, but the stack widget
+     * itself can move items to another inventory ("invxf", the message
+     * behind Shift+scroll). Move one item out of the stack, or with Ctrl
+     * all of them: from the inventory to the container opened last, or
+     * from a container to the inventory. False if this is not a stack or
+     * there is nowhere to move it. */
+    private boolean transferstack(int n) {
+	if(!isstack())
+	    return(false);
+	Widget cont = item.contents;
+	GameUI gui = getparent(GameUI.class);
+	if((gui == null) || (gui.maininv == null))
+	    return(false);
+	Inventory target = null;
+	if(parent == gui.maininv) {
+	    for(Widget w = gui.child; w != null; w = w.next) {
+		if((w.getClass() != Window.class) || !w.visible())
+		    continue;
+		for(Widget ch = w.child; ch != null; ch = ch.next) {
+		    if(ch instanceof Inventory)
+			target = (Inventory)ch;
+		}
+	    }
+	} else if(parent instanceof Inventory) {
+	    target = gui.maininv;
+	}
+	if(target == null)
+	    return(false);
+	int cnt = 1;
+	if(n < 0) {
+	    Set<GItem> members = Collections.newSetFromMap(new IdentityHashMap<>());
+	    for(Widget ch : cont.children()) {
+		if(ch instanceof GItem)
+		    members.add((GItem)ch);
+		else if(ch instanceof WItem)
+		    members.add(((WItem)ch).item);
+	    }
+	    cnt = Math.max(1, members.size());
+	}
+	cont.wdgmsg("invxf", target.wdgid(), cnt);
+	return(true);
+    }
+
     public boolean mousedown(MouseDownEvent ev) {
 	if(ev.b == 1) {
 	    if(ui.modshift) {
 		int n = ui.modctrl ? -1 : 1;
-		item.wdgmsg("transfer", ev.c, n);
+		if(!transferstack(n))
+		    item.wdgmsg("transfer", ev.c, n);
 	    } else if(ui.modctrl) {
 		int n = ui.modmeta ? -1 : 1;
 		item.wdgmsg("drop", ev.c, n);

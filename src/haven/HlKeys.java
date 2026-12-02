@@ -16,6 +16,8 @@ public class HlKeys {
     public static final KeyBinding kb_autodrink = KeyBinding.get("client-autodrink", KeyMatch.nil);
     public static final KeyBinding kb_craftwin = KeyBinding.get("client-craftwin", KeyMatch.nil);
     public static final KeyBinding kb_book = KeyBinding.get("client-recipebook", KeyMatch.nil);
+    public static final KeyBinding kb_timers = KeyBinding.get("client-timers", KeyMatch.nil);
+    public static final KeyBinding kb_quality = KeyBinding.get("client-quality", KeyMatch.nil);
 
     public static void toggletrees(GameUI gui) {
 	TreeHide.toggle();
@@ -48,6 +50,11 @@ public class HlKeys {
 	    toggleobjinfo(gui);
 	} else if(kb_cleardmg.key().match(ev)) {
 	    cleardmg(gui);
+	} else if(kb_timers.key().match(ev)) {
+	    TimerWindow.toggle(gui);
+	} else if(kb_quality.key().match(ev)) {
+	    ItemQuality.set(!ItemQuality.show);
+	    gui.ui.msg("Item quality: " + (ItemQuality.show ? "shown" : "hidden") + ".", Color.WHITE, null);
 	} else if(kb_craftwin.key().match(ev)) {
 	    CraftWindow.toggle(gui);
 	} else if(kb_book.key().match(ev)) {

@@ -52,6 +52,8 @@ public class Curiosity extends ItemInfo.Tip implements GItem.ColorInfo {
     static String[] units = {"s", "m", "h", "d"};
     static int[] div = {60, 60, 24};
     static String timefmt(int time) {
+	if(HlOpts.realcurio)
+	    time = (int)(time / HlOpts.SERVER_RATIO);
 	int[] vals = new int[units.length];
 	vals[0] = time;
 	for(int i = 0; i < div.length; i++) {
@@ -73,14 +75,59 @@ public class Curiosity extends ItemInfo.Tip implements GItem.ColorInfo {
     public BufferedImage tipimg() {
 	StringBuilder buf = new StringBuilder();
 	if(exp > 0)
-	    buf.append(String.format("Learning points: $col[192,192,255]{%s} ($col[192,192,255]{%s}/h)\n", Utils.thformat(exp), Utils.thformat(Math.round(exp / (time / 3600.0)))));
+	    buf.append(String.format("Learning points: $col[192,192,255]{%s} ($col[192,192,255]{%s}/h)\n", Utils.thformat(exp), Utils.thformat(Math.round(lph(exp / (time / 3600.0))))));
 	if(time > 0)
 	    buf.append(String.format("Study time: $col[192,255,192]{%s}\n", timefmt(time)));
+	if(HlOpts.curiorem) {
+	    int rem = remaining();
+	    if(rem >= 0)
+		buf.append(String.format("Remaining: $col[255,224,192]{%s}\n", timefmt(rem)));
+	}
+	if(HlOpts.curiolph && (exp > 0) && (time > 0) && (mw > 0))
+	    buf.append(String.format("LP/H/Weight: $col[192,255,255]{%s}\n", Utils.thformat(Math.round(lph(exp / (time / 3600.0)) / mw))));
 	if(mw > 0)
 	    buf.append(String.format("Mental weight: $col[255,192,255]{%d}\n", mw));
 	if(enc > 0)
 	    buf.append(String.format("Experience cost: $col[255,255,192]{%d}\n", enc));
 	return(RichText.render(buf.toString(), 0).img);
+    }
+
+    /* Learning points per hour, in real hours if that is how the times are shown. */
+    static double lph(double perserverhour) {
+	return(HlOpts.realcurio ? (perserverhour * HlOpts.SERVER_RATIO) : perserverhour);
+    }
+
+    /* The study time left in server seconds, or -1 when it is not being studied. */
+    public int remaining() {
+	if(!(owner instanceof GItem) || (time <= 0))
+	    return(-1);
+	GItem item = (GItem)owner;
+	double meter = 0;
+	try {
+	    if(item.meter > 0) {
+		meter = item.meter / 100.0;
+	    } else {
+		GItem.MeterInfo m = ItemInfo.find(GItem.MeterInfo.class, item.info());
+		meter = (m != null) ? m.meter() : 0;
+	    }
+	} catch(Loading l) {
+	    return(-1);
+	}
+	if(meter <= 0)
+	    return(-1);
+	long elapsed = (long)(HlOpts.SERVER_RATIO * (System.currentTimeMillis() - item.meterUpdated) / 1000);
+	return((int)Math.max(0, ((long)((1.0 - meter) * time)) - elapsed));
+    }
+
+    /* e.g. "1:05" or "42": real time, as the icon shows it. */
+    public static String shorttime(int serversecs) {
+	int t = (int)(serversecs / HlOpts.SERVER_RATIO);
+	if(t >= 60) {
+	    if(t > 3600)
+		t = t / 60;
+	    return(String.format("%d:%02d", t / 60, t % 60));
+	}
+	return(String.format("%02d", t));
     }
 
     public Color olcol() {

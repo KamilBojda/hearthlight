@@ -512,7 +512,7 @@ public class MenuGrid extends Widget implements KeyBinding.Bindable {
 	if(pag != null) {
 	    if(prev != this)
 		hoverstart = now;
-	    boolean ttl = (now - hoverstart) > 0.5;
+	    boolean ttl = (now - hoverstart) >= HlOpts.ttdelay(0.5);
 	    if((pag != curttp) || (ttl != curttl)) {
 		BufferedImage ti = pag.rendertt(ttl);
 		curtt = (ti == null) ? null : new TexI(ti);

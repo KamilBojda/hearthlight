@@ -100,9 +100,12 @@ public class Inventory extends Widget implements DTarget {
 	final Coord sz;
 	Coord cur, tgt;
 	final String name, res;
+	final double q;
 
 	SortItem(WItem w, Coord sz, Coord cur, String name, String res) {
 	    this.w = w; this.sz = sz; this.cur = cur; this.name = name; this.res = res;
+	    double q = ItemQuality.of(w.item);
+	    this.q = Double.isNaN(q) ? -1 : q;
 	}
     }
 
@@ -165,6 +168,7 @@ public class Inventory extends Widget implements DTarget {
 
 	private Comparator<SortItem> order() {
 	    return(Comparator.comparing((SortItem a) -> a.name).thenComparing(a -> a.res)
+		   .thenComparing(a -> -a.q)
 		   .thenComparing(a -> a.cur.y).thenComparing(a -> a.cur.x));
 	}
 

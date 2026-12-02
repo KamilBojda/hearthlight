@@ -394,7 +394,7 @@ public class Makewindow extends Widget {
 	    } else {
 		hoverstart = now;
 	    }
-	    if(now - hoverstart < 1.0) {
+	    if(now - hoverstart < HlOpts.ttdelay(1.0)) {
 		if(stip == null)
 		    stip = spec.shorttip();
 		return(stip);

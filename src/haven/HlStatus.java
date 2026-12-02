@@ -28,6 +28,10 @@ public class HlStatus extends Widget {
 	int si = Utils.clip(a.is, 0, 3);
 	int day = (int)(slength[si] * a.sp) + 1;
 	String s = String.format("%02d:%02d   %s, day %d of %d", hh, mm, seasons[si], day, slength[si]);
+	/* The running timer that finishes first. */
+	Timers.Timer tm = Timers.soonest();
+	if(tm != null)
+	    s += "   \u00b7   " + tm.name + " " + tm.text();
 	if(!s.equals(lstr)) {
 	    lstr = s;
 	    line = HlTheme.bold.render(s, HlTheme.text);

@@ -80,7 +80,17 @@ public class HlTools extends Widget {
 	act("Refill all drinks", "drop", () -> DrinkRefill.run(gui));
 	act("Drop junk", "trash", () -> JunkDrop.run(gui));
 	act("Junk list...", "list", () -> JunkWindow.toggle(gui));
-	head("Object information shows", true);
+	act("Timers...", "clock", () -> TimerWindow.toggle(gui));
+	head("Items", true);
+	sw("Quality on items", "info", () -> ItemQuality.show, ItemQuality::set);
+	sw("Quality in tier colours", "info", () -> ItemQuality.colored, ItemQuality::colored);
+	sw("Full tooltips at once", "info", () -> HlOpts.fulltt, HlOpts::fulltt);
+	sw("Leave the stacking help out", "stack", () -> HlOpts.hidestackhelp, HlOpts::hidestackhelp);
+	sw("Curiosity times in real time", "clock", () -> HlOpts.realcurio, HlOpts::realcurio);
+	sw("Curiosity time left in tooltip", "clock", () -> HlOpts.curiorem, HlOpts::curiorem);
+	sw("Curiosity time left on the icon", "clock", () -> HlOpts.curiometer, HlOpts::curiometer);
+	sw("Learning points per hour and weight", "book", () -> HlOpts.curiolph, HlOpts::curiolph);
+	head("Object information shows", false);
 	for(int i = 0; i < ObjInfo.partids.length; i++) {
 	    final String pid = ObjInfo.partids[i];
 	    sw(ObjInfo.partnames[i], "info", () -> ObjInfo.part(pid), v -> ObjInfo.part(pid, v));

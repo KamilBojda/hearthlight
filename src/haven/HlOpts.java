@@ -2,6 +2,9 @@ package haven;
 
 /* Client options that do not belong to one tool. */
 public class HlOpts {
+    /* Game seconds per real second. */
+    public static final double SERVER_RATIO = 3.29;
+
     /* Hide the decorative objects that the tiles scatter over the ground
      * (grass tufts, flowers, small stones); they have no function. */
     public static volatile boolean hideflavor = Utils.getprefb("ui-hideflavor", false);
@@ -9,5 +12,39 @@ public class HlOpts {
     public static void hideflavor(boolean val) {
 	hideflavor = val;
 	Utils.setprefb("ui-hideflavor", val);
+    }
+
+    /* Curiosities: times in real time, the time left, the time left on the
+     * icon, and learning points per hour and weight. */
+    public static volatile boolean realcurio = Utils.getprefb("ui-realcurio", false);
+    public static volatile boolean curiorem = Utils.getprefb("ui-curiorem", true);
+    public static volatile boolean curiometer = Utils.getprefb("ui-curiometer", true);
+    public static volatile boolean curiolph = Utils.getprefb("ui-curiolph", true);
+    /* Bumped when one of them changes, so that open tooltips are made again. */
+    public static volatile int curiorev = 0;
+
+    public static void realcurio(boolean v) {realcurio = v; Utils.setprefb("ui-realcurio", v); curiorev++;}
+    public static void curiorem(boolean v) {curiorem = v; Utils.setprefb("ui-curiorem", v); curiorev++;}
+    public static void curiometer(boolean v) {curiometer = v; Utils.setprefb("ui-curiometer", v); curiorev++;}
+    public static void curiolph(boolean v) {curiolph = v; Utils.setprefb("ui-curiolph", v); curiorev++;}
+
+    /* Show the full tooltip at once instead of after a moment. */
+    public static volatile boolean fulltt = Utils.getprefb("ui-fulltt", true);
+
+    public static void fulltt(boolean val) {
+	fulltt = val;
+	Utils.setprefb("ui-fulltt", val);
+    }
+
+    public static double ttdelay(double normal) {
+	return(fulltt ? 0.0 : normal);
+    }
+
+    /* Leave the "how to stack" help out of the tooltips of stacks. */
+    public static volatile boolean hidestackhelp = Utils.getprefb("ui-hidestackhelp", true);
+
+    public static void hidestackhelp(boolean val) {
+	hidestackhelp = val;
+	Utils.setprefb("ui-hidestackhelp", val);
     }
 }

@@ -336,6 +336,11 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	l.add(new HlPalette.Command("Recipe book", "book", "Window", () -> CraftWindow.open(this, CraftWindow.TAB_BOOK)));
 	l.add(new HlPalette.Command("Craft the recipe book", "book", "Tool", () -> BookCraft.craftbook(this)));
 	l.add(new HlPalette.Command("Ingredient groups", "list", "Window", () -> GroupsWindow.toggle(this)));
+	l.add(new HlPalette.Command("Timers", "clock", "Window", () -> TimerWindow.toggle(this)));
+	l.add(new HlPalette.Command("Quality on items", "info", "Toggle", () -> {
+		    ItemQuality.set(!ItemQuality.show);
+		    ui.msg("Item quality: " + (ItemQuality.show ? "shown" : "hidden") + ".", Color.WHITE, null);
+		}));
 	l.add(new HlPalette.Command("Auto drink", "cup", "Toggle", () -> {
 		    AutoDrink.enabled(!AutoDrink.enabled);
 		    ui.msg("Auto drink: " + (AutoDrink.enabled ? "on" : "off") + ".", Color.WHITE, null);
@@ -1371,6 +1376,7 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	JunkDrop.tick(this);
 	DrinkRefill.tick(this);
 	BookCraft.tick(this);
+	Timers.tick(this);
 	ObjInfo.timertick(this);
 	hllayout();
     }
