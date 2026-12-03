@@ -106,6 +106,32 @@ public class HlUtil {
 	return(ret);
     }
 
+    /* A field of an object by name, public or not, from its class or one
+     * it extends (game code from resources keeps some private), or null. */
+    public static Object fieldval(Object obj, String name) {
+	for(Class<?> cl = obj.getClass(); cl != null; cl = cl.getSuperclass()) {
+	    try {
+		java.lang.reflect.Field f = cl.getDeclaredField(name);
+		f.setAccessible(true);
+		return(f.get(obj));
+	    } catch(NoSuchFieldException e) {
+	    } catch(ReflectiveOperationException | RuntimeException e) {
+		return(null);
+	    }
+	}
+	return(null);
+    }
+
+    /* The sprite an equipment overlay (gfx/fx/eq: a tray on a cheese rack,
+     * a visitor flag on a gate) holds, or null. */
+    public static Sprite equipped(Gob.Overlay ol) {
+	Sprite spr = ol.spr;
+	if((spr == null) || (spr.res == null) || !spr.res.name.startsWith("gfx/fx/eq"))
+	    return(null);
+	Object o = fieldval(spr, "espr");
+	return((o instanceof Sprite) ? (Sprite)o : null);
+    }
+
     /* The resource name of an object, or null if it has none or is loading. */
     public static String resname(Gob g) {
 	Drawable d = g.getattr(Drawable.class);

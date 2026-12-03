@@ -78,6 +78,14 @@ What Hearthlight changes compared to the official Haven & Hearth client
   study) no longer show the study time. Items with a progress meter outside
   the study show the percentage in place of the circle, as KamiClient does
   (Tools → Items) (#33).
+- Cheese rack labels show: the tray on each shelf is read the way
+  KamiClient reads it (the field holding it is not public); the gate
+  hotkey now also tells visitor gates apart (#39).
+- Auto drink also drinks during other actions, and waits while a drink is
+  still raising the stamina (#40).
+- The smelter timer no longer disappears when its window is opened and
+  closed before its items arrive (#41).
+- Kith & Kin: the village and realm tabs in the new style (#44).
 
 ## 0.1.3 — 2026-12-02
 

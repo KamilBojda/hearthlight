@@ -94,6 +94,7 @@ public class ObjInfo extends GAttrib implements RenderTree.Node, PView.Render2D 
      * it is then counted down over the (lit) smelter by the clock. */
     private static class TimerData {
 	Window wnd = null;
+	double wndat = 0;	/* when the window was found (its items arrive after it) */
 	int remaining = 0;	/* seconds, as of ts */
 	long ts = 0;
 
@@ -192,7 +193,9 @@ public class ObjInfo extends GAttrib implements RenderTree.Node, PView.Render2D 
 		for(Widget w = gui.child; (w != null) && (want != null); w = w.next) {
 		    if((w instanceof Window) && (((Window)w).cap != null) && ((Window)w).cap.toLowerCase().contains(want)) {
 			synchronized(timers) {
-			    timers.computeIfAbsent(g.id, k -> new TimerData()).wnd = (Window)w;
+			    TimerData td = timers.computeIfAbsent(g.id, k -> new TimerData());
+			    td.wnd = (Window)w;
+			    td.wndat = now;
 			}
 			interacted = null;
 			break;
@@ -229,8 +232,16 @@ public class ObjInfo extends GAttrib implements RenderTree.Node, PView.Render2D 
 				if((r >= 0) && ((best < 0) || (r < best)))
 				    best = r;
 			    }
-			    td.remaining = Math.max(best, 0);
-			    td.ts = System.currentTimeMillis();
+			    /* Only what the items tell: right after the window
+			     * opens they are not there yet, and the time from
+			     * before must not be lost. An empty smelter has none. */
+			    if(best >= 0) {
+				td.remaining = best;
+				td.ts = System.currentTimeMillis();
+			    } else if(items.isEmpty() && (now - td.wndat > 2.0)) {
+				td.remaining = 0;
+				td.ts = System.currentTimeMillis();
+			    }
 			} catch(RuntimeException x) {
 			}
 		    }
@@ -672,15 +683,7 @@ public class ObjInfo extends GAttrib implements RenderTree.Node, PView.Render2D 
 
     /* The item sprite held in an equipment-like overlay (a tray on a rack). */
     private static Sprite traysprite(Gob.Overlay ol) {
-	try {
-	    if((ol.spr == null) || (ol.spr.res == null) || !ol.spr.res.name.startsWith("gfx/fx/eq"))
-		return(null);
-	    java.lang.reflect.Field f = ol.spr.getClass().getField("espr");
-	    Object o = f.get(ol.spr);
-	    return((o instanceof Sprite) ? (Sprite)o : null);
-	} catch(ReflectiveOperationException | RuntimeException e) {
-	    return(null);
-	}
+	return(HlUtil.equipped(ol));
     }
 
     /* A tame animal wearing its fleece (a model part named "...-fleece",

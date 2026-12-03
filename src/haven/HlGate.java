@@ -1,6 +1,5 @@
 package haven;
 
-import java.lang.reflect.Field;
 
 /* Opens or closes the nearest gate, as right-clicking it does (as
  * KamiClient's "Toggle closest gate"). Visitor gates are left out. */
@@ -17,16 +16,9 @@ public class HlGate {
     private static boolean visitor(Gob g) {
 	synchronized(g.ols) {
 	    for(Gob.Overlay ol : g.ols) {
-		Sprite spr = ol.spr;
-		if((spr == null) || !spr.getClass().getName().endsWith(".Equed"))
-		    continue;
-		try {
-		    Field f = spr.getClass().getField("espr");
-		    Object e = f.get(spr);
-		    if((e instanceof Sprite) && (((Sprite)e).res != null) && "gfx/terobjs/arch/visflag".equals(((Sprite)e).res.name))
-			return(true);
-		} catch(ReflectiveOperationException | RuntimeException e) {
-		}
+		Sprite e = HlUtil.equipped(ol);
+		if((e != null) && (e.res != null) && "gfx/terobjs/arch/visflag".equals(e.res.name))
+		    return(true);
 	    }
 	}
 	return(false);

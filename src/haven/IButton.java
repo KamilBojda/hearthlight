@@ -63,6 +63,8 @@ public class IButton extends SIWidget {
 	icons.put("gfx/hud/buttons/add", "plus"); icons.put("gfx/hud/buttons/sub", "minus");
 	icons.put("gfx/hud/buttons/csau", "up"); icons.put("gfx/hud/buttons/csad", "down");
 	icons.put("gfx/hud/buttons/kin", "bud"); icons.put("gfx/hud/mmap/home", "home");
+	/* Kith & Kin tabs of villages and realms. */
+	icons.put("gfx/hud/buttons/pol", "vil"); icons.put("gfx/hud/buttons/rlm", "rlm");
     }
     /* The name of a line icon drawn in place of the art. */
     public String icon = null;
