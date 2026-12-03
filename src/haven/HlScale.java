@@ -91,6 +91,23 @@ public class HlScale implements Gob.SetupMod {
 	    slot.cstate(Location.xlate(new Coord3f(-5, -5, 17.5f)));
     }
 
+    /* Clicks on a cupboard's parchment go to the cupboard, so it is not
+     * taken off by mistake; Shift+right-click still takes it. */
+    public static volatile boolean keepdecals = Utils.getprefb("hl-keepdecals", true);
+    public static void keepdecals(boolean v) {keepdecals = v; Utils.setprefb("hl-keepdecals", v);}
+
+    public static boolean keepdecal(ClickData inf, int button, boolean shift) {
+	if(!keepdecals || ((button == 3) && shift))
+	    return(false);
+	for(Object o : inf.array()) {
+	    if(o instanceof Gob.Overlay) {
+		Gob.Overlay ol = (Gob.Overlay)o;
+		return((ol.spr != null) && (ol.spr.res != null) && DECAL.equals(ol.spr.res.name) && CUPBOARD.equals(HlUtil.resname(ol.gob)));
+	    }
+	}
+	return(false);
+    }
+
     public static boolean skipbone(Resource res, Class<?> cl, Object id) {
 	return(decaltop && (cl == Skeleton.BoneOffset.class) && "decal".equals(id) && CUPBOARD.equals(res.name));
     }

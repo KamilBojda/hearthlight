@@ -2042,6 +2042,12 @@ public class MapView extends PView implements DTarget, Console.Directory {
 		    }
 		}
 	    }
+	    if((inf != null) && HlScale.keepdecal(inf, clickb, ui.modshift) && (args.length >= 9)) {
+		/* a click on the cupboard, not its parchment */
+		args[4] = 0;
+		args[7] = 0;
+		args[8] = -1;
+	    }
 	    wdgmsg("click", args);
 	}
     }

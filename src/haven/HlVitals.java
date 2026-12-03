@@ -202,7 +202,18 @@ public class HlVitals extends Widget {
     }
 
     private static String speedname(Speedget sg) {
-	return(((sg.cur >= 0) && (sg.cur < Speedget.tips.length)) ? Speedget.tips[sg.cur] : "");
+	int s = sg.shown();
+	return(((s >= 0) && (s < Speedget.tips.length)) ? Speedget.tips[s] : "");
+    }
+
+    /* The speed step under c, or -1. */
+    private int speedstep(Coord c) {
+	if(!onspeed(c))
+	    return(-1);
+	int x = c.x - (pad + lw), sw = segw();
+	if((x < 0) || (x >= (sw + sgap) * 4))
+	    return(-1);
+	return(Utils.clip(x / (sw + sgap), 0, 3));
     }
 
     private Tex speedlabel = null, speedtex = null;
@@ -217,12 +228,19 @@ public class HlVitals extends Widget {
 	if(speedlabel == null)
 	    speedlabel = HlTheme.label.render("SPD", HlTheme.dim).tex();
 	g.image(speedlabel, Coord.of(pad, y + ((barh - speedlabel.sz().y) / 2)));
-	int sw = segw();
+	int sw = segw(), shown = sg.shown();
+	int hov = (ui == null) ? -1 : speedstep(ui.mc.sub(rootpos()));
 	for(int i = 0; i < 4; i++) {
 	    Coord c = Coord.of(bx + (i * (sw + sgap)), y);
-	    boolean cur = (i == sg.cur), able = (sg.max < 0) || (i <= sg.max);
-	    HlDraw.field(g, c, Coord.of(sw, barh), cur ? HlTheme.accent : (able ? HlTheme.slot : HlDraw.darker(HlTheme.slot, 0.4)),
-			 cur ? HlTheme.hot : (able ? HlTheme.slotedge : HlTheme.alpha(HlTheme.slotedge, 90)), 3);
+	    boolean cur = (i == shown), able = sg.usable(i), lit = able && !cur && (i == hov);
+	    HlDraw.field(g, c, Coord.of(sw, barh), cur ? HlTheme.accent : (able ? (lit ? HlDraw.lighter(HlTheme.slot, 0.15) : HlTheme.slot) : HlDraw.darker(HlTheme.slot, 0.6)),
+			 cur ? HlTheme.hot : (lit ? HlTheme.accent : (able ? HlTheme.slotedge : HlTheme.alpha(HlTheme.slotedge, 60))), 3);
+	    if(!able) {
+		/* not possible now: struck through */
+		g.chcolor(HlTheme.alpha(HlTheme.dim, 140));
+		g.line(c.add(UI.scale(3), barh - UI.scale(2)), c.add(sw - UI.scale(3), UI.scale(2)), 1);
+		g.chcolor();
+	    }
 	}
 	String nm = speedname(sg);
 	if(!nm.equals(speedstr)) {
@@ -245,12 +263,9 @@ public class HlVitals extends Widget {
     public boolean mousedown(MouseDownEvent ev) {
 	if((ev.b == 1) && onspeed(ev.c)) {
 	    Speedget sg = speed();
-	    int x = ev.c.x - (pad + lw), sw = segw();
-	    if((x >= 0) && (x < (sw + sgap) * 4)) {
-		int i = Utils.clip(x / (sw + sgap), 0, 3);
-		if((sg.max < 0) || (i <= sg.max))
-		    sg.set(i);
-	    }
+	    int i = speedstep(ev.c);
+	    if((i >= 0) && sg.usable(i))
+		sg.set(i);
 	    return(true);
 	}
 	return(super.mousedown(ev));
@@ -260,7 +275,7 @@ public class HlVitals extends Widget {
 	if(onspeed(ev.c)) {
 	    Speedget sg = speed();
 	    if(sg.max >= 0)
-		sg.set(Utils.clip(sg.cur + ev.a, 0, sg.max));
+		sg.set(Utils.clip(sg.shown() + ev.a, 0, sg.max));
 	    return(true);
 	}
 	return(super.mousewheel(ev));
@@ -346,8 +361,13 @@ public class HlVitals extends Widget {
     }
 
     public Object tooltip(Coord c, Widget prev) {
-	if(onspeed(c))
-	    return("Speed: " + speedname(speed()) + " (click a step or scroll; " + Speedget.kb_speedup.key().name() + " / " + Speedget.kb_speeddn.key().name() + ")");
+	if(onspeed(c)) {
+	    Speedget sg = speed();
+	    int i = speedstep(c);
+	    if((i >= 0) && !sg.usable(i))
+		return(Speedget.tips[i] + ": not possible now");
+	    return("Speed: " + speedname(sg) + " (click a step or scroll; " + Speedget.kb_speedup.key().name() + " / " + Speedget.kb_speeddn.key().name() + ")");
+	}
 	List<Row> rows = rows();
 	for(int i = 0; i < rows.size(); i++) {
 	    int y = rowy(i);

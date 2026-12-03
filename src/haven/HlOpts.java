@@ -65,6 +65,12 @@ public class HlOpts {
 
     public static void fbarkeys(boolean v) {fbarkeys = v; Utils.setprefb("hl-fbarkeys", v);}
     public static void fbarplain(boolean v) {fbarplain = v; Utils.setprefb("hl-fbarplain", v);}
+    /* Chat: "[Me]" before your own lines, and the time before every line. */
+    public static volatile boolean chatme = Utils.getprefb("hl-chatme", true);
+    public static void chatme(boolean v) {chatme = v; Utils.setprefb("hl-chatme", v);}
+    public static volatile boolean chattime = Utils.getprefb("hl-chattime", false);
+    public static void chattime(boolean v) {chattime = v; Utils.setprefb("hl-chattime", v);}
+
     /* The flower menu as a numbered list at the cursor. */
     public static volatile boolean flowerlist = Utils.getprefb("hl-flowerlist", false);
     public static void flowerlist(boolean v) {flowerlist = v; Utils.setprefb("hl-flowerlist", v);}

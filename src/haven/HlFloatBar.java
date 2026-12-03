@@ -4,9 +4,9 @@ import java.awt.event.KeyEvent;
 
 /* An extra hotbar that floats over the game: the twelve slots of a belt
  * page, laid out across or down. The server keeps twelve belt pages; the
- * main bar reaches pages 1 to 10, so these bars use pages 11 (keys F1 to
- * F12) and 12 (no keys) and never share slots with it. Drag a bar by its
- * handle. */
+ * main bar reaches pages 1 to 10, so these bars use pages 12 (keys F1 to
+ * F12) and 11 (no keys), as other clients do, and never share slots with
+ * it. Drag a bar by its handle. */
 public class HlFloatBar extends GameUI.Belt {
     public static final int N = 12;
     private static final int[] fkeys = {KeyEvent.VK_F1, KeyEvent.VK_F2, KeyEvent.VK_F3, KeyEvent.VK_F4,

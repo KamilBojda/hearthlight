@@ -130,6 +130,18 @@ public class ChatUI extends Widget {
 	public static abstract class Message {
 	    public final double time = Utils.ntime();
 
+	    /* Hearthlight: in front of the line, the time it came (when chat
+	     * timestamps are on) and a tag for your own lines. */
+	    public String prefix() {
+		String ret = HlOpts.chattime ? new java.text.SimpleDateFormat("[HH:mm] ").format(new java.util.Date((long)(time * 1000))) : "";
+		if(mine() && HlOpts.chatme)
+		    ret += "[Me] ";
+		return(ret);
+	    }
+	    public boolean mine() {return(false);}
+	    /* What the prefix depends on, to draw lines anew when it changes. */
+	    public static int prefrev() {return((HlOpts.chattime ? 1 : 0) | (HlOpts.chatme ? 2 : 0));}
+
 	    public abstract Indir<Text> render(int w);
 	    public boolean valid(Indir<Text> prev) {
 		return(true);
@@ -256,11 +268,24 @@ public class ChatUI extends Widget {
 		this.col = col;
 	    }
 
+	    public class Rendered implements Indir<Text> {
+		public final int w, rev;
+		public Rendered(int w) {this.w = w; this.rev = prefrev();}
+		public Text get() {
+		    String str = prefix() + text;
+		    if(col == null)
+			return(fnd.render(RichText.Parser.quote(str), w));
+		    else
+			return(fnd.render(RichText.Parser.quote(str), w, TextAttribute.FOREGROUND, col));
+		}
+	    }
+
 	    public Indir<Text> render(int w) {
-		if(col == null)
-		    return(() -> fnd.render(RichText.Parser.quote(text), w));
-		else
-		    return(() -> fnd.render(RichText.Parser.quote(text), w, TextAttribute.FOREGROUND, col));
+		return(new Rendered(w));
+	    }
+
+	    public boolean valid(Indir<Text> data) {
+		return(!(data instanceof Rendered) || (((Rendered)data).rev == prefrev()));
 	    }
 	}
 
@@ -863,16 +888,17 @@ public class ChatUI extends Widget {
 	    }
 
 	    public class Rendered implements Indir<Text> {
-		public final int w;
+		public final int w, rev;
 		public final String nm;
 
 		public Rendered(int w, String nm) {
 		    this.w = w;
 		    this.nm = nm;
+		    this.rev = prefrev();
 		}
 
 		public Text get() {
-		    return(fnd.render(RichText.Parser.quote(String.format("%s: %s", nm, text)), w, TextAttribute.FOREGROUND, col));
+		    return(fnd.render(RichText.Parser.quote(String.format("%s%s: %s", prefix(), nm, text)), w, TextAttribute.FOREGROUND, col));
 		}
 	    }
 
@@ -886,7 +912,7 @@ public class ChatUI extends Widget {
 	    }
 
 	    public boolean valid(Indir<Text> data) {
-		return(((Rendered)data).nm.equals(nm()));
+		return(((Rendered)data).nm.equals(nm()) && (((Rendered)data).rev == prefrev()));
 	    }
 
 	    public boolean clicked(Channel chan, CharPos pos, Coord c, int btn) {
@@ -913,6 +939,8 @@ public class ChatUI extends Widget {
 	    public MyMessage(String text) {
 		super(text, new Color(192, 192, 255));
 	    }
+
+	    public boolean mine() {return(true);}
 	}
 
 	public MultiChat(boolean closable, String name, int urgency) {
@@ -1033,6 +1061,8 @@ public class ChatUI extends Widget {
 	    public OutMessage(String text) {
 		super(text, new Color(128, 128, 255, 255));
 	    }
+
+	    public boolean mine() {return(true);}
 	}
 
 	public void uimsg(String msg, Object... args) {

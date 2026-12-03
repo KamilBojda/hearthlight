@@ -98,6 +98,7 @@ public class HlTools extends Widget {
 		() -> HlScale.pct(k, HlScale.pct(k) - 10), () -> HlScale.pct(k, HlScale.pct(k) + 10));
 	}
 	sw("Cupboard parchments on top (after a reload)", "list", () -> HlScale.decaltop, HlScale::decaltop);
+	sw("Clicks leave cupboard parchments on (Shift+right-click takes one)", "list", () -> HlScale.keepdecals, HlScale::keepdecals);
 	head("Maps", false);
 	sw("Chunk grid on the maps", "grid", () -> MapHighlight.grid, MapHighlight::grid);
 	sw("View distance on the maps", "eye", () -> MapHighlight.view, MapHighlight::view);
@@ -113,6 +114,9 @@ public class HlTools extends Widget {
 	head("Action menu", false);
 	sw("Show the action menu grid", "list", () -> HlOpts.showgrid, HlOpts::showgrid);
 	sw("Show the category the action hotkeys are in", "list", () -> HlOpts.menupath, HlOpts::menupath);
+	head("Chat", false);
+	sw("[Me] before your own lines", "chat", () -> HlOpts.chatme, HlOpts::chatme);
+	sw("Time before every line", "clock", () -> HlOpts.chattime, HlOpts::chattime);
 	head("Flower menu", false);
 	sw("Flower menu as a numbered list", "list", () -> HlOpts.flowerlist, HlOpts::flowerlist);
 	head("Action bar", false);

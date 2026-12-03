@@ -61,7 +61,19 @@ What Hearthlight changes compared to the official Haven & Hearth client
   top instead of the door, so nobody standing in front hides it (Tools →
   World; for cupboards loaded after switching it on) (#21).
 
+- **Chat**: "[Me]" before your own lines, and a switch for the time
+  before every line (Tools → Interface → Chat) (#42).
+- **Cupboard parchments stay on**: clicking a cupboard's parchment works on
+  the cupboard; Shift+right-click still takes the parchment off (Tools →
+  World, on by default) (#43).
+
 ### Changed
+- The speed row answers at once: the step you pick shows before the
+  server confirms it, and the speeds you cannot use now are struck
+  through, do nothing and say so (#37).
+- The floating hotbars swapped pages: the F-key bar is on belt page 12 and
+  the other on page 11, as in other clients, so a belt set up there
+  carries over (what was on the two bars changes places once) (#38).
 - Stacks move the vanilla way: Shift+click and Ctrl+Shift+click send the
   game's own transfer (the custom stack handling is gone) (#15).
 - Containers with fewer than 12 slots (drying frames, fireplaces, kilns…)

@@ -94,14 +94,36 @@ public class Speedget extends Widget {
 	}
     }
 
+    /* Hearthlight: the step just asked for, shown at once until the server
+     * answers (or for a moment, if it does not take it). */
+    public int pend = -1;
+    private double pendat = 0;
+
+    public int shown() {
+	if((pend >= 0) && (Utils.rtime() - pendat < 1.5))
+	    return(pend);
+	return(cur);
+    }
+
+    /* Whether the character can use a step now (the server says how fast
+     * it may go: slower on a horse, carrying a load, ...). */
+    public boolean usable(int s) {
+	return((max < 0) || (s <= max));
+    }
+
     public void uimsg(String msg, Object... args) {
-	if(msg == "cur")
+	if(msg == "cur") {
 	    cur = Utils.iv(args[0]);
-	else if(msg == "max")
+	    pend = -1;
+	} else if(msg == "max")
 	    max = Utils.iv(args[0]);
     }
 
     public void set(int s) {
+	if(!usable(s))
+	    return;
+	pend = s;
+	pendat = Utils.rtime();
 	wdgmsg("set", s);
     }
 
@@ -119,7 +141,7 @@ public class Speedget extends Widget {
 
     public boolean mousewheel(MouseWheelEvent ev) {
 	if(max >= 0)
-	    set(Utils.clip(cur + ev.a, 0, max));
+	    set(Utils.clip(shown() + ev.a, 0, max));
 	return(true);
     }
 
@@ -145,7 +167,7 @@ public class Speedget extends Widget {
 	    dir = -1;
 	if(dir != 0) {
 	    if(max >= 0) {
-		set(Utils.clip(cur + dir, 0, max));
+		set(Utils.clip(shown() + dir, 0, max));
 	    }
 	    return(true);
 	}

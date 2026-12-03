@@ -296,9 +296,11 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	menupath = add(new HlMenuPath(this));
 	bar = add(new HlActionBar(this));
 	beltwdg = bar;
-	/* Belt pages 11 and 12, which the main bar does not reach. */
-	fbars[0] = add(new HlFloatBar(this, 0, true, 10));
-	fbars[1] = add(new HlFloatBar(this, 1, false, 11));
+	/* Belt pages 11 and 12, which the main bar does not reach: the F-key
+	 * bar on 12, the other on 11, where other clients (KamiClient) keep
+	 * them, so a belt set up there carries over. */
+	fbars[0] = add(new HlFloatBar(this, 0, true, 11));
+	fbars[1] = add(new HlFloatBar(this, 1, false, 10));
 	for(HlFloatBar fb : fbars)
 	    fb.hide();
 	List<HlRail.Item> ri = new ArrayList<>();
