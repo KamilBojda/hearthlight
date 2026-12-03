@@ -65,7 +65,11 @@ section="$(awk -v v="$base" '
 	rc) echo "Release candidate for $base. The stable release is the one marked Latest." ;;
     esac
     echo
-    echo "Download \`hearthlight-$ver.jar\` and double-click it (Java 17 or newer)."
+    if [ "$ch" = "test" ]; then
+	echo "Download \`hearthlight-$ver.jar\` and double-click it (Java 17 or newer)."
+    else
+	echo "Download \`hearthlight-launcher.jar\` and double-click it (Java 17 or newer): it keeps Hearthlight up to date, with release candidates if you choose them. Or download \`hearthlight-$ver.jar\` and run it directly."
+    fi
     echo
     if [ "$ch" != "test" ] && [ -n "$section" ]; then
 	echo "$section"
@@ -85,6 +89,13 @@ rm -rf build/classes
 ant -q dist -Dhl.version="$ver"
 jar="dist/hearthlight-$ver.jar"
 [ -f "$jar" ] || die "the build did not make $jar"
+assets=("$jar")
+if [ "$ch" != "test" ]; then
+    # The launcher rides along with release candidates and stable releases.
+    rm -rf build/launcher-classes
+    ant -q launcher
+    assets+=("dist/hearthlight-launcher.jar")
+fi
 
 # Publish.
 git push -q origin "$branch"
@@ -97,12 +108,12 @@ case "$ch" in
     rc)
 	git tag "$tag"
 	git push -q origin "$tag"
-	gh release create "$tag" "$jar" --prerelease --title "$title" --notes-file "$notes"
+	gh release create "$tag" "${assets[@]}" --prerelease --title "$title" --notes-file "$notes"
 	;;
     stable)
 	git tag "$tag"
 	git push -q origin "$tag"
-	gh release create "$tag" "$jar" --latest --title "$title" --notes-file "$notes"
+	gh release create "$tag" "${assets[@]}" --latest --title "$title" --notes-file "$notes"
 	echo "Now bump VERSION to the next release."
 	;;
 esac

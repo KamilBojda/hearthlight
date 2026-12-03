@@ -50,6 +50,19 @@ fixes only, minor for new features, major for a big break.
 Branches: feature branches → `test` → `master`. The jar is
 `dist/hearthlight-<version>.jar`.
 
+### Launcher
+
+`launcher/src` is a small Swing program, `dist/hearthlight-launcher.jar`
+(`ant launcher`; `release.sh rc|stable` attaches it). It reads the public
+releases of the repository, picks the newest stable release, or the newest
+release candidate when the player chooses that channel, downloads its jar
+(checked against GitHub's SHA-256) into `hearthlight/` beside the game's
+files (`~/.haven` or `%APPDATA%\Haven and Hearth`) and starts it with the
+same Java; without a connection it starts the version it has. Test builds
+are not offered. Releases up to 0.1.3 named the jar `hearthlight.jar`; their
+version is taken from the tag. `-Dhearthlight.launcher.dir=...` points it at
+another folder (for trying it out).
+
 ## Code map
 
 - `Hl*.java` — the new interface: `HlTheme` (colors, fonts), `HlDraw` and

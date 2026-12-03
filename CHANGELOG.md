@@ -6,6 +6,9 @@ What Hearthlight changes compared to the official Haven & Hearth client
 ## 0.2.0 (unreleased)
 
 ### Added
+- **Launcher** (`hearthlight-launcher.jar`, attached to releases): keeps
+  Hearthlight up to date and starts it; choose stable releases or release
+  candidates too. Without a connection it starts the version it has (#36).
 - **Versions you can see**: the login screen and Options show the
   Hearthlight version, with a badge for test builds (TEST), release
   candidates (RC) and local builds (DEV). Jars are named

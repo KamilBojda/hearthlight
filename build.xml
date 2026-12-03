@@ -240,7 +240,7 @@
        the built-in boot properties. Run it with: java -jar hearthlight.jar -->
   <target name="dist" depends="bin">
     <mkdir dir="dist" />
-    <delete><fileset dir="dist" includes="hearthlight*.jar" /></delete>
+    <delete><fileset dir="dist" includes="hearthlight*.jar" excludes="hearthlight-launcher.jar" /></delete>
     <copy file="bin/haven-config.properties" tofile="build/dist-boot/haven/boot-props" />
     <jar destfile="dist/hearthlight.jar" duplicate="preserve">
       <fileset dir="build/dist-boot" />
@@ -258,6 +258,18 @@
     </zip>
     <move file="dist/hearthlight-clean.jar" tofile="dist/hearthlight-${hl.version}.jar" />
     <delete file="dist/hearthlight.jar" />
+  </target>
+
+  <!-- The launcher: picks, downloads and starts a Hearthlight release. -->
+  <target name="launcher">
+    <mkdir dir="build/launcher-classes" />
+    <javac srcdir="launcher/src" destdir="build/launcher-classes" release="17" includeantruntime="no" debug="on" encoding="UTF-8" />
+    <mkdir dir="dist" />
+    <jar destfile="dist/hearthlight-launcher.jar" basedir="build/launcher-classes">
+      <manifest>
+	<attribute name="Main-Class" value="hearthlight.launcher.Launcher" />
+      </manifest>
+    </jar>
   </target>
 
   <target name="deftgt" depends="jars, opt/panama, bin" />
