@@ -39,6 +39,10 @@ public class FlowerMenu extends Widget {
     public static final int ph = UI.scale(30), ppl = 8;
     public Petal[] opts;
     private UI.Grab mg, kg;
+    /* Hearthlight: the options as a numbered list at the cursor instead
+     * of the flower (HlOpts.flowerlist). */
+    private final boolean list = HlOpts.flowerlist;
+    private static final Text.Foundry numf = new Text.Foundry(Text.dfont, 11);
 
     @RName("sm")
     public static class $_ implements Factory {
@@ -57,11 +61,48 @@ public class FlowerMenu extends Widget {
 	private Text text;
 	private double a = 1;
 
+	private Text numt = null;
+
 	public Petal(String name) {
 	    super(Coord.z);
 	    this.name = name;
 	    text = ptf.render(name, ptc);
 	    resize(text.sz().x + UI.scale(25), ph);
+	}
+
+	public void draw(GOut g) {
+	    if(list) {
+		drawrow(g);
+		return;
+	    }
+	    g.chcolor(new Color(255, 255, 255, (int)(255 * a)));
+	    HlDraw.panel(g, Coord.z, sz, HlDraw.lighter(HlTheme.bg, 0.06), HlTheme.bg2, HlTheme.edge, 5, false);
+	    g.image(text.tex(), sz.div(2).sub(text.sz().div(2)));
+	    g.chcolor();
+	}
+
+	/* A row of the list: the key, then the name; lit under the mouse. */
+	private void drawrow(GOut g) {
+	    boolean hover = (ui != null) && ui.mc.sub(rootpos()).isect(Coord.z, sz);
+	    g.chcolor(hover ? HlDraw.lighter(HlTheme.bg2, 0.12) : HlTheme.bg2);
+	    g.frect(Coord.z, sz);
+	    g.chcolor();
+	    if(num < 10) {
+		if(numt == null)
+		    numt = numf.render(Integer.toString((num + 1) % 10), HlTheme.hot);
+		g.image(numt.tex(), Coord.of(UI.scale(7), (sz.y - numt.sz().y) / 2));
+	    }
+	    g.image(text.tex(), Coord.of(UI.scale(22), (sz.y - text.sz().y) / 2));
+	    /* The list's frame: the sides, the top of the first row and the
+	     * bottom of the last. */
+	    g.chcolor(HlTheme.edge);
+	    g.line(Coord.z, Coord.of(0, sz.y), 1);
+	    g.line(Coord.of(sz.x - 1, 0), Coord.of(sz.x - 1, sz.y), 1);
+	    if(num == 0)
+		g.line(Coord.z, Coord.of(sz.x, 0), 1);
+	    if(num == opts.length - 1)
+		g.line(Coord.of(0, sz.y - 1), Coord.of(sz.x, sz.y - 1), 1);
+	    g.chcolor();
 	}
 
 	public void move(Coord c) {
@@ -70,13 +111,6 @@ public class FlowerMenu extends Widget {
 
 	public void move(double a, double r) {
 	    move(Coord.sc(a, r));
-	}
-
-	public void draw(GOut g) {
-	    g.chcolor(new Color(255, 255, 255, (int)(255 * a)));
-	    HlDraw.panel(g, Coord.z, sz, HlDraw.lighter(HlTheme.bg, 0.06), HlTheme.bg2, HlTheme.edge, 5, false);
-	    g.image(text.tex(), sz.div(2).sub(text.sz().div(2)));
-	    g.chcolor();
 	}
 
 	public boolean mousedown(MouseDownEvent ev) {
@@ -214,8 +248,38 @@ public class FlowerMenu extends Widget {
 	    c = parent.ui.lcc;
 	mg = ui.grabmouse(this);
 	kg = ui.grabkeys(this);
+	if(list) {
+	    layoutlist();
+	    return;
+	}
 	organize(opts);
 	new Opening().ntick(0);
+    }
+
+    /* The rows under and to the right of the cursor, kept on the screen. */
+    private void layoutlist() {
+	int w = 0, rh = UI.scale(24);
+	for(Petal p : opts)
+	    w = Math.max(w, p.text.sz().x + UI.scale(32));
+	int h = rh * opts.length;
+	int off = UI.scale(4);
+	int x = off, y = off;
+	if(c.x + x + w > parent.sz.x)
+	    x = Math.max(-c.x, parent.sz.x - c.x - w);
+	if(c.y + y + h > parent.sz.y)
+	    y = Math.max(-c.y, parent.sz.y - c.y - h);
+	for(int i = 0; i < opts.length; i++) {
+	    opts[i].resize(Coord.of(w, rh));
+	    opts[i].c = Coord.of(x, y + (i * rh));
+	    opts[i].a = 1;
+	}
+    }
+
+    /* Done with the list: no closing animation. */
+    private void closelist() {
+	mg.remove();
+	kg.remove();
+	ui.destroy(this);
     }
 
     public boolean mousedown(MouseDownEvent ev) {
@@ -227,7 +291,9 @@ public class FlowerMenu extends Widget {
     }
 
     public void uimsg(String msg, Object... args) {
-	if(msg == "cancel") {
+	if(list && ((msg == "cancel") || (msg == "act"))) {
+	    closelist();
+	} else if(msg == "cancel") {
 	    new Cancel();
 	    mg.remove();
 	    kg.remove();

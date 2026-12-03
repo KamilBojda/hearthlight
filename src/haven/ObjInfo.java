@@ -10,13 +10,14 @@ import haven.render.*;
  * holds, what coops, troughs and garden pots lack, and the health of
  * damaged objects. */
 public class ObjInfo extends GAttrib implements RenderTree.Node, PView.Render2D {
-    public static final String[] partids = {"plant", "tree", "treeparts", "needs", "health", "barrel", "contents", "quality", "taken", "timer", "damage"};
+    public static final String[] partids = {"plant", "tree", "treeparts", "needs", "health", "barrel", "contents", "quality", "taken", "timer", "damage", "fleece"};
     public static final String[] partnames = {"Crop growth", "Tree and bush growth", "What trees and bushes give",
 					      "What coops, troughs and pots need", "Damaged objects", "Barrel contents",
-					      "Cheese rack and sign contents", "Quality (after inspecting an object)",
+					      "Cheese stage on each rack shelf, sign contents", "Quality (after inspecting an object)",
 					      "How much is left (after inspecting)",
 					      "Smelting time left (ore smelter, stack furnace, finery forge)",
-					      "Damage dealt and taken in fights"};
+					      "Damage dealt and taken in fights",
+					      "Shearable animals (shears over them)"};
     private static final Map<String, Boolean> partstate = new HashMap<>();
     public static volatile boolean enabled = Utils.getprefb("ui-objinfo", true);
     private static final int TREE_START = 10, BUSH_START = 30;
@@ -481,6 +482,12 @@ public class ObjInfo extends GAttrib implements RenderTree.Node, PView.Render2D 
 	    /* animals and players: only what every object can show */
 	    List<BufferedImage> cp = new ArrayList<>();
 	    StringBuilder cs = new StringBuilder("c");
+	    if(part("fleece") && (d instanceof Composite) && shearable((Composite)d)) {
+		BufferedImage img = icon("gfx/invobjs/shears", false);
+		cs.append("|F").append((img != null) ? "+" : "?");
+		if(img != null)
+		    cp.add(img);
+	    }
 	    common(cp, cs);
 	    set(cs.toString(), cp.toArray(new BufferedImage[0]));
 	    return;
@@ -630,23 +637,19 @@ public class ObjInfo extends GAttrib implements RenderTree.Node, PView.Render2D 
 		parts.add(text(left + "%", grad(left / 100.0)));
 	    }
 	}
-	if(part("contents")) {
-	    if(res.startsWith("gfx/terobjs/cheeserack")) {
-		Map<String, Integer> cnt = new TreeMap<>();
-		for(Gob.Overlay ol : new ArrayList<>(gob.ols)) {
-		    String nm = traysprite(ol);
-		    if((nm != null) && nm.startsWith("gfx/terobjs/items/cheesetray-")) {
-			String t = nm.substring(nm.lastIndexOf('-') + 1);
-			t = t.isEmpty() ? t : (Character.toUpperCase(t.charAt(0)) + t.substring(1));
-			cnt.merge(t, 1, Integer::sum);
-		    }
-		}
-		for(Map.Entry<String, Integer> e : cnt.entrySet()) {
-		    String line = e.getKey() + ((e.getValue() > 1) ? " x" + e.getValue() : "");
-		    sg.append('|').append(line);
-		    parts.add(text(line, BARREL_COL));
-		}
-	    } else if(res.startsWith("gfx/terobjs/iconsign")) {
+	if(res.startsWith("gfx/terobjs/cheeserack")) {
+	    /* The stage of each tray, over its own shelf (as KamiClient). */
+	    boolean on = part("contents");
+	    for(Gob.Overlay ol : new ArrayList<>(gob.ols)) {
+		Sprite tray = traysprite(ol);
+		if((tray == null) || (tray.res == null) || !tray.res.name.startsWith("gfx/terobjs/items/cheesetray-"))
+		    continue;
+		String t = tray.res.name.substring(tray.res.name.lastIndexOf('-') + 1);
+		t = t.isEmpty() ? t : (Character.toUpperCase(t.charAt(0)) + t.substring(1));
+		tray.label2d = (on && !t.isEmpty()) ? label(t) : null;
+	    }
+	} else if(part("contents")) {
+	    if(res.startsWith("gfx/terobjs/iconsign")) {
 		Message m = rd.sdt.clone();
 		if(!m.eom()) {
 		    int id = m.uint16() & ~0x8000;
@@ -667,17 +670,32 @@ public class ObjInfo extends GAttrib implements RenderTree.Node, PView.Render2D 
 	set(sg.toString(), parts.toArray(new BufferedImage[0]));
     }
 
-    /* The resource name of the item sprite held in an equipment-like overlay (a tray on a rack). */
-    private static String traysprite(Gob.Overlay ol) {
+    /* The item sprite held in an equipment-like overlay (a tray on a rack). */
+    private static Sprite traysprite(Gob.Overlay ol) {
 	try {
 	    if((ol.spr == null) || (ol.spr.res == null) || !ol.spr.res.name.startsWith("gfx/fx/eq"))
 		return(null);
 	    java.lang.reflect.Field f = ol.spr.getClass().getField("espr");
 	    Object o = f.get(ol.spr);
-	    return((o instanceof Sprite) ? ((Sprite)o).res.name : null);
+	    return((o instanceof Sprite) ? (Sprite)o : null);
 	} catch(ReflectiveOperationException | RuntimeException e) {
 	    return(null);
 	}
+    }
+
+    /* A tame animal wearing its fleece (a model part named "...-fleece",
+     * as KamiClient reads it) can be sheared. */
+    private static final String[] tame = {"/sheep/", "/goat/", "/cattle/", "/pig/", "/horse/"};
+    private static boolean shearable(Composite c) {
+	String base = c.baseres.name;
+	if(!base.startsWith("gfx/kritter/") || !HlUtil.contains(base, tame) || base.contains("/aurochs"))
+	    return(false);
+	for(Composited.MD md : new ArrayList<>(c.comp.cmod)) {
+	    Resource r = md.mod.get();
+	    if((r != null) && r.name.contains("-fleece"))
+		return(true);
+	}
+	return(false);
     }
 
     private static boolean isfelled(String res) {
@@ -691,12 +709,24 @@ public class ObjInfo extends GAttrib implements RenderTree.Node, PView.Render2D 
 	Coord3f sc = Homo3D.obj2view(pos, state, Area.sized(g.sz()));
 	if(sc == null)
 	    return;
-	Coord c = Coord.of((int)sc.x, (int)sc.y);
+	drawlabel(g, t, Coord.of((int)sc.x, (int)sc.y));
+    }
+
+    /* A label on a dark backing, standing on c. */
+    public static void drawlabel(GOut g, Tex t, Coord c) {
 	if(c.isect(Coord.z, g.sz())) {
 	    g.chcolor(BG);
 	    g.frect(c.sub(t.sz().x / 2 + UI.scale(2), t.sz().y + UI.scale(1)), t.sz().add(UI.scale(4), UI.scale(2)));
 	    g.chcolor();
 	    g.aimage(t, c, 0.5, 1.0);
+	}
+    }
+
+    /* The labels of cheese stages, made once each. */
+    private static final Map<String, Tex> labels = new HashMap<>();
+    private static Tex label(String str) {
+	synchronized(labels) {
+	    return(labels.computeIfAbsent(str, k -> new TexI(text(k, BARREL_COL))));
 	}
     }
 

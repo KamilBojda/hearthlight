@@ -919,6 +919,75 @@ public class MiniMap extends Widget {
 	}
     }
 
+    /* Hearthlight: boats, which the game gives no map icon, drawn with
+     * the game's own building icons for them. */
+    public static volatile boolean boats = Utils.getprefb("hl-mapboats", true);
+    public static void boats(boolean v) {boats = v; Utils.setprefb("hl-mapboats", v);}
+    private static final String[][] boatkinds = {
+	{"gfx/terobjs/vehicle/rowboat", "paginae/bld/rowboat"},
+	{"gfx/terobjs/vehicle/dugout", "paginae/bld/dugout"},
+	{"gfx/terobjs/vehicle/coracle", "paginae/bld/coracle"},
+	{"gfx/terobjs/vehicle/snekkja", "paginae/bld/snekkja"},
+	{"gfx/terobjs/vehicle/knarr", "paginae/bld/knarr", "paginae/bld/knarrdock"},
+    };
+    private static final Map<String, Tex> boattex = new HashMap<>();
+
+    private static Tex boaticon(String[] kind) {
+	synchronized(boattex) {
+	    if(boattex.containsKey(kind[0]))
+		return(boattex.get(kind[0]));
+	}
+	Tex ret = null;
+	for(int i = 1; (i < kind.length) && (ret == null); i++) {
+	    try {
+		Resource.Image img = Resource.remote().load(kind[i]).get().layer(Resource.imgc);
+		if(img != null)
+		    ret = new TexI(PUtils.convolvedown(img.img, UI.scale(20, 20), CharWnd.iconfilter));
+	    } catch(Loading l) {
+		return(null);	/* again on a later frame */
+	    } catch(RuntimeException e) {
+		/* no such resource: try the next name */
+	    }
+	}
+	synchronized(boattex) {
+	    boattex.put(kind[0], ret);
+	}
+	return(ret);
+    }
+
+    public void drawboats(GOut g) {
+	if((sessloc == null) || (dloc == null) || (dloc.seg != sessloc.seg))
+	    return;
+	List<Gob> found = new ArrayList<>();
+	List<String[]> kinds = new ArrayList<>();
+	OCache oc = ui.sess.glob.oc;
+	synchronized(oc) {
+	    for(Gob gob : oc) {
+		String nm = HlUtil.resname(gob);
+		if((nm == null) || !nm.startsWith("gfx/terobjs/vehicle/"))
+		    continue;
+		for(String[] k : boatkinds) {
+		    if(nm.equals(k[0])) {
+			found.add(gob);
+			kinds.add(k);
+			break;
+		    }
+		}
+	    }
+	}
+	int r = UI.scale(12);
+	for(int i = 0; i < found.size(); i++) {
+	    Tex t = boaticon(kinds.get(i));
+	    if(t == null)
+		continue;
+	    Coord c = p2c(found.get(i).rc);
+	    g.chcolor(0, 0, 0, 150);
+	    g.fellipse(c, Coord.of(r, r));
+	    g.chcolor();
+	    g.image(t, c.sub(t.sz().div(2)));
+	}
+    }
+
     /* Hearthlight: the view area around the player (MapHighlight.view). */
     public void drawview(GOut g) {
 	if((sessloc == null) || (dloc == null) || (dloc.seg != sessloc.seg) || (dlvl > 1))
@@ -945,6 +1014,8 @@ public class MiniMap extends Widget {
 	if(MapHighlight.view)
 	    drawview(g);
 	drawmarkers(g);
+	if((dlvl == 0) && boats)
+	    drawboats(g);
 	if(dlvl == 0)
 	    drawicons(g);
 	drawparty(g);

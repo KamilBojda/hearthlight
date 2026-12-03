@@ -65,6 +65,10 @@ public class HlOpts {
 
     public static void fbarkeys(boolean v) {fbarkeys = v; Utils.setprefb("hl-fbarkeys", v);}
     public static void fbarplain(boolean v) {fbarplain = v; Utils.setprefb("hl-fbarplain", v);}
+    /* The flower menu as a numbered list at the cursor. */
+    public static volatile boolean flowerlist = Utils.getprefb("hl-flowerlist", false);
+    public static void flowerlist(boolean v) {flowerlist = v; Utils.setprefb("hl-flowerlist", v);}
+
     /* Locked floating hotbars can be neither dragged nor turned. */
     public static volatile boolean fbarlock = Utils.getprefb("hl-fbarlock", false);
     public static void fbarlock(boolean v) {fbarlock = v; Utils.setprefb("hl-fbarlock", v);}

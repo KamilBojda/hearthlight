@@ -37,6 +37,14 @@ What Hearthlight changes compared to the official Haven & Hearth client
 - **Lock the floating hotbars**: right-click a bar's handle (or the switch
   in Tools → Interface); locked bars show a padlock and cannot be dragged
   or turned (#30).
+- **Cheese racks**: the stage of each tray over its own shelf, as KamiClient
+  shows it, in place of the summary over the rack (#25).
+- **Shearable animals**: shears over tame animals that have their fleece
+  (Tools → Object info) (#26).
+- **Boats on the minimap**: rowboats, dugouts, coracles, snekkjas and knarrs
+  with the game's building icons (Tools → World) (#29).
+- **Flower menu as a list**: the options in numbered rows at the cursor;
+  click one or press its number (Tools → Interface) (#24).
 
 ### Changed
 - Stacks move the vanilla way: Shift+click and Ctrl+Shift+click send the

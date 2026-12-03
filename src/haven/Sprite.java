@@ -33,9 +33,23 @@ import java.util.function.*;
 import java.lang.reflect.Constructor;
 import haven.render.*;
 
-public abstract class Sprite implements RenderTree.Node {
+public abstract class Sprite implements RenderTree.Node, PView.Render2D {
     public final Resource res;
     public final Owner owner;
+    /* Hearthlight: a label drawn over the sprite where it stands (the
+     * stage of a cheese tray on its shelf), as KamiClient does. */
+    public volatile Tex label2d = null;
+    private static final Coord3f label2dpos = new Coord3f(0, 0, 1);
+
+    public void draw(GOut g, Pipe state) {
+	Tex t = label2d;
+	if((t == null) || !ObjInfo.enabled)
+	    return;
+	Coord3f sc = Homo3D.obj2view(label2dpos, state, Area.sized(g.sz()));
+	if(sc == null)
+	    return;
+	ObjInfo.drawlabel(g, t, Coord.of((int)sc.x, (int)sc.y));
+    }
     public static List<Factory> factories = new LinkedList<Factory>();
     static {
 	factories.add(SpriteLink.sfact);

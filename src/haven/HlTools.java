@@ -96,6 +96,7 @@ public class HlTools extends Widget {
 	sw("View distance on the maps", "eye", () -> MapHighlight.view, MapHighlight::view);
 	sw("Highlight chosen tiles on the maps", "ore", () -> MapHighlight.tiles, MapHighlight::tiles);
 	act("Choose the highlighted tiles...", "ore", () -> MapTilesWindow.toggle(gui));
+	sw("Boats on the minimap", "ico", () -> MiniMap.boats, MiniMap::boats);
 	tab("Camera");
 	head("Camera", false);
 	cyc("Camera type", "eye", () -> (gui.map == null) ? "" : gui.map.camlabel(), () -> {if(gui.map != null) gui.map.nextcam();});
@@ -105,6 +106,8 @@ public class HlTools extends Widget {
 	head("Action menu", false);
 	sw("Show the action menu grid", "list", () -> HlOpts.showgrid, HlOpts::showgrid);
 	sw("Show the category the action hotkeys are in", "list", () -> HlOpts.menupath, HlOpts::menupath);
+	head("Flower menu", false);
+	sw("Flower menu as a numbered list", "list", () -> HlOpts.flowerlist, HlOpts::flowerlist);
 	head("Action bar", false);
 	sw("Pouches on the action bar", "inv", () -> HlOpts.barpouches, HlOpts::barpouches);
 	sw("Belt on the action bar", "stack", () -> HlOpts.barbelt, HlOpts::barbelt);
