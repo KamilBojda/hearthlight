@@ -64,6 +64,21 @@ public class Speedget extends Widget {
 	this.max = max;
     }
 
+    /* Hearthlight: the speed chosen in the tools is set once per login
+     * (not again when the game makes the widget anew, as on a horse). */
+    private static Object setfor = null;
+
+    protected void added() {
+	super.added();
+	int d = HlOpts.defspeed;
+	if((d >= 0) && (ui != null) && (ui.sess != setfor)) {
+	    setfor = ui.sess;
+	    int s = (max >= 0) ? Math.min(d, max) : d;
+	    if(s != cur)
+		set(s);
+	}
+    }
+
     public void draw(GOut g) {
 	int x = 0;
 	for(int i = 0; i < 4; i++) {

@@ -111,6 +111,10 @@ public class HlTools extends Widget {
 	head("Hotbars", false);
 	sw("Floating hotbar with keys F1\u2013F12", "window", () -> HlOpts.fbarkeys, HlOpts::fbarkeys);
 	sw("Floating hotbar without keys", "window", () -> HlOpts.fbarplain, HlOpts::fbarplain);
+	sw("Lock the floating hotbars in place", "lock", () -> HlOpts.fbarlock, HlOpts::fbarlock);
+	head("Movement", false);
+	val("Speed at login", "next", HlOpts::defspeedname,
+	    () -> HlOpts.defspeed(HlOpts.defspeed - 1), () -> HlOpts.defspeed(HlOpts.defspeed + 1));
 	tab("Combat");
 	head("Combat", false);
 	sw("Auto peace", "shield", () -> CombatHelpers.autopeace, CombatHelpers::autopeace);
@@ -141,6 +145,8 @@ public class HlTools extends Widget {
 	act("Light fire", "fire", () -> LightFire.run(gui));
 	act("Auto-pick nearby", "hand", () -> AutoPick.run(gui));
 	act("Refill all drinks", "drop", () -> DrinkRefill.run(gui));
+	act("Drink", "cup", () -> HlKeys.drink(gui));
+	act("Open or close the nearest gate", "home", () -> HlGate.run(gui));
 	act("Drop junk", "trash", () -> JunkDrop.run(gui));
 	act("Junk list...", "list", () -> JunkWindow.toggle(gui));
 	act("Timers...", "clock", () -> TimerWindow.toggle(gui));

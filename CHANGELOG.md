@@ -28,6 +28,15 @@ What Hearthlight changes compared to the official Haven & Hearth client
 - **Contents quality**: water jugs, waterskins, flasks, kuksas, buckets and
   other containers show the quality of what they hold instead of their own
   (Tools → Items) (#34).
+- **Speed at login**: choose crawl, walk, run or sprint in Tools →
+  Interface; it is set once when you log in (#23).
+- **Drink** hotkey: the game's own Drink action (Options → Keybindings,
+  Tools → Automation, palette) (#28).
+- **Gate** hotkey: opens or closes the nearest gate within 3 tiles, leaving
+  visitor gates alone, as KamiClient does (#27).
+- **Lock the floating hotbars**: right-click a bar's handle (or the switch
+  in Tools → Interface); locked bars show a padlock and cannot be dragged
+  or turned (#30).
 
 ### Changed
 - Stacks move the vanilla way: Shift+click and Ctrl+Shift+click send the

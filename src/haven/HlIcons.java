@@ -209,6 +209,14 @@ public class HlIcons {
 	}
 	case "check": g.draw(poly(0.22, 0.52, 0.42, 0.72, 0.8, 0.3)); break;
 	case "rotate": g.draw(new Arc2D.Double(0.2, 0.2, 0.6, 0.6, 90, 270, Arc2D.OPEN)); g.draw(poly(0.4, 0.1, 0.52, 0.2, 0.4, 0.3)); break;
+	case "lock": {	/* a padlock */
+	    g.draw(new Rectangle2D.Double(0.22, 0.46, 0.56, 0.4));
+	    g.draw(new Arc2D.Double(0.32, 0.14, 0.36, 0.44, 0, 180, Arc2D.OPEN));
+	    g.draw(new Line2D.Double(0.32, 0.36, 0.32, 0.46));
+	    g.draw(new Line2D.Double(0.68, 0.36, 0.68, 0.46));
+	    g.fill(new Ellipse2D.Double(0.45, 0.6, 0.1, 0.1));
+	    break;
+	}
 	default: {
 	    if(name.startsWith("moon")) {	/* the lit part of the moon by phase 0..7 */
 		int ph = Integer.parseInt(name.substring(4));

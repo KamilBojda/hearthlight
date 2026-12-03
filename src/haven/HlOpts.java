@@ -65,6 +65,16 @@ public class HlOpts {
 
     public static void fbarkeys(boolean v) {fbarkeys = v; Utils.setprefb("hl-fbarkeys", v);}
     public static void fbarplain(boolean v) {fbarplain = v; Utils.setprefb("hl-fbarplain", v);}
+    /* Locked floating hotbars can be neither dragged nor turned. */
+    public static volatile boolean fbarlock = Utils.getprefb("hl-fbarlock", false);
+    public static void fbarlock(boolean v) {fbarlock = v; Utils.setprefb("hl-fbarlock", v);}
+
+    /* The speed set when logging in (0 crawl to 3 sprint, clipped to what
+     * the character may use), or -1 for the game's own choice. */
+    public static final String[] speednames = {"Crawl", "Walk", "Run", "Sprint"};
+    public static volatile int defspeed = Utils.getprefi("hl-defspeed", -1);
+    public static void defspeed(int v) {defspeed = Utils.clip(v, -1, 3); Utils.setprefi("hl-defspeed", defspeed);}
+    public static String defspeedname() {return((defspeed < 0) ? "Game's choice" : speednames[defspeed]);}
 
     public static void barpouches(boolean v) {barpouches = v; Utils.setprefb("hl-barpouches", v);}
     public static void barbelt(boolean v) {barbelt = v; Utils.setprefb("hl-barbelt", v);}

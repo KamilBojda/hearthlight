@@ -75,16 +75,21 @@ public class HlFloatBar extends GameUI.Belt {
 	/* The handle: a grip of dots. */
 	Coord hc = along(0, 0), hs = handlesz();
 	HlDraw.field(g, hc, hs, HlTheme.field, (dm != null) ? HlTheme.accent : HlTheme.slotedge, 3);
-	g.chcolor(HlTheme.dim);
-	int d = Math.max(2, UI.scale(2)), sp = UI.scale(5);
 	Coord mid = hc.add(hs.div(2));
-	for(int a = -1; a <= 1; a++) {
-	    for(int b = -1; b <= 0; b++) {
-		Coord o = vert ? Coord.of((a * sp) - (d / 2), (b * sp) + (sp / 2) - (d / 2)) : Coord.of((b * sp) + (sp / 2) - (d / 2), (a * sp) - (d / 2));
-		g.frect(mid.add(o), Coord.of(d, d));
+	if(HlOpts.fbarlock) {
+	    /* Locked: a padlock instead of the grip. */
+	    HlIcons.draw(g, "lock", mid, UI.scale(13), HlTheme.dim);
+	} else {
+	    g.chcolor(HlTheme.dim);
+	    int d = Math.max(2, UI.scale(2)), sp = UI.scale(5);
+	    for(int a = -1; a <= 1; a++) {
+		for(int b = -1; b <= 0; b++) {
+		    Coord o = vert ? Coord.of((a * sp) - (d / 2), (b * sp) + (sp / 2) - (d / 2)) : Coord.of((b * sp) + (sp / 2) - (d / 2), (a * sp) - (d / 2));
+		    g.frect(mid.add(o), Coord.of(d, d));
+		}
 	    }
+	    g.chcolor();
 	}
-	g.chcolor();
 	for(int i = 0; i < N; i++) {
 	    int slot = (page * 12) + i;
 	    Coord c = slotc(i);
@@ -100,7 +105,7 @@ public class HlFloatBar extends GameUI.Belt {
 	    }
 	}
 	Coord rc = rotc(), rs = rotsz();
-	HlIcons.draw(g, "rotate", rc.add(rs.div(2)), UI.scale(13), HlTheme.dim);
+	HlIcons.draw(g, "rotate", rc.add(rs.div(2)), UI.scale(13), HlOpts.fbarlock ? HlTheme.faint : HlTheme.dim);
 	super.draw(g);
     }
 
@@ -120,7 +125,12 @@ public class HlFloatBar extends GameUI.Belt {
 
     public boolean mousedown(MouseDownEvent ev) {
 	if(ev.c.isect(along(0, 0), handlesz())) {
-	    if(ev.b == 1) {
+	    if(ev.b == 3) {
+		/* Right-click the handle to lock or unlock the bars. */
+		HlOpts.fbarlock(!HlOpts.fbarlock);
+		return(true);
+	    }
+	    if((ev.b == 1) && !HlOpts.fbarlock) {
 		dm = ui.grabmouse(this);
 		doff = ev.c;
 		moved = false;
@@ -130,7 +140,7 @@ public class HlFloatBar extends GameUI.Belt {
 	    return(true);
 	}
 	if(ev.c.isect(rotc(), rotsz())) {
-	    if(ev.b == 1)
+	    if((ev.b == 1) && !HlOpts.fbarlock)
 		rotate();
 	    return(true);
 	}
@@ -162,9 +172,10 @@ public class HlFloatBar extends GameUI.Belt {
 
     public Object tooltip(Coord c, Widget prev) {
 	if(c.isect(along(0, 0), handlesz()))
-	    return("Drag to move (belt page " + (page + 1) + ")");
+	    return(HlOpts.fbarlock ? ("Locked; right-click to unlock (belt page " + (page + 1) + ")")
+		   : ("Drag to move; right-click to lock (belt page " + (page + 1) + ")"));
 	if(c.isect(rotc(), rotsz()))
-	    return(vert ? "Lay the bar across" : "Stand the bar up");
+	    return(HlOpts.fbarlock ? "Locked" : vert ? "Lay the bar across" : "Stand the bar up");
 	return(super.tooltip(c, prev));
     }
 

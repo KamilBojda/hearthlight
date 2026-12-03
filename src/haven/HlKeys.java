@@ -19,6 +19,13 @@ public class HlKeys {
     public static final KeyBinding kb_book = KeyBinding.get("client-recipebook", KeyMatch.nil);
     public static final KeyBinding kb_timers = KeyBinding.get("client-timers", KeyMatch.nil);
     public static final KeyBinding kb_quality = KeyBinding.get("client-quality", KeyMatch.nil);
+    public static final KeyBinding kb_drink = KeyBinding.get("hl-drink", KeyMatch.nil);
+    public static final KeyBinding kb_gate = KeyBinding.get("hl-gate", KeyMatch.nil);
+
+    /* The game's own Drink action: drinks from a container at hand. */
+    public static void drink(GameUI gui) {
+	gui.wdgmsg("act", "drink");
+    }
 
     public static void nextcam(GameUI gui) {
 	if(gui.map == null)
@@ -80,6 +87,10 @@ public class HlKeys {
 	    DrinkRefill.run(gui);
 	} else if(kb_dropjunk.key().match(ev)) {
 	    JunkDrop.run(gui);
+	} else if(kb_drink.key().match(ev)) {
+	    drink(gui);
+	} else if(kb_gate.key().match(ev)) {
+	    HlGate.run(gui);
 	} else if(kb_autodrink.key().match(ev)) {
 	    AutoDrink.enabled(!AutoDrink.enabled);
 	    gui.ui.msg("Auto drink: " + (AutoDrink.enabled ? "on" : "off") + ".", Color.WHITE, null);
