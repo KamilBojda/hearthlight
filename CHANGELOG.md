@@ -45,6 +45,12 @@ What Hearthlight changes compared to the official Haven & Hearth client
   with the game's building icons (Tools → World) (#29).
 - **Flower menu as a list**: the options in numbered rows at the cursor;
   click one or press its number (Tools → Interface) (#24).
+- **Smaller objects**: cupboards and walls (palisades, brick walls) lower,
+  trees and bushes smaller, from 10% to 100% (Tools → World → Objects), as
+  KamiClient does (#22).
+- **Cupboard parchments on top**: the parchment of a cupboard set on its
+  top instead of the door, so nobody standing in front hides it (Tools →
+  World; for cupboards loaded after switching it on) (#21).
 
 ### Changed
 - Stacks move the vanilla way: Shift+click and Ctrl+Shift+click send the

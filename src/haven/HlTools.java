@@ -91,6 +91,13 @@ public class HlTools extends Widget {
 	sw("Speed pad rings", "ring", () -> Auras.speed, v -> Auras.set("speed", v));
 	sw("Rabbit rings", "ring", () -> Auras.rabbit, v -> Auras.set("rabbit", v));
 	sw("Critter rings", "ring", () -> Auras.critter, v -> Auras.set("critter", v));
+	head("Objects", false);
+	for(int i = 0; i < HlScale.kinds.length; i++) {
+	    final int k = i;
+	    val(HlScale.kindnames[i], "tree", () -> HlScale.pct(k) + "%",
+		() -> HlScale.pct(k, HlScale.pct(k) - 10), () -> HlScale.pct(k, HlScale.pct(k) + 10));
+	}
+	sw("Cupboard parchments on top (after a reload)", "list", () -> HlScale.decaltop, HlScale::decaltop);
 	head("Maps", false);
 	sw("Chunk grid on the maps", "grid", () -> MapHighlight.grid, MapHighlight::grid);
 	sw("View distance on the maps", "eye", () -> MapHighlight.view, MapHighlight::view);

@@ -81,6 +81,7 @@ public class StaticSprite extends Sprite {
     }
 
     public void added(RenderTree.Slot slot) {
+	HlScale.decaladded(this, slot);
 	for(RenderTree.Node p : parts)
 	    slot.add(p);
     }
