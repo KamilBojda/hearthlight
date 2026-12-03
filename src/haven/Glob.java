@@ -341,6 +341,14 @@ public class Glob {
 	return(((MapView)((PView.WidgetContext)st.get(RenderContext.slot)).widget()).amblight);
     }
 
+    /* Hearthlight: the attribute of that name if the server has sent it,
+     * without making an empty one. */
+    public CAttr findcattr(String nm) {
+	synchronized(cattr) {
+	    return(cattr.get(nm));
+	}
+    }
+
     public CAttr getcattr(String nm) {
 	synchronized(cattr) {
 	    CAttr a = cattr.get(nm);

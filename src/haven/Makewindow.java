@@ -538,10 +538,12 @@ public class Makewindow extends Widget {
 	if(HlOpts.expbook)
 	    learnrecipes();
 	Coord want = basesz;
+	if(rowend > want.x)
+	    want = Coord.of(rowend, want.y);
 	if(infoopen) {
 	    Tex t = infotex();
 	    if(t != null)
-		want = Coord.of(Math.max(basesz.x, t.sz().x), infoy() + t.sz().y + UI.scale(6));
+		want = Coord.of(Math.max(want.x, t.sz().x), infoy() + t.sz().y + UI.scale(6));
 	}
 	if(!sz.equals(want))
 	    resize(want);
@@ -578,13 +580,39 @@ public class Makewindow extends Widget {
 	    x += qmodl.sz().x + UI.scale(5);
 	    x = Math.max(x, xoff);
 	    qmx = x;
+	    /* Hearthlight: each ability's value beside it, and the softcap,
+	     * the geometric mean of them (as KamiClient works it out). */
+	    double prod = 1;
+	    int n = 0;
+	    List<Area> hits = new ArrayList<>();
 	    for(Indir<Resource> qm : qmod) {
 		try {
 		    Tex t = qmicon(qm);
+		    int x0 = x;
 		    g.image(t, new Coord(x, qmy));
 		    x += t.sz().x + UI.scale(1);
+		    Glob.CAttr a = attrof(qm);
+		    if(a != null) {
+			Tex v = valtex(a);
+			g.aimage(v, new Coord(x + UI.scale(1), qmy + (qmodsz.y / 2)), 0, 0.5);
+			x += v.sz().x + UI.scale(6);
+			prod *= a.comp;
+			n++;
+		    }
+		    hits.add(Area.sized(Coord.of(x0, qmy), Coord.of(x - x0, qmodsz.y)));
 		} catch(Loading l) {
+		    hits.add(Area.sized(Coord.of(x, qmy), Coord.z));	/* keeps the places of the rest */
 		}
+	    }
+	    qmhits = hits;
+	    if(n > 0) {
+		Tex st = softtex(Math.pow(prod, 1.0 / n));
+		softx = x + UI.scale(4);
+		g.aimage(st, new Coord(softx, qmy + (qmodsz.y / 2)), 0, 0.5);
+		softw = st.sz().x;
+		x = softx + softw;
+	    } else {
+		softw = 0;
 	    }
 	    x += UI.scale(25);
 	}
@@ -603,6 +631,7 @@ public class Makewindow extends Widget {
 	    }
 	    x += UI.scale(25);
 	}
+	rowend = x - UI.scale(25) + UI.scale(6);
 	super.draw(g);
 	if(infoopen) {
 	    Tex t = infotex();
@@ -611,18 +640,58 @@ public class Makewindow extends Widget {
 	}
     }
 
-    private int qmx, toolx;
+    private int qmx, toolx, rowend = 0, softx = 0, softw = 0;
+    private List<Area> qmhits = Collections.emptyList();
+
+    /* The character's ability a quality icon stands for. */
+    private Glob.CAttr attrof(Indir<Resource> qm) {
+	if((ui == null) || (ui.sess == null))
+	    return(null);
+	Glob.CAttr a = ui.sess.glob.findcattr(qm.get().basename());
+	return(((a != null) && (a.comp > 0)) ? a : null);
+    }
+
+    private final Map<String, Tex> valtexs = new HashMap<>();
+    private Tex valtex(Glob.CAttr a) {
+	String key = a.comp + "/" + a.base;
+	Tex t = valtexs.get(key);
+	if(t == null) {
+	    Color col = (a.comp > a.base) ? new Color(128, 255, 128) : (a.comp < a.base) ? new Color(255, 128, 128) : HlTheme.text;
+	    valtexs.put(key, t = new TexI(HlTheme.body.render(Integer.toString(a.comp), col).img));
+	}
+	return(t);
+    }
+
+    private String softstr = null;
+    private Tex softtex = null;
+    private Tex softtex(double v) {
+	String s = String.format("Softcap %.1f", v);
+	if(!s.equals(softstr)) {
+	    if(softtex != null)
+		softtex.dispose();
+	    softtex = new TexI(HlTheme.bold.render(s, HlTheme.hot).img);
+	    softstr = s;
+	}
+	return(softtex);
+    }
+
     public Object tooltip(Coord mc, Widget prev) {
 	Spec tspec = null;
 	Coord c;
 	if(!qmod.isEmpty()) {
-	    c = new Coord(qmx, qmy);
-	    for(Indir<Resource> qm : qmod) {
-		Coord tsz = qmicon(qm).sz();
-		if(mc.isect(c, tsz))
-		    return(qm.get().flayer(Resource.tooltip).t);
-		c = c.add(tsz.x + UI.scale(1), 0);
+	    List<Area> hits = qmhits;
+	    for(int i = 0; (i < qmod.size()) && (i < hits.size()); i++) {
+		if(hits.get(i).contains(mc)) {
+		    Indir<Resource> qm = qmod.get(i);
+		    String nm = qm.get().flayer(Resource.tooltip).t;
+		    Glob.CAttr a = attrof(qm);
+		    if(a == null)
+			return(nm);
+		    return(nm + ": " + a.comp + ((a.comp != a.base) ? (" (base " + a.base + ")") : ""));
+		}
 	    }
+	    if((softw > 0) && mc.isect(Coord.of(softx, qmy), Coord.of(softw, qmodsz.y)))
+		return("Softcap: the geometric mean of the abilities this recipe uses");
 	}
 	if(!tools.isEmpty()) {
 	    c = new Coord(toolx, qmy);

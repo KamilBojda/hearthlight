@@ -26,6 +26,9 @@ What Hearthlight changes compared to the official Haven & Hearth client
   it (eye button, Tools → World, palette) (#14).
 - **Sorting** a full inventory sorts the single-slot items and leaves the
   larger ones where they are (#16).
+- **Softcap when crafting**: the crafting panel shows your value of each
+  ability the recipe's quality depends on (green when raised, red when
+  lowered) and the softcap, their geometric mean, as KamiClient does (#31).
 - **Map highlights**: the tiles to highlight are listed in categories (ores,
   rocks, natural ground, paving), as KamiClient lists them, so ores can be
   chosen before you have found them; search spans every category.
