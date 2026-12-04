@@ -75,7 +75,8 @@ section="$(awk -v v="$base" '
 	echo "$section"
     else
 	echo "### Changes since ${last:-the start}"
-	git log --no-merges --format='- %s' ${last:+$last..}HEAD
+	# Notes name no other clients.
+	git log --no-merges --format='- %s' ${last:+$last..}HEAD | sed -E 's/, as KamiClient( has| does)?//; s/^- KamiClient ports: /- /' 
     fi
     echo
     echo "Report problems in [Issues](https://github.com/KamilBojda/hearthlight/issues)."
