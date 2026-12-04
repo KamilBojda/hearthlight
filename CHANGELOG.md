@@ -20,18 +20,17 @@ What Hearthlight changes compared to the official Haven & Hearth client
 - **Progress**: the percentage over the hourglass (#11).
 - **Smelting times on items**: ore in an ore smelter or stack furnace and
   bars in a finery forge show the time left along the bottom of the icon
-  (55 min, 41¼ for well-mined ore, 9 for bars, as KamiClient counts them)
-  (Tools → Items).
-- **View distance** on the full map and the minimap, as KamiClient draws
-  it (eye button, Tools → World, palette) (#14).
+  (55 min, 41¼ for well-mined ore, 9 for bars) (Tools → Items).
+- **View distance** on the full map and the minimap (eye button, Tools →
+  World, palette) (#14).
 - **Sorting** a full inventory sorts the single-slot items and leaves the
   larger ones where they are (#16).
 - **Softcap when crafting**: the crafting panel shows your value of each
   ability the recipe's quality depends on (green when raised, red when
-  lowered) and the softcap, their geometric mean, as KamiClient does (#31).
+  lowered) and the softcap, their geometric mean (#31).
 - **Map highlights**: the tiles to highlight are listed in categories (ores,
-  rocks, natural ground, paving), as KamiClient lists them, so ores can be
-  chosen before you have found them; search spans every category.
+  rocks, natural ground, paving), so ores can be chosen before you have
+  found them; search spans every category.
 - **Wear bar** down the left edge of item icons: the durability left,
   green through yellow and orange to red (Tools → Items) (#32).
 - **Contents quality**: water jugs, waterskins, flasks, kuksas, buckets and
@@ -42,12 +41,12 @@ What Hearthlight changes compared to the official Haven & Hearth client
 - **Drink** hotkey: the game's own Drink action (Options → Keybindings,
   Tools → Automation, palette) (#28).
 - **Gate** hotkey: opens or closes the nearest gate within 3 tiles, leaving
-  visitor gates alone, as KamiClient does (#27).
+  visitor gates alone (#27).
 - **Lock the floating hotbars**: right-click a bar's handle (or the switch
   in Tools → Interface); locked bars show a padlock and cannot be dragged
   or turned (#30).
-- **Cheese racks**: the stage of each tray over its own shelf, as KamiClient
-  shows it, in place of the summary over the rack (#25).
+- **Cheese racks**: the stage of each tray over its own shelf, in place of
+  the summary over the rack (#25).
 - **Shearable animals**: shears over tame animals that have their fleece
   (Tools → Object info) (#26).
 - **Boats on the minimap**: rowboats, dugouts, coracles, snekkjas and knarrs
@@ -55,12 +54,11 @@ What Hearthlight changes compared to the official Haven & Hearth client
 - **Flower menu as a list**: the options in numbered rows at the cursor;
   click one or press its number (Tools → Interface) (#24).
 - **Smaller objects**: cupboards and walls (palisades, brick walls) lower,
-  trees and bushes smaller, from 10% to 100% (Tools → World → Objects), as
-  KamiClient does (#22).
+  trees and bushes smaller, from 10% to 100% (Tools → World → Objects)
+  (#22).
 - **Cupboard parchments on top**: the parchment of a cupboard set on its
   top instead of the door, so nobody standing in front hides it (Tools →
   World; for cupboards loaded after switching it on) (#21).
-
 - **Chat**: "[Me]" before your own lines, and a switch for the time
   before every line (Tools → Interface → Chat) (#42).
 - **Cupboard parchments stay on**: clicking a cupboard's parchment works on
@@ -88,10 +86,9 @@ What Hearthlight changes compared to the official Haven & Hearth client
   whale parts or dead and knocked-out animals (#20).
 - Pickling brains (and other curiosities with a progress meter outside the
   study) no longer show the study time. Items with a progress meter outside
-  the study show the percentage in place of the circle, as KamiClient does
-  (Tools → Items) (#33).
-- Cheese rack labels show: the tray on each shelf is read the way
-  KamiClient reads it (the field holding it is not public); the gate
+  the study show the percentage in place of the circle (Tools → Items)
+  (#33).
+- Cheese rack labels show (the tray on each shelf was not found); the gate
   hotkey now also tells visitor gates apart (#39).
 - Auto drink also drinks during other actions, and waits while a drink is
   still raising the stamina (#40).
