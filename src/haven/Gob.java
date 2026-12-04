@@ -438,6 +438,7 @@ public class Gob implements RenderTree.Node, Sprite.Owner, Skeleton.ModOwner, Eq
 	    virtual = true;
 	setattr(new ObjInfo(this));
 	setupmods.add(new HlScale(this));
+	setupmods.add(new HlReady(this));
     }
 
     public Gob(Glob glob, Coord2d c) {

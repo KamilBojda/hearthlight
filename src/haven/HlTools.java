@@ -99,6 +99,11 @@ public class HlTools extends Widget {
 	}
 	sw("Cupboard parchments on top (after a reload)", "list", () -> HlScale.decaltop, HlScale::decaltop);
 	sw("Clicks leave cupboard parchments on (Shift+right-click takes one)", "list", () -> HlScale.keepdecals, HlScale::keepdecals);
+	head("Finished objects", false);
+	sw("Tint objects that have finished", "check", () -> HlReady.done, HlReady::done);
+	cyc("Finished colour", "check", () -> HlReady.colnames[HlReady.donecol], HlReady::nextdonecol);
+	sw("Tint objects still working", "clock", () -> HlReady.work, HlReady::work);
+	cyc("Working colour", "clock", () -> HlReady.colnames[HlReady.workcol], HlReady::nextworkcol);
 	head("Maps", false);
 	sw("Chunk grid on the maps", "grid", () -> MapHighlight.grid, MapHighlight::grid);
 	sw("View distance on the maps", "eye", () -> MapHighlight.view, MapHighlight::view);
@@ -170,6 +175,7 @@ public class HlTools extends Widget {
 	sw("Quality in tier colours", "info", () -> ItemQuality.colored, ItemQuality::colored);
 	sw("Quality of the contents on containers", "info", () -> ItemQuality.contq, ItemQuality::contq);
 	sw("Wear bar on item icons", "info", () -> HlWear.show, HlWear::show);
+	sw("Amounts on item icons (kg, litres)", "info", () -> HlAmount.show, HlAmount::show);
 	for(int i = 0; i < ItemQuality.thr.length; i++) {
 	    final int ti = i;
 	    val(ItemQuality.tiernames[i + 1] + " from quality", "info", () -> Integer.toString(ItemQuality.thr[ti]),

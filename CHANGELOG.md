@@ -64,6 +64,13 @@ What Hearthlight changes compared to the official Haven & Hearth client
 - **Cupboard parchments stay on**: clicking a cupboard's parchment works on
   the cupboard; Shift+right-click still takes the parchment off (Tools →
   World, on by default) (#43).
+- **Finished objects tinted**: drying frames, tanning tubs, ore smelters,
+  stack furnaces and beehives take a colour when there is something to
+  collect, and optionally another while they work; both colours can be
+  chosen (Tools → World → Finished objects) (#45).
+- **Amounts on item icons**: the amount an item's info gives (kg of ash,
+  cave dust, salt or flour, litres in a bucket) in its corner (Tools →
+  Items) (#46).
 
 ### Changed
 - The speed row answers at once: the step you pick shows before the

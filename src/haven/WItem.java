@@ -145,6 +145,13 @@ public class WItem extends Widget implements DTarget {
 	    GItem.InfoOverlay<?>[] ret = buf.toArray(new GItem.InfoOverlay<?>[0]);
 	    return(() -> ret);
 	});
+    /* Hearthlight: an amount the item's info tells (0.40 kg of ash, 10.00 l
+     * in a bucket), along the bottom right where a stack's number goes. */
+    public final AttrCache<Tex> amount = new AttrCache<>(this::info, info -> {
+	    String s = HlAmount.of(info);
+	    Tex t = (s == null) ? null : new TexI(Utils.outline2(Text.render(s, java.awt.Color.WHITE).img, java.awt.Color.BLACK));
+	    return(() -> t);
+	});
     public final AttrCache<Double> itemmeter = new AttrCache<>(this::info, AttrCache.map1(GItem.MeterInfo.class, minf -> minf::meter));
 
     private Widget contparent() {
@@ -186,6 +193,14 @@ public class WItem extends Widget implements DTarget {
 		ItemQuality.draw(g, sz, item);
 	    if(HlWear.show)
 		HlWear.draw(g, sz, item);
+	    if(HlAmount.show && (item.num < 0)) {
+		try {
+		    Tex at = amount.get();
+		    if(at != null)
+			g.aimage(at, sz, 1, 1);
+		} catch(Loading l) {
+		}
+	    }
 	    Double meter = (item.meter > 0) ? Double.valueOf(item.meter / 100.0) : itemmeter.get();
 	    if((meter != null) && (meter > 0)) {
 		boolean study = item.instudy();
