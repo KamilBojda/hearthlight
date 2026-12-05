@@ -599,6 +599,13 @@ public class FightWnd extends Widget {
 	wdgmsg("use", n);
     }
 
+    /* Hearthlight: a saved deck's name, or null when it is unused. */
+    public String deckname(int n) {
+	if((n < 0) || (n >= nsave) || (saves[n] == null) || (saves[n] == unused))
+	    return(null);
+	return(saves[n].text);
+    }
+
     private Text unused = new Text.Foundry(attrf.font.deriveFont(java.awt.Font.ITALIC)).aa(true).render("Unused save");
     public FightWnd(int nsave, int nact, int max) {
 	super(Coord.z);

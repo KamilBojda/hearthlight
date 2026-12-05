@@ -19,6 +19,16 @@ What Hearthlight changes compared to the official Haven & Hearth client
   walks there, and Ctrl+click drops the item (Settings → Items).
 - **Flat terrain**: the ground drawn level, cliffs as low walls (Tools →
   Quick, Settings → World, palette).
+- **Combat deck hotkeys**: switch to saved deck 1 to 5 with a key
+  (Options → Keybindings, palette).
+- **Mount the nearest horse**: whistles the nearest free tame horse over
+  when it is far, then mounts it (Tools → Actions, Options → Keybindings,
+  palette).
+- **Names on the maps**: names under map markers, and the names of party
+  members, kept when they are out of sight (Settings → World).
+- **Dewy lady's mantle**: the status strip shows the real time left while
+  it can be picked, and optionally when it comes next (Settings →
+  Interface); its tooltip tells the real time left in the season.
 
 ## 0.2.0 — 2026-12-05
 

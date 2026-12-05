@@ -21,6 +21,26 @@ public class HlKeys {
     public static final KeyBinding kb_quality = KeyBinding.get("client-quality", KeyMatch.nil);
     public static final KeyBinding kb_drink = KeyBinding.get("hl-drink", KeyMatch.nil);
     public static final KeyBinding kb_gate = KeyBinding.get("hl-gate", KeyMatch.nil);
+    public static final KeyBinding kb_mount = KeyBinding.get("hl-mount", KeyMatch.nil);
+    public static final KeyBinding[] kb_deck = new KeyBinding[5];
+    static {
+	for(int i = 0; i < kb_deck.length; i++)
+	    kb_deck[i] = KeyBinding.get("hl-deck" + (i + 1), KeyMatch.nil);
+    }
+
+    /* Switch to a saved combat deck (as choosing it in the character
+     * sheet's Martial Arts does). */
+    public static void deck(GameUI gui, int n) {
+	FightWnd f = (gui.chrwdg == null) ? null : gui.chrwdg.fight;
+	String nm = (f == null) ? null : f.deckname(n);
+	if(nm == null) {
+	    gui.error("Combat deck " + (n + 1) + " is not saved.");
+	    return;
+	}
+	f.load(n);
+	f.use(n);
+	gui.ui.msg("Deck: " + nm + ".", Color.WHITE, null);
+    }
 
     /* The game's own Drink action: drinks from a container at hand. */
     public static void drink(GameUI gui) {
@@ -91,10 +111,18 @@ public class HlKeys {
 	    drink(gui);
 	} else if(kb_gate.key().match(ev)) {
 	    HlGate.run(gui);
+	} else if(kb_mount.key().match(ev)) {
+	    HlMount.run(gui);
 	} else if(kb_autodrink.key().match(ev)) {
 	    AutoDrink.enabled(!AutoDrink.enabled);
 	    gui.ui.msg("Auto drink: " + (AutoDrink.enabled ? "on" : "off") + ".", Color.WHITE, null);
 	} else {
+	    for(int i = 0; i < kb_deck.length; i++) {
+		if(kb_deck[i].key().match(ev)) {
+		    deck(gui, i);
+		    return(true);
+		}
+	    }
 	    return(false);
 	}
 	return(true);

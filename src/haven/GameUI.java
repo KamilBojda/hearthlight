@@ -371,6 +371,11 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	l.add(new HlPalette.Command("Mine support coverage", "home", "Toggle", () -> HlCover.on(!HlCover.on)));
 	l.add(new HlPalette.Command("Drink", "cup", "Tool", () -> HlKeys.drink(this)));
 	l.add(new HlPalette.Command("Open or close the nearest gate", "home", "Tool", () -> HlGate.run(this)));
+	l.add(new HlPalette.Command("Mount the nearest horse", "next", "Tool", () -> HlMount.run(this)));
+	for(int i = 0; i < HlKeys.kb_deck.length; i++) {
+	    final int d = i;
+	    l.add(new HlPalette.Command("Combat deck " + (i + 1), "sword", "Combat", () -> HlKeys.deck(this, d)));
+	}
 	l.add(new HlPalette.Command("Quality on items", "info", "Toggle", () -> {
 		    ItemQuality.set(!ItemQuality.show);
 		    ui.msg("Item quality: " + (ItemQuality.show ? "shown" : "hidden") + ".", Color.WHITE, null);
@@ -1521,6 +1526,7 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	AutoDrink.tick(this);
 	HlCover.tick(this);
 	LightFire.tick(this);
+	HlMount.tick(this);
 	AutoPick.tick(this);
 	JunkDrop.tick(this);
 	DrinkRefill.tick(this);

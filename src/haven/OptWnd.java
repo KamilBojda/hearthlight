@@ -625,6 +625,9 @@ public class OptWnd extends Window {
 	    y = addbtn(cont, "Drink", HlKeys.kb_drink, y);
 	    y = addbtn(cont, "Toggle auto drink", HlKeys.kb_autodrink, y);
 	    y = addbtn(cont, "Open or close the nearest gate", HlKeys.kb_gate, y);
+	    y = addbtn(cont, "Mount the nearest horse", HlKeys.kb_mount, y);
+	    for(int i = 0; i < HlKeys.kb_deck.length; i++)
+		y = addbtn(cont, "Combat deck " + (i + 1), HlKeys.kb_deck[i], y);
 	    y = addbtn(cont, "Crafting window", HlKeys.kb_craftwin, y);
 	    y = addbtn(cont, "Recipe book (experimental)", HlKeys.kb_book, y);
 	    y = addbtn(cont, "Timers", HlKeys.kb_timers, y);

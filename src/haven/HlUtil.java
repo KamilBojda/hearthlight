@@ -132,6 +132,22 @@ public class HlUtil {
 	return((o instanceof Sprite) ? (Sprite)o : null);
     }
 
+    /* The name of a player you know (their kin info, from the game's own
+     * code), or null. */
+    public static String kinname(Gob g) {
+	if(g == null)
+	    return(null);
+	synchronized(g) {
+	    for(GAttrib a : g.attr.values()) {
+		if(a.getClass().getSimpleName().equals("KinInfo")) {
+		    Object n = fieldval(a, "name");
+		    return((n instanceof String) && !((String)n).isEmpty() ? (String)n : null);
+		}
+	    }
+	}
+	return(null);
+    }
+
     /* The resource name of an object, or null if it has none or is loading. */
     public static String resname(Gob g) {
 	Drawable d = g.getattr(Drawable.class);

@@ -573,6 +573,8 @@ public class MiniMap extends Widget {
 	    try {
 		icon().draw(g, c);
 	    } catch(Loading l) {}
+	    if(markernames && (m.nm != null) && !m.nm.isEmpty())
+		g.aimage(label(m.nm, java.awt.Color.WHITE), c.add(0, UI.scale(9)), 0.5, 0.0);
 	}
 
 	private int tseq = -1;
@@ -915,7 +917,45 @@ public class MiniMap extends Widget {
 		g.chcolor(m.col.getRed(), m.col.getGreen(), m.col.getBlue(), 255);
 		g.rotimage(plp, p2c(ppc), plp.sz().div(2), -m.geta() - (Math.PI / 2));
 		g.chcolor();
+		if(partynames) {
+		    String nm = HlUtil.kinname(m.getgob());
+		    if(nm != null)
+			partyname.put(m.gobid, nm);
+		    else
+			nm = partyname.get(m.gobid);
+		    if(nm != null)
+			g.aimage(label(nm, m.col), p2c(ppc).add(0, UI.scale(10)), 0.5, 0.0);
+		}
 	    } catch(Loading l) {}
+	}
+    }
+
+    /* Hearthlight: names under map markers and party members. Party
+     * members keep the name last seen, when they are out of sight. */
+    public static volatile boolean markernames = Utils.getprefb("hl-mapmarknames", false);
+    public static volatile boolean partynames = Utils.getprefb("hl-mappartynames", true);
+    public static void markernames(boolean v) {markernames = v; Utils.setprefb("hl-mapmarknames", v);}
+    public static void partynames(boolean v) {partynames = v; Utils.setprefb("hl-mappartynames", v);}
+    private static final Map<Long, String> partyname = new HashMap<>();
+    private static final Map<String, Tex> labels = new LinkedHashMap<String, Tex>(64, 0.75f, true) {
+	    protected boolean removeEldestEntry(Map.Entry<String, Tex> e) {
+		if(size() > 300) {
+		    e.getValue().dispose();
+		    return(true);
+		}
+		return(false);
+	    }
+	};
+
+    static Tex label(String text, java.awt.Color col) {
+	String key = col.getRGB() + ":" + text;
+	synchronized(labels) {
+	    Tex t = labels.get(key);
+	    if(t == null) {
+		java.awt.Color c = new java.awt.Color(Math.max(col.getRed(), 90), Math.max(col.getGreen(), 90), Math.max(col.getBlue(), 90));
+		labels.put(key, t = new TexI(Utils.outline2(HlTheme.label.render(text, c).img, java.awt.Color.BLACK)));
+	    }
+	    return(t);
 	}
     }
 

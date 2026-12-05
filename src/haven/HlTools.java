@@ -126,6 +126,7 @@ public class HlTools extends Widget {
 	act("Refill all drinks", "drop", () -> DrinkRefill.run(gui));
 	act("Drink", "cup", () -> HlKeys.drink(gui));
 	act("Open or close the nearest gate", "home", () -> HlGate.run(gui));
+	act("Mount the nearest horse", "next", () -> HlMount.run(gui));
 	act("Drop junk", "trash", () -> JunkDrop.run(gui));
 	act("Clear damage numbers now", "x", DamageNumbers::clearall);
 	head("Windows", false);
@@ -177,6 +178,8 @@ public class HlTools extends Widget {
 	sw("View distance on the maps", "eye", () -> MapHighlight.view, MapHighlight::view);
 	sw("Highlight chosen tiles on the maps", "ore", () -> MapHighlight.tiles, MapHighlight::tiles);
 	sw("Boats on the minimap", "ico", () -> MiniMap.boats, MiniMap::boats);
+	sw("Names under map markers", "ico", () -> MiniMap.markernames, MiniMap::markernames);
+	sw("Names of party members on the maps", "bud", () -> MiniMap.partynames, MiniMap::partynames);
 	tab("Object info");
 	head("Object information", false);
 	sw("Object information", "info", () -> ObjInfo.enabled, ObjInfo::enabled);
@@ -228,6 +231,8 @@ public class HlTools extends Widget {
 	sw("Floating hotbar with keys F1\u2013F12", "window", () -> HlOpts.fbarkeys, HlOpts::fbarkeys);
 	sw("Floating hotbar without keys", "window", () -> HlOpts.fbarplain, HlOpts::fbarplain);
 	sw("Lock the floating hotbars in place", "lock", () -> HlOpts.fbarlock, HlOpts::fbarlock);
+	head("Status strip", false);
+	sw("Always show when dewy mantle comes", "sun", () -> HlStatus.dewyalways, HlStatus::dewyalways);
 	head("Movement", false);
 	val("Speed at login", "next", HlOpts::defspeedname,
 	    () -> HlOpts.defspeed(HlOpts.defspeed - 1), () -> HlOpts.defspeed(HlOpts.defspeed + 1));
