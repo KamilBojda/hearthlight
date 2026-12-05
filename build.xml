@@ -272,6 +272,23 @@
     </jar>
   </target>
 
+  <!-- Tests of Hearthlight's own logic (test/): "ant test". -->
+  <target name="test" depends="hafen-client, launcher">
+    <mkdir dir="build/test-classes" />
+    <path id="test-classpath">
+      <pathelement path="build/classes" />
+      <pathelement path="build/launcher-classes" />
+      <pathelement path="build/test-classes" />
+      <fileset dir="lib" includes="**/*.jar" />
+    </path>
+    <javac srcdir="test" destdir="build/test-classes" includeantruntime="no" debug="on" encoding="UTF-8" classpathref="test-classpath">
+      <compilerarg value="-proc:none" />
+    </javac>
+    <java classname="haven.HlTests" fork="true" failonerror="true" classpathref="test-classpath">
+      <jvmarg value="-Djava.awt.headless=true" />
+    </java>
+  </target>
+
   <target name="deftgt" depends="jars, opt/panama, bin" />
 
   <target name="run" depends="bin">

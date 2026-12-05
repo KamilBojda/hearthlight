@@ -82,6 +82,11 @@ public class ContainerStacker {
 	finish("Stacking stopped.");
     }
 
+    /* Quietly, when the inventory goes away. */
+    void quit() {
+	finish(null);
+    }
+
     private void finish(String err) {
 	inv.stackdone();
 	HlTasks.end(NAME);
@@ -93,7 +98,10 @@ public class ContainerStacker {
     public void start() {
 	GameUI gui = inv.getparent(GameUI.class);
 	if((gui == null) || !gui.hand.isEmpty()) {
-	    finish("Put down the item in your hand before stacking.");
+	    /* not begun: must not end a task that is running elsewhere */
+	    inv.stackdone();
+	    if(gui != null)
+		gui.error("Put down the item in your hand before stacking.");
 	    return;
 	}
 	if(!HlTasks.begin(gui, NAME, this::stop)) {

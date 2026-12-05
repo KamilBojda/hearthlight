@@ -251,6 +251,10 @@ public class Launcher {
 	if(chosen.version.equals(have)) {
 	    status.setText("Hearthlight " + have + " is up to date.");
 	    play.setText("Play");
+	} else if((have != null) && (cmpver(chosen.version, have) < 0)) {
+	    /* back from a newer release candidate to the stable channel */
+	    status.setText("You have " + have + "; the newest stable release is " + chosen.version + ".");
+	    play.setText("Switch to " + chosen.version);
 	} else {
 	    status.setText((have == null) ? ("Hearthlight " + chosen.version + " will be downloaded.")
 			   : ("Hearthlight " + chosen.version + " is out (you have " + have + ")."));

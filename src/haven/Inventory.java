@@ -415,6 +415,18 @@ public class Inventory extends Widget implements DTarget {
 	stacker = null;
     }
 
+    /* A container closed while it is sorted or stacked: end the task, or
+     * it would stay "running" and keep every other one from starting. */
+    public void destroy() {
+	Sorter s = sorter;
+	if(s != null)
+	    s.finish(null);
+	ContainerStacker st = stacker;
+	if(st != null)
+	    st.quit();
+	super.destroy();
+    }
+
     public boolean stacking() {
 	return(stacker != null);
     }

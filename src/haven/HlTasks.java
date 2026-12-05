@@ -9,9 +9,10 @@ public class HlTasks {
     private static String name = null, status = "";
     private static Runnable canceller = null;
 
-    /* Start a task; false (with a message) if another one is running. */
+    /* Start a task; false (with a message) if one is running already, also
+     * one of the same name (stacking or sorting in another inventory). */
     public static synchronized boolean begin(GameUI gui, String nm, Runnable cancel) {
-	if((name != null) && !name.equals(nm)) {
+	if(name != null) {
 	    gui.error(name + " is running; press Esc to stop it first.");
 	    return(false);
 	}

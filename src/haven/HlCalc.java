@@ -47,29 +47,32 @@ public class HlCalc {
     }
 
     private double prod() {
-	double v = pow();
+	double v = unary();
 	while(true) {
 	    char c = peek();
-	    if(c == '*') {p++; v *= pow();}
-	    else if(c == '/') {p++; v /= pow();}
-	    else if(c == '%') {p++; v %= pow();}
+	    if(c == '*') {p++; v *= unary();}
+	    else if(c == '/') {p++; v /= unary();}
+	    else if(c == '%') {p++; v %= unary();}
 	    else return(v);
 	}
     }
 
-    private double pow() {
-	double v = unary();
-	if(peek() == '^') {
-	    p++;
-	    return(Math.pow(v, pow()));
-	}
-	return(v);
-    }
-
+    /* A sign binds looser than a power, as in maths: -2^2 is -4. */
     private double unary() {
 	if(peek() == '-') {p++; return(-unary());}
 	if(peek() == '+') {p++; return(unary());}
-	return(atom());
+	return(pow());
+    }
+
+    /* Powers group to the right: 2^3^2 is 2^9; the exponent may have a
+     * sign (2^-1). */
+    private double pow() {
+	double v = atom();
+	if(peek() == '^') {
+	    p++;
+	    return(Math.pow(v, unary()));
+	}
+	return(v);
     }
 
     private double atom() {

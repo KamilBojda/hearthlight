@@ -28,6 +28,12 @@ engine of the official client (network session, resources, renderer and the
 `lib/ext` (JOGL, LWJGL, Steamworks) is not in the repository; copy it from a
 working hafen-client checkout.
 
+Tests of the logic that runs without the game (the palette's calculator and
+matching, item amounts, status times, timers, the launcher's JSON reader,
+version order and release picking) are in `test/`:
+
+    JAVA_HOME=$(/usr/libexec/java_home -v 21) ant test
+
 ## Versions and releases
 
 Three channels, all on GitHub Releases. The client shows its version on the

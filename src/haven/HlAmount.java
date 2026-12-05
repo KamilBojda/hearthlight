@@ -36,7 +36,7 @@ public class HlAmount {
 	return(null);
     }
 
-    private static String match(String s) {
+    static String match(String s) {
 	if(s == null)
 	    return(null);
 	Matcher m = num.matcher(s);

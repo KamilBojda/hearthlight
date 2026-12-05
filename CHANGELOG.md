@@ -47,6 +47,14 @@ What Hearthlight changes compared to the official Haven & Hearth client
   fills straight from the barrel instead of pouring the flask out first,
   and containers that are already full are left alone.
 - **Hitboxes** lie on the ground instead of floating a little above it.
+- **Sorting and stacking** in two containers at once no longer fight over
+  the hand; closing a container while it is sorted or stacked, or logging
+  out during any task, no longer leaves the task stuck as running.
+- **Palette calculator**: `-2^2` is -4, as in maths.
+- **Palette**: `3 h real` converts time like `3h real`, and what you choose
+  for `10 linen` is remembered for `linen`.
+- **Launcher**: going back from a newer release candidate to the stable
+  channel says "Switch to" instead of "Update".
 
 ## 0.2.0 — 2026-12-05
 

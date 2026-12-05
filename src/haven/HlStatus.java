@@ -70,7 +70,7 @@ public class HlStatus extends Widget {
     public static void dewyalways(boolean v) {dewyalways = v; Utils.setprefb("hl-dewyalways", v);}
     private static final int dewyfrom = (4 * 60) + 45, dewyto = (7 * 60) + 15;
 
-    private static String dewy(int gmin) {
+    static String dewy(int gmin) {
 	if((gmin >= dewyfrom) && (gmin <= dewyto))
 	    return("Dewy mantle " + realtime(dewyto - gmin) + " left");
 	if(!dewyalways)
@@ -80,7 +80,7 @@ public class HlStatus extends Widget {
     }
 
     /* Game minutes as real time: "1:05" (h:mm) or "3d 4:05". */
-    private static String realtime(double gmin) {
+    static String realtime(double gmin) {
 	int m = (int)Math.ceil(gmin / HlOpts.SERVER_RATIO);
 	int d = m / (24 * 60);
 	m %= 24 * 60;

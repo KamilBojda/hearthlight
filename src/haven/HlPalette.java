@@ -205,95 +205,9 @@ public class HlPalette extends Widget {
 	}
     }
 
-    /* How well a name matches a query, lower is better, -1 not at all.
-     * Every word of the query has to match: at the start of the name (0),
-     * at the start of a word (1), as initials (2), inside a word (3), as
-     * letters in order (5) or with one letter wrong (6). */
+    /* How well a name matches a query (HlMatch): lower is better, -1 not at all. */
     static int rank(String name, String q) {
-	String n = name.toLowerCase();
-	int worst = 0;
-	for(String t : q.split("\\s+")) {
-	    if(t.isEmpty())
-		continue;
-	    int s = tokrank(n, t);
-	    if(s < 0)
-		return(-1);
-	    worst = Math.max(worst, s);
-	}
-	return(worst);
-    }
-
-    private static int tokrank(String n, String t) {
-	if(n.startsWith(t))
-	    return(0);
-	if(n.contains(" " + t) || n.contains("-" + t) || n.contains("'" + t))
-	    return(1);
-	if((t.length() >= 2) && initials(n).startsWith(t))
-	    return(2);
-	if(n.contains(t))
-	    return(3);
-	if((t.length() >= 3) && inorder(n, t))
-	    return(5);
-	if(t.length() >= 4) {
-	    for(String w : n.split("[\\s\\-']+")) {
-		if(near(w, t))
-		    return(6);
-	    }
-	}
-	return(-1);
-    }
-
-    private static String initials(String n) {
-	StringBuilder b = new StringBuilder();
-	for(String w : n.split("[\\s\\-']+")) {
-	    if(!w.isEmpty())
-		b.append(w.charAt(0));
-	}
-	return(b.toString());
-    }
-
-    private static boolean inorder(String n, String t) {
-	int i = 0;
-	for(int j = 0; (j < n.length()) && (i < t.length()); j++) {
-	    if(n.charAt(j) == t.charAt(i))
-		i++;
-	}
-	return(i == t.length());
-    }
-
-    /* The start of a word written with one letter wrong, missing or extra. */
-    private static boolean near(String w, String t) {
-	for(int len = t.length() - 1; len <= t.length() + 1; len++) {
-	    if((len < 1) || (len > w.length()))
-		continue;
-	    if(dist1(w.substring(0, len), t))
-		return(true);
-	}
-	return(false);
-    }
-
-    private static boolean dist1(String a, String b) {
-	int la = a.length(), lb = b.length();
-	if(Math.abs(la - lb) > 1)
-	    return(false);
-	int i = 0, j = 0, d = 0;
-	while((i < la) && (j < lb)) {
-	    if(a.charAt(i) == b.charAt(j)) {
-		i++; j++;
-		continue;
-	    }
-	    if(++d > 1)
-		return(false);
-	    if((la == lb) && (i + 1 < la) && (a.charAt(i) == b.charAt(j + 1)) && (a.charAt(i + 1) == b.charAt(j))) {
-		/* two letters swapped */
-		i += 2; j += 2;
-		continue;
-	    }
-	    if(la > lb) i++;
-	    else if(lb > la) j++;
-	    else {i++; j++;}
-	}
-	return((d + (la - i) + (lb - j)) <= 1);
+	return(HlMatch.rank(name, q));
     }
 
     /* What was chosen for a query (and its beginnings), to put it first
@@ -479,6 +393,23 @@ public class HlPalette extends Widget {
 	return((qscope == ALL) || (qscope == kind));
     }
 
+    /* "10 linen": the number of times to craft (0 when none is given), and
+     * the query without it. */
+    private int count(String q) {
+	if(TIMEQ.matcher(q).matches() || !in(CRAFT))
+	    return(0);
+	Matcher cm = COUNTQ.matcher(q);
+	return(cm.matches() ? Integer.parseInt(cm.group(1)) : 0);
+    }
+
+    private String nocount(String q) {
+	if(count(q) == 0)
+	    return(q);
+	Matcher cm = COUNTQ.matcher(q);
+	cm.matches();
+	return(cm.group(2));
+    }
+
     private void refresh() {
 	MenuGrid m = gui.menu;
 	String q = parse(input.text());
@@ -522,18 +453,15 @@ public class HlPalette extends Widget {
 	    String r = HlCalc.eval(q.substring(1));
 	    ret.add(new Entry(q.substring(1).trim().isEmpty() ? "=" : ("= " + q.substring(1).trim()), (r == null) ? "?" : r));
 	} else {
-	    int count = 0;
-	    Matcher cm = COUNTQ.matcher(q);
-	    if(cm.matches() && in(CRAFT)) {
-		count = Integer.parseInt(cm.group(1));
-		q = cm.group(2);
-	    }
+	    /* "3h real" first: "3 h real" would otherwise read as three of "h real". */
 	    Matcher tm = TIMEQ.matcher(q);
 	    if(tm.matches() && (qscope == ALL)) {
 		String r = HlCalc.time(Double.parseDouble(tm.group(1)), tm.group(2), tm.group(3).equals("real"));
 		if(r != null)
 		    ret.add(new Entry(q, r));
 	    }
+	    int count = count(q);
+	    q = nocount(q);
 	    List<Object[]> ranked = new ArrayList<>();
 	    if(in(ACT)) {
 		for(Command c : commands) {
@@ -630,7 +558,8 @@ public class HlPalette extends Widget {
 	String k = e.key();
 	if(k == null)
 	    return;
-	learn(parse(input.text()), e);
+	/* learnt without a count: "10 linen" teaches what "linen" means */
+	learn(nocount(parse(input.text())), e);
 	recent.remove(k);
 	recent.add(0, k);
 	while(recent.size() > 6)

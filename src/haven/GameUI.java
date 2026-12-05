@@ -1505,6 +1505,13 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	}
     }
 
+    /* Logging out: stop the running task, which belongs to this session
+     * and would otherwise stay "running" after logging in again. */
+    public void destroy() {
+	HlTasks.cancel();
+	super.destroy();
+    }
+
     private double lastwndsave = 0;
     public void tick(double dt) {
 	super.tick(dt);
