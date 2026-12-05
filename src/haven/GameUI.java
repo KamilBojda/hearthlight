@@ -1527,6 +1527,7 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	HlCover.tick(this);
 	LightFire.tick(this);
 	HlMount.tick(this);
+	HlPalette.tick(this);
 	AutoPick.tick(this);
 	JunkDrop.tick(this);
 	DrinkRefill.tick(this);

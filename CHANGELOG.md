@@ -26,6 +26,18 @@ What Hearthlight changes compared to the official Haven & Hearth client
   palette).
 - **Names on the maps**: names under map markers, and the names of party
   members, kept when they are out of sight (Settings → World).
+- **Command palette search**:
+  - Narrow it to one kind with Tab or a prefix: `c:` crafting, `b:`
+    building, `a:` actions, `i:` items, `s:` settings, `m:` map markers.
+  - Settings can be found and changed from it: Enter switches a setting,
+    Left and Right change a value, and the palette stays open.
+  - Matching takes initials (`ss` finds Stone Spade), letters in order and
+    a small typo, and what you chose for a query comes first next time.
+  - A preview beside the list: a recipe's tooltip, an item's, a setting's
+    state, a marker's distance and direction.
+  - `10 linen` crafts a recipe ten times; map markers open on the map.
+  - `=` calculates, and `3h real` or `2h game` turns real time into game
+    time and back.
 - **Dewy lady's mantle**: the status strip shows the real time left while
   it can be picked, and optionally when it comes next (Settings →
   Interface); its tooltip tells the real time left in the season.

@@ -269,6 +269,49 @@ public class HlTools extends Widget {
 	text("Light fire on objects named", "fire", LightFire::targets, LightFire::targets, LightFire.deftargets);
     }
 
+    /* A row as the command palette offers it: a switch, a choice or a
+     * value, with the tab it is on. */
+    public static class Setting {
+	public final String name, tab, icon;
+	private final Row r;
+
+	Setting(Row r, String tab) {
+	    this.r = r;
+	    this.name = r.label;
+	    this.icon = r.icon;
+	    this.tab = tab;
+	}
+
+	/* "On"/"Off", the choice or the value. */
+	public String state() {
+	    if(r.on != null)
+		return(r.on.get() ? "On" : "Off");
+	    return((r.state != null) ? r.state.get() : null);
+	}
+
+	public boolean on() {return((r.on != null) && r.on.get());}
+	public boolean adjustable() {return(r.dec != null);}
+	/* Enter: switch it or go to the next choice. */
+	public void click() {
+	    if(r.click != null)
+		r.click.run();
+	}
+	public void dec() {if(r.dec != null) r.dec.run();}
+	public void inc() {if(r.inc != null) r.inc.run();}
+    }
+
+    /* The switches, choices and values of these rows (not the headings,
+     * actions or text fields). */
+    public List<Setting> catalog() {
+	List<Setting> ret = new ArrayList<>();
+	for(Row r : rows) {
+	    if(r.head || (r.field != null) || ((r.on == null) && (r.state == null)))
+		continue;
+	    ret.add(new Setting(r, tabnames.get(r.tab)));
+	}
+	return(ret);
+    }
+
     /* The width a row needs: icon, name, a gap and its control. Values
      * and states change, so they get some room to spare. */
     private int need(Row r) {

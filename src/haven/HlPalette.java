@@ -2,13 +2,26 @@ package haven;
 
 import java.awt.Color;
 import java.awt.event.KeyEvent;
+import java.awt.image.BufferedImage;
 import java.util.*;
+import java.util.regex.*;
 
-/* The command palette: one search over actions and recipes, windows and
- * commands, and the items in the open inventories. With an empty query it
- * shows pinned and recently used entries, then browses the action
- * categories. Up and Down choose, Enter runs, Esc closes, a right click
- * pins or unpins; actions can be dragged onto the belt. */
+/* The command palette: one search over actions and recipes, buildings,
+ * windows and commands, the items in the open inventories, the client's
+ * settings and the map markers, with a preview of the chosen entry beside
+ * the list.
+ *
+ * The search can be narrowed to one kind with a prefix (c: crafting,
+ * b: building, a: actions, i: items, s: settings, m: markers) or with Tab.
+ * It matches the start of words, initials ("ss" finds Stone Spade), letters
+ * in order and small typos, and remembers which entry was chosen for a
+ * query. "10 linen" crafts a recipe ten times; "=" calculates, and "3h
+ * real" or "2h game" turns real time into game time and back.
+ *
+ * With an empty query it shows pinned and recently used entries, then
+ * browses the action categories. Up and Down choose, Enter runs, Left and
+ * Right change a value, Esc closes, a right click pins or unpins; actions
+ * can be dragged onto the belt. */
 public class HlPalette extends Widget {
     public static class Command {
 	public final String name, icon, kind;
@@ -33,23 +46,45 @@ public class HlPalette extends Widget {
 	final MenuGrid.PagButton btn;
 	final Command cmd;
 	final ItemHit item;
+	final HlTools.Setting set;
+	final MapFile.Marker mark;
+	final String calc;
 	final boolean cat;
+	int count = 0;	/* craft a recipe this many times */
 	String tag;
 	Text tname, tkind;
 
+	private Entry(String name, String kind, MenuGrid.PagButton btn, Command cmd, ItemHit item, HlTools.Setting set, MapFile.Marker mark, String calc, boolean cat) {
+	    this.name = name; this.kind = kind; this.btn = btn; this.cmd = cmd; this.item = item;
+	    this.set = set; this.mark = mark; this.calc = calc; this.cat = cat;
+	}
+
 	Entry(MenuGrid.PagButton btn, String name, boolean cat, String path) {
-	    this.btn = btn; this.cmd = null; this.item = null; this.name = name; this.cat = cat;
-	    this.kind = cat ? "Category" : ((path == null) ? "Action" : path);
+	    this(name, cat ? "Category" : ((path == null) ? "Action" : path), btn, null, null, null, null, null, cat);
 	}
 
 	Entry(Command cmd) {
-	    this.btn = null; this.cmd = cmd; this.item = null; this.name = cmd.name; this.cat = false; this.kind = cmd.kind;
+	    this(cmd.name, cmd.kind, null, cmd, null, null, null, null, false);
 	}
 
 	Entry(ItemHit item) {
-	    this.btn = null; this.cmd = null; this.item = item; this.cat = false;
-	    this.name = (item.items.size() > 1) ? (item.name + "  ×" + item.items.size()) : item.name;
-	    this.kind = item.where;
+	    this((item.items.size() > 1) ? (item.name + "  ×" + item.items.size()) : item.name, item.where, null, null, item, null, null, null, false);
+	}
+
+	Entry(HlTools.Setting set) {
+	    this(set.name, "Settings → " + set.tab, null, null, null, set, null, null, false);
+	}
+
+	Entry(MapFile.Marker mark) {
+	    this(mark.nm, "Marker", null, null, null, null, mark, null, false);
+	}
+
+	Entry(String calc, String result) {
+	    this(calc, "Result", null, null, null, null, null, result, false);
+	}
+
+	boolean craftable() {
+	    return((btn != null) && !cat && btn.res.name.startsWith("paginae/craft/"));
 	}
 
 	String key() {
@@ -57,6 +92,10 @@ public class HlPalette extends Widget {
 		return("a:" + btn.res.name);
 	    if(cmd != null)
 		return("c:" + cmd.name);
+	    if(set != null)
+		return("s:" + set.tab + "/" + set.name);
+	    if(mark != null)
+		return("m:" + mark.nm);
 	    return(null);
 	}
     }
@@ -72,13 +111,23 @@ public class HlPalette extends Widget {
 	}
     }
 
+    /* What the search covers: all, or one kind (prefix or Tab). */
+    private static final String[] scopenames = {"All", "Crafting", "Building", "Actions", "Items", "Settings", "Markers"};
+    private static final String[] scopekeys = {null, "c", "b", "a", "i", "s", "m"};
+    private static final int ALL = 0, CRAFT = 1, BUILD = 2, ACT = 3, ITEMS = 4, SETS = 5, MARKS = 6;
+    private static final Pattern SCOPEQ = Pattern.compile("^([a-z]):\\s*(.*)$");
+    private static final Pattern COUNTQ = Pattern.compile("^(\\d{1,4})\\s*[x×]?\\s+(\\S.*)$");
+    private static final Pattern TIMEQ = Pattern.compile("^(\\d+(?:\\.\\d+)?)\\s*(d|h|m|min|s)\\s+(real|game)$");
+
     private final GameUI gui;
     private final List<Command> commands;
     private final TextEntry input;
     private final int rows = 11, rowh = UI.scale(30), pad = HlTheme.pad, inh = UI.scale(30), footh = UI.scale(20);
+    private final int listw = UI.scale(540), pvw = UI.scale(280), gap = UI.scale(10);
     private List<Entry> shown = Collections.emptyList();
-    private int sel = 0, scroll = 0;
+    private int sel = 0, scroll = 0, tabscope = 0, qscope = 0;
     private String lq = null;
+    private int ltab = -1;
     private MenuGrid.Pagina scope = null, lscope = null;
     private int lseq = -1;
     private double lscan = 0;
@@ -87,11 +136,10 @@ public class HlPalette extends Widget {
     private Entry pressed = null, dragging = null, hover = null;
     private Coord pressc;
     private UI.Grab grab;
-    private Tex ttt;
-    private Entry tte;
     private final List<String> recent = new ArrayList<>(Utils.getprefsl("hl-palette-recent", new String[0]));
     private final List<String> pins = new ArrayList<>(Utils.getprefsl("hl-palette-pins", new String[0]));
     private Text foot;
+    private List<HlTools.Setting> settings = null;
 
     /* Items lit up after they were chosen in the palette, until a time. */
     private static final Map<GItem, Double> lit = new WeakHashMap<>();
@@ -111,17 +159,17 @@ public class HlPalette extends Widget {
     }
 
     public HlPalette(GameUI gui, List<Command> commands) {
-	super(UI.scale(540, 0));
+	super(Coord.z);
 	this.gui = gui;
 	this.commands = commands;
-	resize(Coord.of(sz.x, pad + inh + UI.scale(6) + (rows * rowh) + footh + pad));
-	input = add(new TextEntry(sz.x - (pad * 2), "") {
+	resize(Coord.of(pad + listw + gap + pvw + pad, pad + inh + UI.scale(6) + (rows * rowh) + footh + pad));
+	input = add(new TextEntry(listw, "") {
 		public void activate(String text) {
 		    run(sel);
 		}
 	    }, Coord.of(pad, pad));
 	input.resize(input.sz.x, inh);
-	foot = HlTheme.small.render("Enter runs  ·  right-click pins  ·  drag actions onto the belt  ·  Esc closes", HlTheme.faint);
+	foot = HlTheme.small.render("Enter runs  ·  Tab or c: b: a: i: s: m: narrow  ·  = calculates  ·  right-click pins  ·  Esc closes", HlTheme.faint);
     }
 
     public void open() {
@@ -130,6 +178,7 @@ public class HlPalette extends Widget {
 	sel = 0;
 	scroll = 0;
 	lq = null;
+	settings = null;	/* made again: the settings may have changed */
 	show();
 	raise();
 	setfocus(input);
@@ -156,15 +205,121 @@ public class HlPalette extends Widget {
 	}
     }
 
-    private static int rank(String name, String q) {
+    /* How well a name matches a query, lower is better, -1 not at all.
+     * Every word of the query has to match: at the start of the name (0),
+     * at the start of a word (1), as initials (2), inside a word (3), as
+     * letters in order (5) or with one letter wrong (6). */
+    static int rank(String name, String q) {
 	String n = name.toLowerCase();
-	if(n.startsWith(q))
+	int worst = 0;
+	for(String t : q.split("\\s+")) {
+	    if(t.isEmpty())
+		continue;
+	    int s = tokrank(n, t);
+	    if(s < 0)
+		return(-1);
+	    worst = Math.max(worst, s);
+	}
+	return(worst);
+    }
+
+    private static int tokrank(String n, String t) {
+	if(n.startsWith(t))
 	    return(0);
-	if(n.contains(" " + q))
+	if(n.contains(" " + t) || n.contains("-" + t) || n.contains("'" + t))
 	    return(1);
-	if(n.contains(q))
+	if((t.length() >= 2) && initials(n).startsWith(t))
 	    return(2);
+	if(n.contains(t))
+	    return(3);
+	if((t.length() >= 3) && inorder(n, t))
+	    return(5);
+	if(t.length() >= 4) {
+	    for(String w : n.split("[\\s\\-']+")) {
+		if(near(w, t))
+		    return(6);
+	    }
+	}
 	return(-1);
+    }
+
+    private static String initials(String n) {
+	StringBuilder b = new StringBuilder();
+	for(String w : n.split("[\\s\\-']+")) {
+	    if(!w.isEmpty())
+		b.append(w.charAt(0));
+	}
+	return(b.toString());
+    }
+
+    private static boolean inorder(String n, String t) {
+	int i = 0;
+	for(int j = 0; (j < n.length()) && (i < t.length()); j++) {
+	    if(n.charAt(j) == t.charAt(i))
+		i++;
+	}
+	return(i == t.length());
+    }
+
+    /* The start of a word written with one letter wrong, missing or extra. */
+    private static boolean near(String w, String t) {
+	for(int len = t.length() - 1; len <= t.length() + 1; len++) {
+	    if((len < 1) || (len > w.length()))
+		continue;
+	    if(dist1(w.substring(0, len), t))
+		return(true);
+	}
+	return(false);
+    }
+
+    private static boolean dist1(String a, String b) {
+	int la = a.length(), lb = b.length();
+	if(Math.abs(la - lb) > 1)
+	    return(false);
+	int i = 0, j = 0, d = 0;
+	while((i < la) && (j < lb)) {
+	    if(a.charAt(i) == b.charAt(j)) {
+		i++; j++;
+		continue;
+	    }
+	    if(++d > 1)
+		return(false);
+	    if((la == lb) && (i + 1 < la) && (a.charAt(i) == b.charAt(j + 1)) && (a.charAt(i + 1) == b.charAt(j))) {
+		/* two letters swapped */
+		i += 2; j += 2;
+		continue;
+	    }
+	    if(la > lb) i++;
+	    else if(lb > la) j++;
+	    else {i++; j++;}
+	}
+	return((d + (la - i) + (lb - j)) <= 1);
+    }
+
+    /* What was chosen for a query (and its beginnings), to put it first
+     * next time. */
+    private static final int LEARNMAX = 400;
+    private final LinkedHashMap<String, String> learned = new LinkedHashMap<String, String>(64, 0.75f, true) {
+	    protected boolean removeEldestEntry(Map.Entry<String, String> e) {return(size() > LEARNMAX);}
+	};
+    {
+	for(String l : Utils.getprefsl("hl-palette-learned", new String[0])) {
+	    int i = l.indexOf('\t');
+	    if(i > 0)
+		learned.put(l.substring(0, i), l.substring(i + 1));
+	}
+    }
+
+    private void learn(String q, Entry e) {
+	String k = e.key();
+	if((k == null) || q.isEmpty())
+	    return;
+	for(int i = Math.min(2, q.length()); i <= q.length(); i++)
+	    learned.put(q.substring(0, i), k);
+	List<String> l = new ArrayList<>();
+	for(Map.Entry<String, String> le : learned.entrySet())
+	    l.add(le.getKey() + "\t" + le.getValue());
+	Utils.setprefsl("hl-palette-learned", l);
     }
 
     private String pathof(MenuGrid.PagButton b) {
@@ -176,6 +331,39 @@ public class HlPalette extends Widget {
 	} catch(Loading l) {
 	    return(null);
 	}
+    }
+
+    private static int kindof(MenuGrid.PagButton b) {
+	String n = b.res.name;
+	if(n.startsWith("paginae/craft/"))
+	    return(CRAFT);
+	if(n.startsWith("paginae/bld/"))
+	    return(BUILD);
+	return(ACT);
+    }
+
+    private List<HlTools.Setting> settings() {
+	if(settings == null)
+	    settings = new HlTools(gui, true).catalog();
+	return(settings);
+    }
+
+    private List<MapFile.Marker> markers() {
+	List<MapFile.Marker> ret = new ArrayList<>();
+	if(gui.mmap == null)
+	    return(ret);
+	MapFile file = gui.mmap.file;
+	if(!file.lock.readLock().tryLock())
+	    return(ret);
+	try {
+	    for(MapFile.Marker m : file.markers) {
+		if((m.nm != null) && !m.nm.isEmpty())
+		    ret.add(m);
+	    }
+	} finally {
+	    file.lock.readLock().unlock();
+	}
+	return(ret);
     }
 
     /* The entry that a saved key stands for, if it is known now. */
@@ -191,6 +379,16 @@ public class HlPalette extends Widget {
 		String n = safename(b);
 		if(n != null)
 		    return(new Entry(b, n, !gui.menu.children(b.pag).isEmpty(), pathof(b)));
+	    }
+	} else if(key.startsWith("s:")) {
+	    for(HlTools.Setting s : settings()) {
+		if(key.equals("s:" + s.tab + "/" + s.name))
+		    return(new Entry(s));
+	    }
+	} else if(key.startsWith("m:")) {
+	    for(MapFile.Marker m : markers()) {
+		if(key.equals("m:" + m.nm))
+		    return(new Entry(m));
 	    }
 	}
 	return(null);
@@ -260,12 +458,33 @@ public class HlPalette extends Widget {
 	return(ret);
     }
 
+    /* The query without its scope prefix; sets qscope. */
+    private String parse(String text) {
+	String q = text.trim().toLowerCase();
+	qscope = tabscope;
+	Matcher m = SCOPEQ.matcher(q);
+	if(m.matches()) {
+	    for(int i = 1; i < scopekeys.length; i++) {
+		if(scopekeys[i].equals(m.group(1))) {
+		    qscope = i;
+		    q = m.group(2).trim();
+		    break;
+		}
+	    }
+	}
+	return(q);
+    }
+
+    private boolean in(int kind) {
+	return((qscope == ALL) || (qscope == kind));
+    }
+
     private void refresh() {
 	MenuGrid m = gui.menu;
-	String q = input.text().trim().toLowerCase();
+	String q = parse(input.text());
 	List<Entry> ret = new ArrayList<>();
 	Map<String, MenuGrid.PagButton> bykey = buttons();
-	if(q.isEmpty()) {
+	if(q.isEmpty() && (qscope == ALL)) {
 	    Set<String> seen = new HashSet<>();
 	    if(scope == null) {
 		List<String> pk = new ArrayList<>(pins);
@@ -299,29 +518,73 @@ public class HlPalette extends Widget {
 			ret.add(new Entry(c));
 		}
 	    }
+	} else if(q.startsWith("=")) {
+	    String r = HlCalc.eval(q.substring(1));
+	    ret.add(new Entry(q.substring(1).trim().isEmpty() ? "=" : ("= " + q.substring(1).trim()), (r == null) ? "?" : r));
 	} else {
+	    int count = 0;
+	    Matcher cm = COUNTQ.matcher(q);
+	    if(cm.matches() && in(CRAFT)) {
+		count = Integer.parseInt(cm.group(1));
+		q = cm.group(2);
+	    }
+	    Matcher tm = TIMEQ.matcher(q);
+	    if(tm.matches() && (qscope == ALL)) {
+		String r = HlCalc.time(Double.parseDouble(tm.group(1)), tm.group(2), tm.group(3).equals("real"));
+		if(r != null)
+		    ret.add(new Entry(q, r));
+	    }
 	    List<Object[]> ranked = new ArrayList<>();
-	    for(Command c : commands) {
-		if(!c.shown.getAsBoolean())
-		    continue;
-		int r = rank(c.name, q);
-		if(r >= 0)
-		    ranked.add(new Object[] {r * 2, new Entry(c)});
+	    if(in(ACT)) {
+		for(Command c : commands) {
+		    if(!c.shown.getAsBoolean())
+			continue;
+		    int r = rank(c.name, q);
+		    if(r >= 0)
+			ranked.add(new Object[] {r * 2, new Entry(c)});
+		}
 	    }
 	    for(MenuGrid.PagButton b : bykey.values()) {
+		if(!in(kindof(b)))
+		    continue;
 		String n = safename(b);
 		if(n == null)
 		    continue;
 		int r = rank(n, q);
-		if(r >= 0)
-		    ranked.add(new Object[] {r * 2, new Entry(b, n, !m.children(b.pag).isEmpty(), pathof(b))});
+		if(r >= 0) {
+		    Entry e = new Entry(b, n, !m.children(b.pag).isEmpty(), pathof(b));
+		    if((count > 1) && e.craftable())
+			e.count = count;
+		    ranked.add(new Object[] {r * 2, e});
+		}
 	    }
-	    for(ItemHit h : finditems(q))
-		ranked.add(new Object[] {(rank(h.name, q) * 2) + 1, new Entry(h)});
-	    /* Pinned and recent entries come first among equally good matches. */
+	    if(in(ITEMS)) {
+		for(ItemHit h : finditems(q))
+		    ranked.add(new Object[] {(rank(h.name, q) * 2) + 1, new Entry(h)});
+	    }
+	    if(in(SETS)) {
+		for(HlTools.Setting s : settings()) {
+		    int r = rank(s.name, q);
+		    if(r >= 0)
+			ranked.add(new Object[] {(r * 2) + 1, new Entry(s)});
+		}
+	    }
+	    if(in(MARKS)) {
+		for(MapFile.Marker mk : markers()) {
+		    int r = rank(mk.nm, q);
+		    if(r >= 0)
+			ranked.add(new Object[] {(r * 2) + ((qscope == MARKS) ? 0 : 3), new Entry(mk)});
+		}
+	    }
+	    /* What was chosen for this query before comes first; pinned and
+	     * recent entries come first among equally good matches. */
+	    String lk = learned.get(q);
 	    for(Object[] o : ranked) {
-		String k = ((Entry)o[1]).key();
-		if((k != null) && (pinned((Entry)o[1]) || recent.contains(k)))
+		Entry e = (Entry)o[1];
+		String k = e.key();
+		if((k != null) && k.equals(lk))
+		    o[0] = -100;
+		else if((k != null) && (pinned(e) || recent.contains(k)))
 		    o[0] = (Integer)o[0] - 1;
 	    }
 	    ranked.sort(Comparator.comparing((Object[] o) -> (Integer)o[0]).thenComparing(o -> ((Entry)o[1]).name));
@@ -335,10 +598,12 @@ public class HlPalette extends Widget {
 	}
 	shown = ret;
 	sel = Utils.clip(sel, 0, Math.max(0, ret.size() - 1));
-	lq = q;
+	lq = input.text();
+	ltab = tabscope;
 	lscope = scope;
 	lseq = (m == null) ? -1 : m.pagseq;
 	lscan = Utils.rtime();
+	pve = null;
     }
 
     public void tick(double dt) {
@@ -346,9 +611,9 @@ public class HlPalette extends Widget {
 	if(!visible())
 	    return;
 	MenuGrid m = gui.menu;
-	String q = input.text().trim().toLowerCase();
-	boolean qch = !q.equals(lq);
-	if(qch || (scope != lscope) || ((m != null) && (m.pagseq != lseq)) || (!q.isEmpty() && (Utils.rtime() - lscan > 1.0))) {
+	String text = input.text();
+	boolean qch = !text.equals(lq) || (tabscope != ltab);
+	if(qch || (scope != lscope) || ((m != null) && (m.pagseq != lseq)) || (!text.trim().isEmpty() && (Utils.rtime() - lscan > 1.0))) {
 	    if(qch) {
 		sel = 0;
 		scroll = 0;
@@ -365,6 +630,7 @@ public class HlPalette extends Widget {
 	String k = e.key();
 	if(k == null)
 	    return;
+	learn(parse(input.text()), e);
 	recent.remove(k);
 	recent.add(0, k);
 	while(recent.size() > 6)
@@ -373,7 +639,7 @@ public class HlPalette extends Widget {
     }
 
     /* Actions are pinned by starring them, the same stars as in the craft
-     * window; commands have a list of their own. */
+     * window; the others have a list of their own. */
     private boolean pinned(Entry e) {
 	if(e.btn != null)
 	    return(RecipeFavorites.is(e.btn));
@@ -395,11 +661,54 @@ public class HlPalette extends Widget {
 	lq = null;
     }
 
+    /* A recipe to craft a number of times once its crafting panel opens. */
+    private static String pendname = null;
+    private static int pendn = 0;
+    private static double penduntil = 0;
+
+    public static void tick(GameUI gui) {
+	if(pendname == null)
+	    return;
+	if(Utils.rtime() > penduntil) {
+	    gui.error("The crafting panel of " + pendname + " did not open.");
+	    pendname = null;
+	    return;
+	}
+	Makewindow mk = gui.makewindow();
+	if((mk != null) && (mk.rcpnm != null) && mk.rcpnm.equalsIgnoreCase(pendname)) {
+	    int n = pendn;
+	    pendname = null;
+	    BookCraft.craftn(gui, mk, n);
+	}
+    }
+
     private void run(int i) {
 	if((i < 0) || (i >= shown.size()))
 	    return;
 	Entry e = shown.get(i);
-	if(e.item != null) {
+	if(e.calc != null) {
+	    /* copy the answer */
+	    try {
+		java.awt.Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.StringSelection(e.calc), null);
+		gui.ui.msg("Copied " + e.calc + ".", Color.WHITE, null);
+	    } catch(Exception ex) {
+	    }
+	} else if(e.set != null) {
+	    /* stays open, to see the change */
+	    remember(e);
+	    if(e.set.adjustable())
+		e.set.inc();
+	    else
+		e.set.click();
+	} else if(e.mark != null) {
+	    remember(e);
+	    close();
+	    if(gui.mapfile != null) {
+		if(!gui.mapfile.visible())
+		    gui.togglemap();
+		gui.mapfile.focus(e.mark);
+	    }
+	} else if(e.item != null) {
 	    close();
 	    Window wnd = e.item.inv.getparent(Window.class);
 	    if(wnd != null) {
@@ -427,6 +736,11 @@ public class HlPalette extends Widget {
 	} else {
 	    remember(e);
 	    close();
+	    if(e.count > 1) {
+		pendname = e.name;
+		pendn = e.count;
+		penduntil = Utils.rtime() + 6.0;
+	    }
 	    gui.menu.use(e.btn, new MenuGrid.Interaction(), false);
 	}
     }
@@ -442,7 +756,12 @@ public class HlPalette extends Widget {
 	}
     }
 
+    private Entry selected() {
+	return(((sel >= 0) && (sel < shown.size())) ? shown.get(sel) : null);
+    }
+
     public boolean keydown(KeyDownEvent ev) {
+	Entry se = selected();
 	switch(ev.code) {
 	case KeyEvent.VK_ESCAPE:
 	    if(scope != null)
@@ -456,13 +775,33 @@ public class HlPalette extends Widget {
 	case KeyEvent.VK_UP:
 	    sel = Math.max(sel - 1, 0);
 	    return(true);
+	case KeyEvent.VK_TAB:
+	    /* the next kind to search in (Shift: the one before) */
+	    tabscope = (tabscope + (ui.modshift ? scopenames.length - 1 : 1)) % scopenames.length;
+	    return(true);
+	case KeyEvent.VK_LEFT:
+	case KeyEvent.VK_RIGHT:
+	    if((se != null) && (se.set != null) && se.set.adjustable()) {
+		if(ev.code == KeyEvent.VK_LEFT)
+		    se.set.dec();
+		else
+		    se.set.inc();
+		return(true);
+	    }
+	    break;
 	case KeyEvent.VK_ENTER:
 	    run(sel);
 	    return(true);
 	case KeyEvent.VK_BACK_SPACE:
-	    if(input.text().isEmpty() && (scope != null)) {
-		back();
-		return(true);
+	    if(input.text().isEmpty()) {
+		if(scope != null) {
+		    back();
+		    return(true);
+		}
+		if(tabscope != ALL) {
+		    tabscope = ALL;
+		    return(true);
+		}
 	    }
 	    break;
 	}
@@ -475,7 +814,7 @@ public class HlPalette extends Widget {
 
     private int rowat(Coord c) {
 	Coord lu = listul();
-	if(!c.isect(lu, Coord.of(sz.x - (pad * 2), rows * rowh)))
+	if(!c.isect(lu, Coord.of(listw, rows * rowh)))
 	    return(-1);
 	int i = scroll + ((c.y - lu.y) / rowh);
 	return((i < shown.size()) ? i : -1);
@@ -485,7 +824,7 @@ public class HlPalette extends Widget {
 	Tex t = icons.get(b);
 	if(t == null) {
 	    try {
-		java.awt.image.BufferedImage img = b.img();
+		BufferedImage img = b.img();
 		if(img != null)
 		    icons.put(b, t = new TexI(PUtils.uiscale(img, Coord.of(isz, isz))));
 	    } catch(Loading l) {
@@ -494,14 +833,114 @@ public class HlPalette extends Widget {
 	return(t);
     }
 
+    /* The preview of the chosen entry, made again when it changes. */
+    private Entry pve = null;
+    private Tex pvt = null;
+    private String pvstate = null;
+
+    private BufferedImage fit(BufferedImage img, int w) {
+	if((img == null) || (img.getWidth() <= w))
+	    return(img);
+	return(PUtils.uiscale(img, Coord.of(w, (img.getHeight() * w) / img.getWidth())));
+    }
+
+    private BufferedImage lines(int w, String title, Color tc, String... rest) {
+	List<BufferedImage> parts = new ArrayList<>();
+	parts.add(HlTheme.bold.renderwrap(title, tc, w).img);
+	for(String s : rest) {
+	    if(s != null)
+		parts.add(HlTheme.body.renderwrap(s, HlTheme.dim, w).img);
+	}
+	return(ItemInfo.catimgs(UI.scale(6), parts.toArray(new BufferedImage[0])));
+    }
+
+    private BufferedImage preview(Entry e, int w) {
+	if(e.calc != null)
+	    return(lines(w, e.calc, HlTheme.hot, e.name, "Enter copies the answer."));
+	if(e.set != null) {
+	    String st = e.set.state();
+	    return(lines(w, e.set.name, HlTheme.text, e.kind, (st == null) ? null : ("Now: " + st),
+			 e.set.adjustable() ? "Left and Right change it; Enter raises it." : "Enter changes it; the palette stays open."));
+	}
+	if(e.mark != null) {
+	    String where = null;
+	    MiniMap.Location loc = HlUtil.sessloc(gui);
+	    Gob pl = (gui.map == null) ? null : gui.map.player();
+	    if((loc != null) && (pl != null) && (e.mark.seg == loc.seg.id)) {
+		Coord2d mc = e.mark.tc.sub(loc.tc).mul(MCache.tilesz).add(MCache.tilesz.div(2));
+		where = String.format("%.0f tiles %s of you", HlUtil.tiles(pl.rc, mc), HlUtil.compass(pl.rc, mc));
+	    }
+	    return(lines(w, e.mark.nm, HlTheme.text, "Map marker", where, "Enter shows it on the map."));
+	}
+	if(e.item != null) {
+	    try {
+		return(fit(ItemInfo.longtip(e.item.items.get(0).info()), w));
+	    } catch(Loading l) {
+		return(null);
+	    }
+	}
+	if(e.cmd != null)
+	    return(lines(w, e.cmd.name, HlTheme.text, e.cmd.kind, "Enter runs it."));
+	if(e.btn != null) {
+	    BufferedImage tt;
+	    try {
+		tt = e.btn.rendertt(true);
+	    } catch(Loading l) {
+		return(null);
+	    }
+	    if(e.count > 1)
+		return(ItemInfo.catimgs(UI.scale(6), lines(w, "Craft " + e.count + " times", HlTheme.hot, "Enter opens the recipe and crafts it " + e.count + " times."), fit(tt, w)));
+	    if(e.cat)
+		return(lines(w, e.name, HlTheme.hot, "Category", "Enter opens it."));
+	    return(fit(tt, w));
+	}
+	return(null);
+    }
+
+    private void drawpreview(GOut g, Coord ul, Coord psz) {
+	HlDraw.field(g, ul, psz, HlDraw.darker(HlTheme.bg, 0.15), HlTheme.edge, 4);
+	Entry e = selected();
+	if(e == null)
+	    return;
+	String st = (e.set != null) ? e.set.state() : null;
+	if((e != pve) || !Objects.equals(st, pvstate)) {
+	    BufferedImage img = preview(e, psz.x - UI.scale(16));
+	    if(img == null)
+		return;	/* loading: again next frame */
+	    if(pvt != null)
+		pvt.dispose();
+	    pvt = new TexI(img);
+	    pve = e;
+	    pvstate = st;
+	}
+	g.reclip(ul.add(UI.scale(8), UI.scale(8)), psz.sub(UI.scale(16), UI.scale(16))).image(pvt, Coord.z);
+    }
+
+    private final Map<String, Tex> statetex = new HashMap<>();
+    private Tex statetex(String s, boolean on) {
+	return(statetex.computeIfAbsent((on ? "1" : "0") + s, k -> new TexI(HlTheme.small.render(s, on ? HlTheme.hot : HlTheme.dim).img)));
+    }
+
     public void draw(GOut g) {
 	HlDraw.card(g, Coord.z, sz);
 	super.draw(g);
+	int sc = (qscope != ALL) ? qscope : tabscope;
 	if(input.text().isEmpty()) {
-	    String hint = (scope == null) ? "Search actions, recipes, items, windows and commands" : "Browsing a category — Esc or Backspace goes back";
+	    String hint = (scope != null) ? "Browsing a category — Esc or Backspace goes back"
+		: (tabscope == ALL) ? "Search actions, recipes, items, settings, markers — or = to calculate"
+		: ("Search in " + scopenames[tabscope].toLowerCase() + " — Tab for the next, Backspace for all");
 	    Text h = HlTheme.body.render(hint, HlTheme.faint);
 	    g.image(h.tex(), input.c.add(UI.scale(10), (input.sz.y - h.sz().y) / 2));
 	    h.dispose();
+	}
+	if(sc != ALL) {
+	    /* the kind searched in, as a chip at the end of the field */
+	    Text ct = HlTheme.small.render(scopenames[sc], HlTheme.hot);
+	    Coord csz = Coord.of(ct.sz().x + UI.scale(14), inh - UI.scale(10));
+	    Coord cul = input.c.add(input.sz.x - csz.x - UI.scale(5), (input.sz.y - csz.y) / 2);
+	    HlDraw.field(g, cul, csz, HlDraw.darker(HlTheme.accent, 0.4), HlTheme.accent, csz.y / 2);
+	    g.aimage(ct.tex(), cul.add(csz.div(2)), 0.5, 0.5);
+	    ct.dispose();
 	}
 	Coord lu = listul();
 	int isz = rowh - UI.scale(6);
@@ -513,16 +952,17 @@ public class HlPalette extends Widget {
 	    Coord ul = lu.add(0, r * rowh);
 	    if(i == sel) {
 		g.chcolor(HlTheme.alpha(HlTheme.accent, 50));
-		g.frect(ul, Coord.of(sz.x - (pad * 2), rowh - UI.scale(2)));
+		g.frect(ul, Coord.of(listw, rowh - UI.scale(2)));
 		g.chcolor(HlTheme.accent);
 		g.frect(ul, Coord.of(UI.scale(2), rowh - UI.scale(2)));
 		g.chcolor();
 	    } else if(e == hover) {
 		g.chcolor(255, 255, 255, 12);
-		g.frect(ul, Coord.of(sz.x - (pad * 2), rowh - UI.scale(2)));
+		g.frect(ul, Coord.of(listw, rowh - UI.scale(2)));
 		g.chcolor();
 	    }
 	    Coord ic = ul.add(UI.scale(6), UI.scale(2));
+	    Coord icc = ic.add(isz / 2, isz / 2);
 	    if(e.btn != null) {
 		Tex t = icon(e.btn, isz);
 		if(t != null)
@@ -545,24 +985,42 @@ public class HlPalette extends Widget {
 			}
 		    }
 		} catch(Loading | ClassCastException l) {
-		    HlIcons.draw(g, "inv", ic.add(isz / 2, isz / 2), UI.scale(18), HlTheme.dim);
+		    HlIcons.draw(g, "inv", icc, UI.scale(18), HlTheme.dim);
 		}
+	    } else if(e.set != null) {
+		HlIcons.draw(g, (e.set.icon == null) ? "opt" : e.set.icon, icc, UI.scale(18), e.set.on() ? HlTheme.hot : HlTheme.dim);
+	    } else if(e.mark != null) {
+		HlIcons.draw(g, "ico", icc, UI.scale(18), HlTheme.hot);
+	    } else if(e.calc != null) {
+		HlIcons.draw(g, "plus", icc, UI.scale(16), HlTheme.hot);
 	    } else {
-		HlIcons.draw(g, e.cmd.icon, ic.add(isz / 2, isz / 2), UI.scale(18), HlTheme.hot);
+		HlIcons.draw(g, e.cmd.icon, icc, UI.scale(18), HlTheme.hot);
 	    }
 	    if(e.tname == null) {
-		e.tname = HlTheme.body.render(e.cat ? (e.name + "  ›") : e.name, e.cat ? HlTheme.hot : HlTheme.text);
+		String nm = e.cat ? (e.name + "  ›") : (e.count > 1) ? ("Craft " + e.count + " × " + e.name) : (e.calc != null) ? (e.name + "   " + e.calc) : e.name;
+		e.tname = HlTheme.body.render(nm, (e.cat || (e.calc != null)) ? HlTheme.hot : HlTheme.text);
 		String k = (e.tag != null) ? (e.tag + "  ·  " + e.kind) : e.kind;
 		e.tkind = HlTheme.small.render(k, "Pinned".equals(e.tag) ? HlTheme.hot : HlTheme.faint);
 	    }
 	    g.image(e.tname.tex(), ul.add(isz + UI.scale(14), (rowh - e.tname.sz().y) / 2 - UI.scale(1)));
-	    g.aimage(e.tkind.tex(), ul.add(sz.x - (pad * 2) - UI.scale(8), rowh / 2), 1.0, 0.5);
+	    int kx = listw - UI.scale(8);
+	    if(e.set != null) {
+		/* a setting shows how it is set now */
+		String st = e.set.state();
+		if(st != null) {
+		    Tex stt = statetex(st, e.set.on());
+		    g.aimage(stt, ul.add(kx, rowh / 2), 1.0, 0.5);
+		    kx -= stt.sz().x + UI.scale(10);
+		}
+	    }
+	    g.aimage(e.tkind.tex(), ul.add(kx, rowh / 2), 1.0, 0.5);
 	}
 	if(shown.isEmpty()) {
 	    Text t = HlTheme.body.render("No matches", HlTheme.faint);
 	    g.image(t.tex(), lu.add(UI.scale(8), UI.scale(6)));
 	    t.dispose();
 	}
+	drawpreview(g, Coord.of(pad + listw + gap, pad), Coord.of(pvw, sz.y - (pad * 2) - footh));
 	g.aimage(foot.tex(), Coord.of(sz.x / 2, sz.y - pad - (footh / 2)), 0.5, 0.5);
 	if(dragging != null) {
 	    final MenuGrid.PagButton d = dragging.btn;
@@ -626,27 +1084,6 @@ public class HlPalette extends Widget {
     public boolean mousewheel(MouseWheelEvent ev) {
 	sel = Utils.clip(sel + ev.a, 0, Math.max(0, shown.size() - 1));
 	return(true);
-    }
-
-    public Object tooltip(Coord c, Widget prev) {
-	int i = rowat(c);
-	if(i < 0)
-	    return(super.tooltip(c, prev));
-	Entry e = shown.get(i);
-	if(e.btn == null)
-	    return(null);
-	if(e != tte) {
-	    try {
-		java.awt.image.BufferedImage ti = e.btn.rendertt(true);
-		if(ttt != null)
-		    ttt.dispose();
-		ttt = (ti == null) ? null : new TexI(ti);
-		tte = e;
-	    } catch(Loading l) {
-		return(null);
-	    }
-	}
-	return(ttt);
     }
 
     public boolean checkhit(Coord c) {
