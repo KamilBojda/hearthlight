@@ -3,6 +3,8 @@
 What Hearthlight changes compared to the official Haven & Hearth client
 (upstream commit `2fce1843`, the engine this client is built on).
 
+## 0.3.0 (unreleased)
+
 ## 0.2.0 — 2026-12-05
 
 ### Added
