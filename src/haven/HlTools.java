@@ -3,8 +3,10 @@ package haven;
 import java.util.*;
 import java.util.function.*;
 
-/* The Tools window: the client's switches on tabs, as rows with an icon,
- * a name and a small switch (or a value, a text field or a state text).
+/* The Tools window (switches for while you play, and actions) and the
+ * Hearthlight settings page of the Options window: rows on tabs, each with
+ * an icon, a name and a small switch (or a value, a text field or a state
+ * text).
  * A tab with many rows lays them out in two columns; the window keeps the
  * size of its largest tab. */
 public class HlTools extends Widget {
@@ -12,7 +14,7 @@ public class HlTools extends Widget {
     private final List<String> tabnames = new ArrayList<>();
     private final int rowh = UI.scale(24), mincolw = UI.scale(250), cgap = UI.scale(14), headh = UI.scale(22);
     private final int tabh = UI.scale(30), maxcol = UI.scale(14 * 24);
-    private int curtab = -1, tab = Utils.getprefi("hl-tools-tab", 0);
+    private int curtab = -1, tab = 0;
     private Text[] tabon, taboff;
     private int[] tabx;
     private Row hover = null;
@@ -75,13 +77,70 @@ public class HlTools extends Widget {
 	rows.add(r);
     }
 
+    private final String tabpref;
+
+    /* The Tools window: switches for while you play, and actions. */
     public HlTools(GameUI gui) {
+	this(gui, false);
+    }
+
+    /* settings: the settings page of the Options window instead (gui may
+     * be null there, before logging in). */
+    public HlTools(GameUI gui, boolean settings) {
 	super(Coord.z);
-	tab("World");
+	tabpref = settings ? "hl-settings-tab" : "hl-tools-tab";
+	tab = Utils.getprefi(tabpref, 0);
+	if(settings)
+	    settings(gui);
+	else
+	    tools(gui);
+	layout();
+    }
+
+    private void tools(GameUI gui) {
+	tab("Quick");
 	head("World", false);
 	sw("Hide trees", "tree", () -> TreeHide.enabled, v -> TreeHide.enabled = v);
 	cyc("Hitboxes", "box", TreeHide::hbname, TreeHide::cyclehb);
 	sw("Object information", "info", () -> ObjInfo.enabled, ObjInfo::enabled);
+	sw("Hide ground clutter", "grass", () -> HlOpts.hideflavor, HlOpts::hideflavor);
+	head("Maps", false);
+	sw("Chunk grid on the maps", "grid", () -> MapHighlight.grid, MapHighlight::grid);
+	sw("View distance on the maps", "eye", () -> MapHighlight.view, MapHighlight::view);
+	sw("Highlight chosen tiles on the maps", "ore", () -> MapHighlight.tiles, MapHighlight::tiles);
+	head("Camera", false);
+	camtype(gui);
+	head("Play", true);
+	sw("Auto drink", "cup", () -> AutoDrink.enabled, AutoDrink::enabled);
+	sw("Floating hotbar with keys F1\u2013F12", "window", () -> HlOpts.fbarkeys, HlOpts::fbarkeys);
+	sw("Floating hotbar without keys", "window", () -> HlOpts.fbarplain, HlOpts::fbarplain);
+	sw("Lock the floating hotbars in place", "lock", () -> HlOpts.fbarlock, HlOpts::fbarlock);
+	head("Items", false);
+	sw("Quality on items", "info", () -> ItemQuality.show, ItemQuality::set);
+	tab("Actions");
+	head("Actions", false);
+	act("Light fire", "fire", () -> LightFire.run(gui));
+	act("Auto-pick nearby", "hand", () -> AutoPick.run(gui));
+	act("Refill all drinks", "drop", () -> DrinkRefill.run(gui));
+	act("Drink", "cup", () -> HlKeys.drink(gui));
+	act("Open or close the nearest gate", "home", () -> HlGate.run(gui));
+	act("Drop junk", "trash", () -> JunkDrop.run(gui));
+	act("Clear damage numbers now", "x", DamageNumbers::clearall);
+	head("Windows", false);
+	act("Junk list...", "list", () -> JunkWindow.toggle(gui));
+	act("Timers...", "clock", () -> TimerWindow.toggle(gui));
+	act("Choose the highlighted tiles...", "ore", () -> MapTilesWindow.toggle(gui));
+    }
+
+    private void camtype(GameUI gui) {
+	cyc("Camera type", "eye", () -> ((gui == null) || (gui.map == null)) ? "" : gui.map.camlabel(), () -> {if((gui != null) && (gui.map != null)) gui.map.nextcam();});
+    }
+
+    private void settings(GameUI gui) {
+	tab("World");
+	head("World", false);
+	sw("Hide trees", "tree", () -> TreeHide.enabled, v -> TreeHide.enabled = v);
+	cyc("Hitboxes", "box", TreeHide::hbname, TreeHide::cyclehb);
 	sw("Hide ground clutter", "grass", () -> HlOpts.hideflavor, HlOpts::hideflavor);
 	sw("Extra radar icons", "radar", () -> Radar.enabled, Radar::enabled);
 	sw("Dangerous animal rings", "ring", () -> MobRings.enabled, MobRings::enabled);
@@ -108,13 +167,40 @@ public class HlTools extends Widget {
 	sw("Chunk grid on the maps", "grid", () -> MapHighlight.grid, MapHighlight::grid);
 	sw("View distance on the maps", "eye", () -> MapHighlight.view, MapHighlight::view);
 	sw("Highlight chosen tiles on the maps", "ore", () -> MapHighlight.tiles, MapHighlight::tiles);
-	act("Choose the highlighted tiles...", "ore", () -> MapTilesWindow.toggle(gui));
 	sw("Boats on the minimap", "ico", () -> MiniMap.boats, MiniMap::boats);
-	tab("Camera");
-	head("Camera", false);
-	cyc("Camera type", "eye", () -> (gui.map == null) ? "" : gui.map.camlabel(), () -> {if(gui.map != null) gui.map.nextcam();});
-	sw("Invert sideways drag (turning)", "eye", () -> HlOpts.camflipx, HlOpts::camflipx);
-	sw("Invert up/down drag (tilting)", "eye", () -> HlOpts.camflipy, HlOpts::camflipy);
+	tab("Object info");
+	head("Object information", false);
+	sw("Object information", "info", () -> ObjInfo.enabled, ObjInfo::enabled);
+	head("It shows", false);
+	for(int i = 0; i < ObjInfo.partids.length; i++) {
+	    final String pid = ObjInfo.partids[i];
+	    sw(ObjInfo.partnames[i], "info", () -> ObjInfo.part(pid), v -> ObjInfo.part(pid, v));
+	}
+	tab("Items");
+	head("Quality", false);
+	sw("Quality on items", "info", () -> ItemQuality.show, ItemQuality::set);
+	sw("Quality in tier colours", "info", () -> ItemQuality.colored, ItemQuality::colored);
+	sw("Quality of the contents on containers", "info", () -> ItemQuality.contq, ItemQuality::contq);
+	for(int i = 0; i < ItemQuality.thr.length; i++) {
+	    final int ti = i;
+	    val(ItemQuality.tiernames[i + 1] + " from quality", "info", () -> Integer.toString(ItemQuality.thr[ti]),
+		() -> ItemQuality.threshold(ti, Math.max(0, ItemQuality.thr[ti] - 5)), () -> ItemQuality.threshold(ti, ItemQuality.thr[ti] + 5));
+	}
+	act("Reset the quality tiers", "back", ItemQuality::resetthresholds);
+	head("Icons", false);
+	sw("Wear bar on item icons", "info", () -> HlWear.show, HlWear::show);
+	sw("Amounts on item icons (kg, litres)", "info", () -> HlAmount.show, HlAmount::show);
+	sw("Progress percentage on item icons", "clock", () -> HlOpts.progpct, HlOpts::progpct);
+	sw("Smelting time left on ore and bars", "clock", () -> HlOpts.smelttime, HlOpts::smelttime);
+	head("Tooltips and containers", true);
+	sw("Full tooltips at once", "info", () -> HlOpts.fulltt, HlOpts::fulltt);
+	sw("Leave the stacking help out", "stack", () -> HlOpts.hidestackhelp, HlOpts::hidestackhelp);
+	sw("Inventory buttons on small containers", "search", () -> HlOpts.smallinvbar, HlOpts::smallinvbar);
+	head("Curiosities", false);
+	sw("Curiosity times in real time", "clock", () -> HlOpts.realcurio, HlOpts::realcurio);
+	sw("Curiosity time left in tooltip", "clock", () -> HlOpts.curiorem, HlOpts::curiorem);
+	sw("Curiosity time left on the icon", "clock", () -> HlOpts.curiometer, HlOpts::curiometer);
+	sw("Learning points per hour and weight", "book", () -> HlOpts.curiolph, HlOpts::curiolph);
 	tab("Interface");
 	head("Action menu", false);
 	sw("Show the action menu grid", "list", () -> HlOpts.showgrid, HlOpts::showgrid);
@@ -127,13 +213,17 @@ public class HlTools extends Widget {
 	head("Action bar", false);
 	sw("Pouches on the action bar", "inv", () -> HlOpts.barpouches, HlOpts::barpouches);
 	sw("Belt on the action bar", "stack", () -> HlOpts.barbelt, HlOpts::barbelt);
-	head("Hotbars", false);
+	head("Hotbars", true);
 	sw("Floating hotbar with keys F1\u2013F12", "window", () -> HlOpts.fbarkeys, HlOpts::fbarkeys);
 	sw("Floating hotbar without keys", "window", () -> HlOpts.fbarplain, HlOpts::fbarplain);
 	sw("Lock the floating hotbars in place", "lock", () -> HlOpts.fbarlock, HlOpts::fbarlock);
 	head("Movement", false);
 	val("Speed at login", "next", HlOpts::defspeedname,
 	    () -> HlOpts.defspeed(HlOpts.defspeed - 1), () -> HlOpts.defspeed(HlOpts.defspeed + 1));
+	head("Camera", false);
+	camtype(gui);
+	sw("Invert sideways drag (turning)", "eye", () -> HlOpts.camflipx, HlOpts::camflipx);
+	sw("Invert up/down drag (tilting)", "eye", () -> HlOpts.camflipy, HlOpts::camflipy);
 	tab("Combat");
 	head("Combat", false);
 	sw("Auto peace", "shield", () -> CombatHelpers.autopeace, CombatHelpers::autopeace);
@@ -141,12 +231,15 @@ public class HlTools extends Widget {
 	sw("Show openings as colours", "burst", () -> HlOpts.simpleopenings, HlOpts::simpleopenings);
 	sw("Clear my damage after a fight", "burst", () -> DamageNumbers.clearmine, DamageNumbers::clearmine);
 	sw("Clear all damage after a fight", "burst", () -> DamageNumbers.clearall, DamageNumbers::clearall);
-	act("Clear damage numbers now", "x", DamageNumbers::clearall);
 	tab("Automation");
-	head("Automation", false);
+	head("Drinking", false);
 	sw("Auto drink", "cup", () -> AutoDrink.enabled, AutoDrink::enabled);
 	val("Drink below stamina", "cup", () -> AutoDrink.threshold + "%",
 	    () -> AutoDrink.threshold(AutoDrink.threshold - 5), () -> AutoDrink.threshold(AutoDrink.threshold + 5));
+	val("Water search range", "drop", () -> DrinkRefill.seekrange() + " tiles",
+	    () -> DrinkRefill.seekrange(Math.max(1, DrinkRefill.seekrange() - 1)), () -> DrinkRefill.seekrange(Math.min(25, DrinkRefill.seekrange() + 1)));
+	text("Water tiles for refilling", "drop", DrinkRefill::tilelist, DrinkRefill::tilelist, DrinkRefill.deftiles);
+	head("Auto-pick", true);
 	val("Auto-pick radius", "hand", () -> String.format("%.0f tiles", AutoPick.radius),
 	    () -> AutoPick.radius(AutoPick.radius - 1), () -> AutoPick.radius(AutoPick.radius + 1));
 	for(int i = 0; i < AutoPick.kinds.length; i++) {
@@ -154,50 +247,10 @@ public class HlTools extends Widget {
 	    sw("Pick " + AutoPick.kindnames[i].toLowerCase(), "hand", () -> AutoPick.kind(k), v -> AutoPick.kind(k, v));
 	}
 	sw("Pick only what the minimap shows", "radar", () -> AutoPick.onlyicons, AutoPick::onlyicons);
+	head("Light fire", false);
 	val("Light fire range", "fire", () -> String.format("%.1f tiles", LightFire.range),
 	    () -> LightFire.range(LightFire.range - 0.5), () -> LightFire.range(LightFire.range + 0.5));
 	text("Light fire on objects named", "fire", LightFire::targets, LightFire::targets, LightFire.deftargets);
-	val("Water search range", "drop", () -> DrinkRefill.seekrange() + " tiles",
-	    () -> DrinkRefill.seekrange(Math.max(1, DrinkRefill.seekrange() - 1)), () -> DrinkRefill.seekrange(Math.min(25, DrinkRefill.seekrange() + 1)));
-	text("Water tiles for refilling", "drop", DrinkRefill::tilelist, DrinkRefill::tilelist, DrinkRefill.deftiles);
-	head("Actions", true);
-	act("Light fire", "fire", () -> LightFire.run(gui));
-	act("Auto-pick nearby", "hand", () -> AutoPick.run(gui));
-	act("Refill all drinks", "drop", () -> DrinkRefill.run(gui));
-	act("Drink", "cup", () -> HlKeys.drink(gui));
-	act("Open or close the nearest gate", "home", () -> HlGate.run(gui));
-	act("Drop junk", "trash", () -> JunkDrop.run(gui));
-	act("Junk list...", "list", () -> JunkWindow.toggle(gui));
-	act("Timers...", "clock", () -> TimerWindow.toggle(gui));
-	tab("Items");
-	head("Items", false);
-	sw("Quality on items", "info", () -> ItemQuality.show, ItemQuality::set);
-	sw("Quality in tier colours", "info", () -> ItemQuality.colored, ItemQuality::colored);
-	sw("Quality of the contents on containers", "info", () -> ItemQuality.contq, ItemQuality::contq);
-	sw("Wear bar on item icons", "info", () -> HlWear.show, HlWear::show);
-	sw("Amounts on item icons (kg, litres)", "info", () -> HlAmount.show, HlAmount::show);
-	for(int i = 0; i < ItemQuality.thr.length; i++) {
-	    final int ti = i;
-	    val(ItemQuality.tiernames[i + 1] + " from quality", "info", () -> Integer.toString(ItemQuality.thr[ti]),
-		() -> ItemQuality.threshold(ti, Math.max(0, ItemQuality.thr[ti] - 5)), () -> ItemQuality.threshold(ti, ItemQuality.thr[ti] + 5));
-	}
-	act("Reset the quality tiers", "back", ItemQuality::resetthresholds);
-	sw("Full tooltips at once", "info", () -> HlOpts.fulltt, HlOpts::fulltt);
-	sw("Leave the stacking help out", "stack", () -> HlOpts.hidestackhelp, HlOpts::hidestackhelp);
-	sw("Inventory buttons on small containers", "search", () -> HlOpts.smallinvbar, HlOpts::smallinvbar);
-	sw("Curiosity times in real time", "clock", () -> HlOpts.realcurio, HlOpts::realcurio);
-	sw("Curiosity time left in tooltip", "clock", () -> HlOpts.curiorem, HlOpts::curiorem);
-	sw("Curiosity time left on the icon", "clock", () -> HlOpts.curiometer, HlOpts::curiometer);
-	sw("Learning points per hour and weight", "book", () -> HlOpts.curiolph, HlOpts::curiolph);
-	sw("Progress percentage on item icons", "clock", () -> HlOpts.progpct, HlOpts::progpct);
-	sw("Smelting time left on ore and bars", "clock", () -> HlOpts.smelttime, HlOpts::smelttime);
-	tab("Object info");
-	head("Object information shows", false);
-	for(int i = 0; i < ObjInfo.partids.length; i++) {
-	    final String pid = ObjInfo.partids[i];
-	    sw(ObjInfo.partnames[i], "info", () -> ObjInfo.part(pid), v -> ObjInfo.part(pid, v));
-	}
-	layout();
     }
 
     /* The width a row needs: icon, name, a gap and its control. Values
@@ -283,7 +336,7 @@ public class HlTools extends Widget {
 
     private void settab(int t) {
 	tab = t;
-	Utils.setprefi("hl-tools-tab", t);
+	Utils.setprefi(tabpref, t);
 	for(Row r : rows) {
 	    if(r.field != null) {
 		r.field.show(r.tab == t);

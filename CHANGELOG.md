@@ -20,8 +20,8 @@ What Hearthlight changes compared to the official Haven & Hearth client
 - **Progress**: the percentage over the hourglass (#11).
 - **Smelting times on items**: ore in an ore smelter or stack furnace and
   bars in a finery forge show the time left along the bottom of the icon
-  (55 min, 41¼ for well-mined ore, 9 for bars) (Tools → Items).
-- **View distance** on the full map and the minimap (eye button, Tools →
+  (55 min, 41¼ for well-mined ore, 9 for bars) (Settings → Items).
+- **View distance** on the full map and the minimap (eye button, Settings →
   World, palette) (#14).
 - **Sorting** a full inventory sorts the single-slot items and leaves the
   larger ones where they are (#16).
@@ -32,47 +32,53 @@ What Hearthlight changes compared to the official Haven & Hearth client
   rocks, natural ground, paving), so ores can be chosen before you have
   found them; search spans every category.
 - **Wear bar** down the left edge of item icons: the durability left,
-  green through yellow and orange to red (Tools → Items) (#32).
+  green through yellow and orange to red (Settings → Items) (#32).
 - **Contents quality**: water jugs, waterskins, flasks, kuksas, buckets and
   other containers show the quality of what they hold instead of their own
-  (Tools → Items) (#34).
-- **Speed at login**: choose crawl, walk, run or sprint in Tools →
+  (Settings → Items) (#34).
+- **Speed at login**: choose crawl, walk, run or sprint in Settings →
   Interface; it is set once when you log in (#23).
 - **Drink** hotkey: the game's own Drink action (Options → Keybindings,
-  Tools → Automation, palette) (#28).
+  Tools → Actions, palette) (#28).
 - **Gate** hotkey: opens or closes the nearest gate within 3 tiles, leaving
   visitor gates alone (#27).
 - **Lock the floating hotbars**: right-click a bar's handle (or the switch
-  in Tools → Interface); locked bars show a padlock and cannot be dragged
+  in Settings → Interface); locked bars show a padlock and cannot be dragged
   or turned (#30).
 - **Cheese racks**: the stage of each tray over its own shelf, in place of
   the summary over the rack (#25).
 - **Shearable animals**: shears over tame animals that have their fleece
-  (Tools → Object info) (#26).
+  (Settings → Object info) (#26).
 - **Boats on the minimap**: rowboats, dugouts, coracles, snekkjas and knarrs
-  with the game's building icons (Tools → World) (#29).
+  with the game's building icons (Settings → World) (#29).
 - **Flower menu as a list**: the options in numbered rows at the cursor;
-  click one or press its number (Tools → Interface) (#24).
+  click one or press its number (Settings → Interface) (#24).
 - **Smaller objects**: cupboards and walls (palisades, brick walls) lower,
-  trees and bushes smaller, from 10% to 100% (Tools → World → Objects)
+  trees and bushes smaller, from 10% to 100% (Settings → World → Objects)
   (#22).
 - **Cupboard parchments on top**: the parchment of a cupboard set on its
-  top instead of the door, so nobody standing in front hides it (Tools →
+  top instead of the door, so nobody standing in front hides it (Settings →
   World; for cupboards loaded after switching it on) (#21).
 - **Chat**: "[Me]" before your own lines, and a switch for the time
-  before every line (Tools → Interface → Chat) (#42).
+  before every line (Settings → Interface → Chat) (#42).
 - **Cupboard parchments stay on**: clicking a cupboard's parchment works on
-  the cupboard; Shift+right-click still takes the parchment off (Tools →
+  the cupboard; Shift+right-click still takes the parchment off (Settings →
   World, on by default) (#43).
 - **Finished objects tinted**: drying frames, tanning tubs, ore smelters,
   stack furnaces and beehives take a colour when there is something to
   collect, and optionally another while they work; both colours can be
-  chosen (Tools → World → Finished objects) (#45).
+  chosen (Settings → World → Finished objects) (#45).
 - **Amounts on item icons**: the amount an item's info gives (kg of ash,
-  cave dust, salt or flour, litres in a bucket) in its corner (Tools →
+  cave dust, salt or flour, litres in a bucket) in its corner (Settings →
   Items) (#46).
 
 ### Changed
+- **Settings and Tools apart** (#47): the lasting settings moved to a new
+  page, Options → Hearthlight settings, on tabs (World, Object info,
+  Items, Interface, Combat, Automation). The Tools window keeps what you
+  use while playing: a Quick tab of switches (trees, hitboxes, object
+  info, map overlays, camera, auto drink, hotbars, quality) and an Actions
+  tab. The Quick switches are on their settings tabs too.
 - The speed row answers at once: the step you pick shows before the
   server confirms it, and the speeds you cannot use now are struck
   through, do nothing and say so (#37).
@@ -82,7 +88,7 @@ What Hearthlight changes compared to the official Haven & Hearth client
 - Stacks move the vanilla way: Shift+click and Ctrl+Shift+click send the
   game's own transfer (the custom stack handling is gone) (#15).
 - Containers with fewer than 12 slots (drying frames, fireplaces, kilns…)
-  have no search, list, stack and sort buttons; a switch in Tools → Items
+  have no search, list, stack and sort buttons; a switch in Settings → Items
   brings them back (#17).
 
 ### Fixed
@@ -93,7 +99,7 @@ What Hearthlight changes compared to the official Haven & Hearth client
   whale parts or dead and knocked-out animals (#20).
 - Pickling brains (and other curiosities with a progress meter outside the
   study) no longer show the study time. Items with a progress meter outside
-  the study show the percentage in place of the circle (Tools → Items)
+  the study show the percentage in place of the circle (Settings → Items)
   (#33).
 - Cheese rack labels show (the tray on each shelf was not found); the gate
   hotkey now also tells visitor gates apart (#39).

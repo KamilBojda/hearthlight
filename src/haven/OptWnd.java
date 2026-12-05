@@ -534,6 +534,17 @@ public class OptWnd extends Window {
 
     /* Features that are not finished: off unless turned on here. Each has a
      * switch and a line on what it does and what may not work yet. */
+    /* The client's lasting settings, on tabs (the Tools window keeps the
+     * switches for while you play, and actions). */
+    public class HlSettingsPanel extends Panel {
+	public HlSettingsPanel(Panel back) {
+	    Widget prev = add(new Img(HlTheme.title.render("Hearthlight settings", HlTheme.hot).tex()), 0, 0);
+	    prev = add(new HlTools(OptWnd.this.getparent(GameUI.class), true), prev.pos("bl").adds(0, 8));
+	    add(new PButton(UI.scale(200), "Back", 27, back), prev.pos("bl").adds(0, 16).x(0));
+	    pack();
+	}
+    }
+
     public class ExperimentalPanel extends Panel {
 	private Widget feature(Widget prev, String name, String desc, boolean val, java.util.function.Consumer<Boolean> set) {
 	    Widget cb = add(new CheckBox(name) {
@@ -789,6 +800,7 @@ public class OptWnd extends Window {
 
 	int y = 0;
 	Widget prev;
+	y = main.add(new PButton(UI.scale(200), "Hearthlight settings", 'h', () -> new HlSettingsPanel(main)), 0, y).pos("bl").adds(0, 5).y;
 	y = main.add(new PButton(UI.scale(200), "Interface settings", 'v', () -> new InterfacePanel(main)), 0, y).pos("bl").adds(0, 5).y;
 	y = main.add(new PButton(UI.scale(200), "Video settings", 'v', () -> new VideoPanel(ui, main)), 0, y).pos("bl").adds(0, 5).y;
 	y = main.add(new PButton(UI.scale(200), "Audio settings", 'a', () -> new AudioPanel(ui, main)), 0, y).pos("bl").adds(0, 5).y;
