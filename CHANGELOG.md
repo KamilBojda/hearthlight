@@ -46,6 +46,7 @@ What Hearthlight changes compared to the official Haven & Hearth client
 - **Refill drinks** could leave a flask empty at a water barrel: it now
   fills straight from the barrel instead of pouring the flask out first,
   and containers that are already full are left alone.
+- **Hitboxes** lie on the ground instead of floating a little above it.
 
 ## 0.2.0 — 2026-12-05
 

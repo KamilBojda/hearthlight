@@ -222,7 +222,7 @@ public class TreeHide {
 		    for(Coord2d v : p) {
 			double dx = (v.x * co) - (v.y * s), dy = (v.y * co) + (v.x * s);
 			float z = (float)map.getcz(c.x + dx, c.y + dy) - bz;
-			posb.put(i * 3, (float)dx).put(i * 3 + 1, (float)-dy).put(i * 3 + 2, z + 2);
+			posb.put(i * 3, (float)dx).put(i * 3 + 1, (float)-dy).put(i * 3 + 2, z + 0.25f);
 			i++;
 		    }
 		}
@@ -242,7 +242,10 @@ public class TreeHide {
 
 	public void added(RenderTree.Slot slot) {
 	    slot.ostate(Pipe.Op.compose(over ? Rendered.last : Rendered.postpfx,
-					over ? States.Depthtest.none : Pipe.Op.nil,
+					/* On the ground, pulled forward the way the
+					 * game's own ground marks are, so it does not
+					 * flicker into the terrain. */
+					over ? States.Depthtest.none : new States.DepthBias(-1, -1),
 					new States.Facecull(States.Facecull.Mode.NONE),
 					Location.goback("gobx")));
 	    slot.add(fill, fillmat);
