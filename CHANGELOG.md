@@ -42,6 +42,11 @@ What Hearthlight changes compared to the official Haven & Hearth client
   it can be picked, and optionally when it comes next (Settings →
   Interface); its tooltip tells the real time left in the season.
 
+### Fixed
+- **Refill drinks** could leave a flask empty at a water barrel: it now
+  fills straight from the barrel instead of pouring the flask out first,
+  and containers that are already full are left alone.
+
 ## 0.2.0 — 2026-12-05
 
 ### Added

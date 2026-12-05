@@ -74,6 +74,19 @@ public class DrinkRefill {
 	return(ret);
     }
 
+    /* How full a container is, {cur, max}, from the game's level meter on
+     * its icon (ui/tt/level), or null when it has none. */
+    static double[] level(List<ItemInfo> info) {
+	for(ItemInfo i : info) {
+	    if(!i.getClass().getName().endsWith(".Level"))
+		continue;
+	    Object cur = HlUtil.fieldval(i, "cur"), max = HlUtil.fieldval(i, "max");
+	    if((cur instanceof Number) && (max instanceof Number) && (((Number)max).doubleValue() > 0))
+		return(new double[] {((Number)cur).doubleValue(), ((Number)max).doubleValue()});
+	}
+	return(null);
+    }
+
     private static class Vessel {
 	GItem item;
 	Coord cell;
@@ -94,7 +107,7 @@ public class DrinkRefill {
 	Gob barrel = null;
 	int attempt = 0;
 	String before = null;
-	boolean pourfirst = false;
+	int full = 0;
 
 	Job(GameUI gui) {
 	    this.gui = gui;
@@ -187,6 +200,12 @@ public class DrinkRefill {
 			log("skipping " + res + ": holds " + txt);
 			return;
 		    }
+		}
+		double[] lv = level(info);
+		if((lv != null) && (lv[0] >= lv[1])) {
+		    log("skipping " + res + ": full");
+		    full++;
+		    return;
 		}
 		Vessel v = new Vessel();
 		v.item = it;
@@ -307,33 +326,27 @@ public class DrinkRefill {
 		return(null);
 	    GItem g = gui.hand.iterator().next().item;
 	    try {
+		List<ItemInfo> info = g.info();
 		StringBuilder b = new StringBuilder(g.resource().name);
-		ItemInfo.Contents c = ItemInfo.find(ItemInfo.Contents.class, g.info());
+		ItemInfo.Contents c = ItemInfo.find(ItemInfo.Contents.class, info);
 		if(c != null) {
 		    for(ItemInfo i : c.sub) {
 			if(i instanceof ItemInfo.Name)
 			    b.append('|').append(((ItemInfo.Name)i).str.text);
 		    }
 		}
+		double[] lv = level(info);
+		if(lv != null)
+		    b.append('|').append(lv[0]);
 		return(b.toString());
 	    } catch(Loading l) {
 		return("loading");
 	    }
 	}
 
-	/* Whether the held container has something in it. */
-	boolean holdsliquid() {
-	    if(gui.hand.isEmpty())
-		return(false);
-	    try {
-		ItemInfo.Contents c = ItemInfo.find(ItemInfo.Contents.class, gui.hand.iterator().next().item.info());
-		return((c != null) && !c.sub.isEmpty());
-	    } catch(Loading l) {
-		return(false);
-	    }
-	}
-
-	/* Use the held item on the water: on the tile, or on the barrel. */
+	/* Use the held item on the water: on the tile, or on the barrel. On a
+	 * barrel the click is an Alt-click, which fills the container from the
+	 * barrel; a plain click would pour what it holds into the barrel. */
 	void useheld(boolean overlayform) {
 	    if(barrel == null) {
 		mv.wdgmsg("itemact", screen(waterpos), waterpos.floor(OCache.posres), 0);
@@ -341,7 +354,7 @@ public class DrinkRefill {
 	    }
 	    Gob.Overlay ol = wateroverlay(barrel);
 	    boolean ov = overlayform && (ol != null);
-	    Object[] args = {screen(barrel.rc), barrel.rc.floor(OCache.posres), 0,
+	    Object[] args = {screen(barrel.rc), barrel.rc.floor(OCache.posres), UI.MOD_META,
 			     ov ? 1 : 0, (int)barrel.id, barrel.rc.floor(OCache.posres), ov ? ol.id : 0, -1};
 	    log("itemact on barrel, overlay form: " + ov);
 	    mv.wdgmsg("itemact", args);
@@ -374,7 +387,10 @@ public class DrinkRefill {
 
 	void plan(Gob pl) {
 	    if(todo.isEmpty()) {
-		fail("No drink containers found to refill.");
+		if(full > 0)
+		    finish("All drink containers are full.");
+		else
+		    fail("No drink containers found to refill.");
 		return;
 	    }
 	    boolean tile = findwater(pl);
@@ -422,6 +438,7 @@ public class DrinkRefill {
 	    case 0: {
 		/* Waiting for item info to load, then look again. */
 		pending = false;
+		full = 0;
 		collect();
 		if(!pending || (now > deadline))
 		    plan(pl);
@@ -463,11 +480,7 @@ public class DrinkRefill {
 		if(!gui.hand.isEmpty()) {
 		    /* Use the held container on the water. */
 		    before = handdesc();
-		    /* On a barrel a container that already holds water is
-		     * poured into it by the first click; a second click then
-		     * fills it from the barrel. */
-		    pourfirst = (barrel != null) && holdsliquid();
-		    log("held: " + before + ", pour first: " + pourfirst);
+		    log("held: " + before);
 		    useheld(false);
 		    phase = 4;
 		    deadline = now + filltime;
@@ -483,16 +496,6 @@ public class DrinkRefill {
 		 * after a short while, a barrel gets the other form of click
 		 * once; anything else is simply done (e.g. already full). */
 		boolean changed = !Objects.equals(before, handdesc());
-		if(pourfirst) {
-		    if(changed || (now > deadline)) {
-			pourfirst = false;
-			before = handdesc();
-			log("second click, held: " + before);
-			useheld(false);
-			deadline = now + filltime;
-		    }
-		    break;
-		}
 		if(!changed && (now < deadline))
 		    break;
 		if(!changed && (barrel != null) && (attempt == 0)) {
