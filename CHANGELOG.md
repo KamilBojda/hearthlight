@@ -5,6 +5,21 @@ What Hearthlight changes compared to the official Haven & Hearth client
 
 ## 0.3.0 (unreleased)
 
+### Added
+- **Mine support coverage** kept on between logins: the game's own
+  display of the tiles mine supports hold up (Tools → Quick, Settings →
+  World, palette).
+- **Beehive and trough reach**: large faint discs showing how far beehives
+  and troughs reach (Settings → World).
+- **Empty and full containers**: chests, cupboards, crates, caskets,
+  cabinets and coffers can be tinted when empty or full, in colours you
+  choose (Settings → World → Finished objects and containers).
+- **Broken items** get a red border (Settings → Items).
+- **Drop protection**: with it on, a click on the ground with an item held
+  walks there, and Ctrl+click drops the item (Settings → Items).
+- **Flat terrain**: the ground drawn level, cliffs as low walls (Tools →
+  Quick, Settings → World, palette).
+
 ## 0.2.0 — 2026-12-05
 
 ### Added

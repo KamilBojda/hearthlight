@@ -931,7 +931,13 @@ public class MCache implements MapSource {
 	return(g.gettile(tc.sub(g.ul)));
     }
 
+    /* Hearthlight: with flat terrain the ground is drawn level, and
+     * objects stand on it. */
     public double getfz(Coord tc) {
+	return(HlOpts.flatterrain ? 0 : getfz2(tc));
+    }
+
+    public double getfz2(Coord tc) {
 	Grid g = getgridt(tc);
 	return(g.getz(tc.sub(g.ul)));
     }

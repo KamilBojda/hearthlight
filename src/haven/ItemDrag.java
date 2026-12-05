@@ -49,7 +49,9 @@ public class ItemDrag extends WItem {
     public boolean mousedown(MouseDownEvent ev) {
 	if(!ev.grabbed)
 	    return(false);
-	if(ui.modctrl && !ui.modshift && !ui.modmeta) {
+	/* Ctrl+click walks with the item held, unless drop protection is on:
+	 * then Ctrl+click is the way to drop it. */
+	if(!HlOpts.dropprot && ui.modctrl && !ui.modshift && !ui.modmeta) {
 	    /* XXX */
 	    GameUI gui = getparent(GameUI.class);
 	    if((gui != null) && (gui.map != null)) {

@@ -193,6 +193,8 @@ public class WItem extends Widget implements DTarget {
 		ItemQuality.draw(g, sz, item);
 	    if(HlWear.show)
 		HlWear.draw(g, sz, item);
+	    if(HlWear.broken)
+		HlWear.drawbroken(g, sz, item);
 	    if(HlAmount.show && (item.num < 0)) {
 		try {
 		    Tex at = amount.get();

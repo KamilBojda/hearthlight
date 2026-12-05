@@ -32,6 +32,9 @@ import java.awt.image.BufferedImage;
 public interface MapSource {
     public int gettile(Coord tc);
     public double getfz(Coord tc);
+    /* Hearthlight: the real height, also when the terrain is drawn flat
+     * (cliffs are found from it). */
+    public default double getfz2(Coord tc) {return(getfz(tc));}
     public Tileset tileset(int t);
     public Tiler tiler(int t);
 

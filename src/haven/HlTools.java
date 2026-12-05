@@ -104,6 +104,8 @@ public class HlTools extends Widget {
 	cyc("Hitboxes", "box", TreeHide::hbname, TreeHide::cyclehb);
 	sw("Object information", "info", () -> ObjInfo.enabled, ObjInfo::enabled);
 	sw("Hide ground clutter", "grass", () -> HlOpts.hideflavor, HlOpts::hideflavor);
+	sw("Flat terrain", "grid", () -> HlOpts.flatterrain, HlOpts::flatterrain);
+	sw("Mine support coverage", "home", () -> HlCover.on, HlCover::on);
 	head("Maps", false);
 	sw("Chunk grid on the maps", "grid", () -> MapHighlight.grid, MapHighlight::grid);
 	sw("View distance on the maps", "eye", () -> MapHighlight.view, MapHighlight::view);
@@ -142,6 +144,9 @@ public class HlTools extends Widget {
 	sw("Hide trees", "tree", () -> TreeHide.enabled, v -> TreeHide.enabled = v);
 	cyc("Hitboxes", "box", TreeHide::hbname, TreeHide::cyclehb);
 	sw("Hide ground clutter", "grass", () -> HlOpts.hideflavor, HlOpts::hideflavor);
+	sw("Flat terrain (cliffs as low walls)", "grid", () -> HlOpts.flatterrain, HlOpts::flatterrain);
+	sw("Mine support coverage", "home", () -> HlCover.on, HlCover::on);
+	sw("Beehive and trough reach", "ring", () -> Auras.radius, v -> Auras.set("radius", v));
 	sw("Extra radar icons", "radar", () -> Radar.enabled, Radar::enabled);
 	sw("Dangerous animal rings", "ring", () -> MobRings.enabled, MobRings::enabled);
 	text("Ring these animals", "ring", MobRings::species, MobRings::species, MobRings.defspecies);
@@ -158,11 +163,15 @@ public class HlTools extends Widget {
 	}
 	sw("Cupboard parchments on top (after a reload)", "list", () -> HlScale.decaltop, HlScale::decaltop);
 	sw("Clicks leave cupboard parchments on (Shift+right-click takes one)", "list", () -> HlScale.keepdecals, HlScale::keepdecals);
-	head("Finished objects", false);
+	head("Finished objects and containers", false);
 	sw("Tint objects that have finished", "check", () -> HlReady.done, HlReady::done);
 	cyc("Finished colour", "check", () -> HlReady.colnames[HlReady.donecol], HlReady::nextdonecol);
 	sw("Tint objects still working", "clock", () -> HlReady.work, HlReady::work);
 	cyc("Working colour", "clock", () -> HlReady.colnames[HlReady.workcol], HlReady::nextworkcol);
+	sw("Tint empty containers", "box", () -> HlReady.empty, HlReady::empty);
+	cyc("Empty colour", "box", () -> HlReady.colnames[HlReady.emptycol], HlReady::nextemptycol);
+	sw("Tint full containers", "box", () -> HlReady.full, HlReady::full);
+	cyc("Full colour", "box", () -> HlReady.colnames[HlReady.fullcol], HlReady::nextfullcol);
 	head("Maps", false);
 	sw("Chunk grid on the maps", "grid", () -> MapHighlight.grid, MapHighlight::grid);
 	sw("View distance on the maps", "eye", () -> MapHighlight.view, MapHighlight::view);
@@ -189,6 +198,7 @@ public class HlTools extends Widget {
 	act("Reset the quality tiers", "back", ItemQuality::resetthresholds);
 	head("Icons", false);
 	sw("Wear bar on item icons", "info", () -> HlWear.show, HlWear::show);
+	sw("Red border on broken items", "info", () -> HlWear.broken, HlWear::broken);
 	sw("Amounts on item icons (kg, litres)", "info", () -> HlAmount.show, HlAmount::show);
 	sw("Progress percentage on item icons", "clock", () -> HlOpts.progpct, HlOpts::progpct);
 	sw("Smelting time left on ore and bars", "clock", () -> HlOpts.smelttime, HlOpts::smelttime);
@@ -196,6 +206,7 @@ public class HlTools extends Widget {
 	sw("Full tooltips at once", "info", () -> HlOpts.fulltt, HlOpts::fulltt);
 	sw("Leave the stacking help out", "stack", () -> HlOpts.hidestackhelp, HlOpts::hidestackhelp);
 	sw("Inventory buttons on small containers", "search", () -> HlOpts.smallinvbar, HlOpts::smallinvbar);
+	sw("Drop held items only with Ctrl (a click walks)", "drop", () -> HlOpts.dropprot, HlOpts::dropprot);
 	head("Curiosities", false);
 	sw("Curiosity times in real time", "clock", () -> HlOpts.realcurio, HlOpts::realcurio);
 	sw("Curiosity time left in tooltip", "clock", () -> HlOpts.curiorem, HlOpts::curiorem);

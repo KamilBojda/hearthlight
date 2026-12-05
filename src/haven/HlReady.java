@@ -26,13 +26,37 @@ public class HlReady implements Gob.SetupMod {
 	    ops[i] = new MixColor(cols[i].getRed(), cols[i].getGreen(), cols[i].getBlue(), alpha);
     }
 
+    /* Containers tinted when empty or full, as their state tells. */
+    public static volatile boolean empty = Utils.getprefb("hl-cont-empty", false);
+    public static volatile boolean full = Utils.getprefb("hl-cont-full", false);
+    public static volatile int emptycol = Utils.clip(Utils.getprefi("hl-cont-emptycol", 4), 0, cols.length - 1);
+    public static volatile int fullcol = Utils.clip(Utils.getprefi("hl-cont-fullcol", 6), 0, cols.length - 1);
+    public static void empty(boolean v) {empty = v; Utils.setprefb("hl-cont-empty", v);}
+    public static void full(boolean v) {full = v; Utils.setprefb("hl-cont-full", v);}
+    public static void nextemptycol() {emptycol = (emptycol + 1) % cols.length; Utils.setprefi("hl-cont-emptycol", emptycol);}
+    public static void nextfullcol() {fullcol = (fullcol + 1) % cols.length; Utils.setprefi("hl-cont-fullcol", fullcol);}
+
+    /* The state values of containers when empty and when full. */
+    private static final Map<String, int[][]> containers = new HashMap<>();
+    static {
+	int[][] chest = {{1, 2}, {29, 30}}, small = {{1, 2}, {17, 18}}, cabinet = {{1, 2}, {65, 66}};
+	containers.put("gfx/terobjs/chest", chest);
+	containers.put("gfx/terobjs/cupboard", chest);
+	containers.put("gfx/terobjs/stonecasket", small);
+	containers.put("gfx/terobjs/largechest", small);
+	containers.put("gfx/terobjs/bonechest", small);
+	containers.put("gfx/terobjs/crate", new int[][] {{0}, {16}});
+	containers.put("gfx/terobjs/metalcabinet", cabinet);
+	containers.put("gfx/terobjs/coffer", cabinet);
+    }
+
     public static void done(boolean v) {done = v; Utils.setprefb("hl-ready-done", v);}
     public static void work(boolean v) {work = v; Utils.setprefb("hl-ready-work", v);}
     public static void nextdonecol() {donecol = (donecol + 1) % cols.length; Utils.setprefi("hl-ready-donecol", donecol);}
     public static void nextworkcol() {workcol = (workcol + 1) % cols.length; Utils.setprefi("hl-ready-workcol", workcol);}
 
-    private static final int NONE = 0, DFRAME = 1, TTUB = 2, SMELTER = 3, STACKF = 4, BEEHIVE = 5;
-    private static final int IDLE = 0, WORKING = 1, DONE = 2;
+    private static final int NONE = 0, DFRAME = 1, TTUB = 2, SMELTER = 3, STACKF = 4, BEEHIVE = 5, CONTAINER = 6;
+    private static final int IDLE = 0, WORKING = 1, DONE = 2, EMPTY = 3, FULL = 4;
 
     private static int kind(String res) {
 	if(res.endsWith("/dframe")) return(DFRAME);
@@ -40,6 +64,7 @@ public class HlReady implements Gob.SetupMod {
 	if(res.equals("gfx/terobjs/smelter")) return(SMELTER);
 	if(res.equals("gfx/terobjs/primsmelter")) return(STACKF);
 	if(res.endsWith("/beehive")) return(BEEHIVE);
+	if(containers.containsKey(res)) return(CONTAINER);
 	return(NONE);
     }
 
@@ -87,12 +112,19 @@ public class HlReady implements Gob.SetupMod {
 	case BEEHIVE:	/* bits: honey, bees, wax */
 	    s = sdt(rd);
 	    return(((s & 0b0100) != 0) ? DONE : IDLE);
+	case CONTAINER: {
+	    s = sdt(rd);
+	    int[][] c = containers.get(rd.rres.name);
+	    for(int v : c[1]) if(s == v) return(FULL);
+	    for(int v : c[0]) if(s == v) return(EMPTY);
+	    return(IDLE);
+	}
 	}
 	return(IDLE);
     }
 
     public Pipe.Op gobstate() {
-	if(!done && !work)
+	if(!done && !work && !empty && !full)
 	    return(null);
 	Drawable d = gob.getattr(Drawable.class);
 	if(!(d instanceof ResDrawable))
@@ -112,6 +144,10 @@ public class HlReady implements Gob.SetupMod {
 	    return(ops[donecol]);
 	if((st == WORKING) && work)
 	    return(ops[workcol]);
+	if((st == EMPTY) && empty)
+	    return(ops[emptycol]);
+	if((st == FULL) && full)
+	    return(ops[fullcol]);
 	return(null);
     }
 }

@@ -1695,8 +1695,17 @@ public class MapView extends PView implements DTarget, Console.Directory {
 	wdgmsg("initload", time);
     }
 
+    private int flatseen = HlOpts.flatrev;
+
     public void tick(double dt) {
 	super.tick(dt);
+	if(flatseen != HlOpts.flatrev) {
+	    /* flat terrain switched: build the ground anew */
+	    flatseen = HlOpts.flatrev;
+	    synchronized(glob.map) {
+		glob.map.trimall();
+	    }
+	}
 	checkload();
 	camload = null;
 	try {
@@ -2173,6 +2182,15 @@ public class MapView extends PView implements DTarget, Console.Directory {
     }
     
     public boolean drop(final Coord cc, Coord ul) {
+	if(HlOpts.dropprot && !ui.modctrl) {
+	    /* drop protection: walk there instead; Ctrl+click drops */
+	    new Hittest(cc) {
+		public void hit(Coord pc, Coord2d mc, ClickData inf) {
+		    wdgmsg("click", pc, mc.floor(posres), 1, ui.modflags());
+		}
+	    }.run();
+	    return(true);
+	}
 	new Hittest(cc) {
 	    public void hit(Coord pc, Coord2d mc, ClickData inf) {
 		wdgmsg("drop", pc, mc.floor(posres), ui.modflags());

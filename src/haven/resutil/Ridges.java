@@ -42,6 +42,8 @@ public class Ridges implements MapMesh.ConsHooks {
     private static final float EPSILON = 0.01f;
     public static final MapMesh.DataID<Ridges> id = MapMesh.makeid(Ridges.class);
     public static final double segh = 8;
+    /* Hearthlight: how high cliffs stand on flat terrain. */
+    private static final int FLAT_RIDGE = 11;
     private static final Coord tilesz = MCache.tilesz2;
     public final MapMesh m;
     private final MapMesh.MapSurface ms;
@@ -177,11 +179,11 @@ public class Ridges implements MapMesh.ConsHooks {
 	for(c.y = 0; c.y <= m.sz.y; c.y++) {
 	    for(c.x = 0; c.x <= m.sz.x; c.x++) {
 		Coord tc = m.ul.add(c);
-		double ul = m.map.getfz(tc);
-		double xd = Math.abs(ul - m.map.getfz(tc.add(1, 0)));
+		double ul = m.map.getfz2(tc);
+		double xd = Math.abs(ul - m.map.getfz2(tc.add(1, 0)));
 		if((xd > bz[ts.o(c.x, c.y)]) && (xd > bz[ts.o(c.x, c.y - 1)]))
 		    breaks[eo(c, 0)] = true;
-		double yd = Math.abs(ul - m.map.getfz(tc.add(0, 1)));
+		double yd = Math.abs(ul - m.map.getfz2(tc.add(0, 1)));
 		if((yd > bz[ts.o(c.x, c.y)]) && (yd > bz[ts.o(c.x - 1, c.y)]))
 		    breaks[eo(c, 3)] = true;
 	    }
@@ -200,7 +202,7 @@ public class Ridges implements MapMesh.ConsHooks {
     private static final Coord[] tccs = {new Coord(0, 0), new Coord(1, 0), new Coord(1, 1), new Coord(0, 1)};
     private boolean edgelc(Coord tc, int e) {
 	Coord gc = tc.add(m.ul);
-	return(m.map.getfz(gc.add(tccs[e])) < m.map.getfz(gc.add(tccs[(e + 1) % 4])));
+	return(m.map.getfz2(gc.add(tccs[e])) < m.map.getfz2(gc.add(tccs[(e + 1) % 4])));
     }
 
     private Vertex[] makeedge(Coord tc, int e) {
@@ -211,8 +213,13 @@ public class Ridges implements MapMesh.ConsHooks {
 	float eds = edgelc(tc, e)?1:-1;
 	float lo, hi; {
 	    Coord gc = tc.add(m.ul);
-	    float z1 = (float)m.map.getfz(gc.add(tccs[e])), z2 = (float)m.map.getfz(gc.add(tccs[(e + 1) % 4]));
+	    float z1 = (float)m.map.getfz2(gc.add(tccs[e])), z2 = (float)m.map.getfz2(gc.add(tccs[(e + 1) % 4]));
 	    lo = Math.min(z1, z2); hi = Math.max(z1, z2);
+	    if(HlOpts.flatterrain) {
+		/* flat terrain: cliffs as low walls */
+		lo = 0;
+		hi = FLAT_RIDGE;
+	    }
 	}
 	int nseg = Math.max((int)Math.round((hi - lo) / segh), 2) - 1;
 	Vertex[] ret = new Vertex[nseg + 1];
@@ -269,7 +276,7 @@ public class Ridges implements MapMesh.ConsHooks {
     private float[] tczs(Coord tc) {
 	float[] ret = new float[4];
 	for(int i = 0; i < 4; i++)
-	    ret[i] = (float)m.map.getfz(tc.add(m.ul).add(tccs[i]));
+	    ret[i] = (float)m.map.getfz2(tc.add(m.ul).add(tccs[i]));
 	return(ret);
     }
 
@@ -293,9 +300,9 @@ public class Ridges implements MapMesh.ConsHooks {
 	if(b[0] && b[1] && b[2] && b[3]) {
 	    Coord gc = tc.add(m.ul);
 	    double bz = ((RidgeTile)m.map.tiler(m.map.gettile(gc))).breakz() + EPSILON;
-	    if(Math.abs(m.map.getfz(gc) - m.map.getfz(gc.add(1, 1))) <= bz)
+	    if(Math.abs(m.map.getfz2(gc) - m.map.getfz2(gc.add(1, 1))) <= bz)
 		return(0);
-	    if(Math.abs(m.map.getfz(gc.add(0, 1)) - m.map.getfz(gc.add(1, 0))) <= bz)
+	    if(Math.abs(m.map.getfz2(gc.add(0, 1)) - m.map.getfz2(gc.add(1, 0))) <= bz)
 		return(1);
 	}
 	return(-1);
@@ -487,12 +494,18 @@ public class Ridges implements MapMesh.ConsHooks {
 		md = zd;
 	    }
 	}
+	if(HlOpts.flatterrain)
+	    ret = Coord3f.of(ret.x, ret.y, FLAT_RIDGE);
 	return(ret);
     }
 
     private Vertex[] colzmatch(Coord3f[] cl, float lo, float hi) {
 	int i, l, h;
 	float md;
+	if(HlOpts.flatterrain) {
+	    lo = 0;
+	    hi = FLAT_RIDGE;
+	}
 	for(i = 1, l = 0, md = Math.abs(cl[0].z - lo); i < cl.length; i++) {
 	    float zd = Math.abs(cl[i].z - lo);
 	    if(zd < md) {
@@ -744,7 +757,7 @@ public class Ridges implements MapMesh.ConsHooks {
 		bz = Math.min(bz, ((RidgeTile)t).breakz() + EPSILON);
 	}
 	for(int i = 0; i < 4; i++) {
-	    if(Math.abs(map.getfz(tc.add(tccs[(i + 1) % 4])) - map.getfz(tc.add(tccs[i]))) > bz)
+	    if(Math.abs(map.getfz2(tc.add(tccs[(i + 1) % 4])) - map.getfz2(tc.add(tccs[i]))) > bz)
 		return(true);
 	}
 	return(false);

@@ -11,6 +11,19 @@ import java.util.*;
 public class HlWear {
     public static volatile boolean show = Utils.getprefb("hl-wearbar", true);
     public static void show(boolean v) {show = v; Utils.setprefb("hl-wearbar", v);}
+    /* A red border round items worn through. */
+    public static volatile boolean broken = Utils.getprefb("hl-brokenitems", true);
+    public static void broken(boolean v) {broken = v; Utils.setprefb("hl-brokenitems", v);}
+
+    public static void drawbroken(GOut g, Coord sz, GItem item) {
+	double a = left(item);
+	if(Double.isNaN(a) || (a > 0))
+	    return;
+	g.chcolor(230, 40, 40, 255);
+	g.rect(Coord.z, sz.sub(1, 1));
+	g.rect(Coord.of(1, 1), sz.sub(3, 3));
+	g.chcolor();
+    }
 
     private static final String wclass = "haven.res.ui.tt.wear.Wear";
     private static final Map<Class<?>, Field[]> fields = new HashMap<>();

@@ -4,17 +4,20 @@ import java.awt.Color;
 import java.util.*;
 
 /* Coloured discs on the ground under speed boost pads, rabbits and
- * critters that can be picked up. */
+ * critters that can be picked up, and the reach of beehives (pollination)
+ * and troughs (feeding) as large faint discs. */
 public class Auras {
     public static volatile boolean speed = Utils.getprefb("aura-speed", false);
     public static volatile boolean rabbit = Utils.getprefb("aura-rabbit", false);
     public static volatile boolean critter = Utils.getprefb("aura-critter", false);
+    public static volatile boolean radius = Utils.getprefb("aura-radius", false);
 
     public static void set(String what, boolean v) {
 	Utils.setprefb("aura-" + what, v);
 	switch(what) {
 	case "speed": speed = v; break;
 	case "rabbit": rabbit = v; break;
+	case "radius": radius = v; break;
 	default: critter = v; break;
 	}
     }
@@ -35,8 +38,9 @@ public class Auras {
     };
 
     private static final int olid = Integer.MIN_VALUE + 80;
-    private static final Color[] fills = {null, new Color(200, 255, 230, 140), new Color(0, 255, 119, 140), new Color(150, 230, 255, 140)};
-    private static final float[] radii = {0, 6, 10, 10};
+    private static final Color[] fills = {null, new Color(200, 255, 230, 140), new Color(0, 255, 119, 140), new Color(150, 230, 255, 140),
+					  new Color(100, 242, 255, 45), new Color(100, 107, 214, 45)};
+    private static final float[] radii = {0, 6, 10, 10, 150, 200};
     private static final Map<Gob, Integer> kinds = new WeakHashMap<>();
     private static boolean active = false;
     private static Resource ringres = null;
@@ -56,6 +60,10 @@ public class Auras {
 	}
 	if(speed && nm.equals("gfx/terobjs/boostspeed"))
 	    return(1);
+	if(radius && nm.equals("gfx/terobjs/beehive"))
+	    return(4);
+	if(radius && nm.equals("gfx/terobjs/trough"))
+	    return(5);
 	boolean rab = nm.startsWith("gfx/kritter/") && nm.contains("/rabbit");
 	/* Only creatures and the few items picked up like them: the names
 	 * would also match items lying on the ground, e.g. "/toad" in
@@ -83,7 +91,7 @@ public class Auras {
     }
 
     public static void update(OCache oc, long plgob) {
-	boolean want = speed || rabbit || critter;
+	boolean want = speed || rabbit || critter || radius;
 	if(!want && !active)
 	    return;
 	if(ringres == null)
@@ -107,9 +115,10 @@ public class Auras {
 	    if((cur == null) && (k != 0) && !kinds.containsKey(gob)) {
 		final int fk = k;
 		final float r = radii[k];
-		Coord2d[][] disc = new Coord2d[1][24];
-		for(int i = 0; i < 24; i++) {
-		    double a = Math.PI * 2 * i / 24;
+		int seg = (r > 20) ? 72 : 24;
+		Coord2d[][] disc = new Coord2d[1][seg];
+		for(int i = 0; i < seg; i++) {
+		    double a = Math.PI * 2 * i / seg;
 		    disc[0][i] = new Coord2d(Math.cos(a) * r, Math.sin(a) * r);
 		}
 		Color f = fills[k];

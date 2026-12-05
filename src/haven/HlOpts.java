@@ -71,6 +71,17 @@ public class HlOpts {
     public static volatile boolean chattime = Utils.getprefb("hl-chattime", false);
     public static void chattime(boolean v) {chattime = v; Utils.setprefb("hl-chattime", v);}
 
+    /* Flat terrain: the ground drawn level (cliffs as low walls). The map
+     * is built anew when it changes (flatrev). */
+    public static volatile boolean flatterrain = Utils.getprefb("hl-flatterrain", false);
+    public static volatile int flatrev = 0;
+    public static void flatterrain(boolean v) {flatterrain = v; Utils.setprefb("hl-flatterrain", v); flatrev++;}
+
+    /* Items held on the cursor are dropped on the ground only with Ctrl;
+     * a plain click walks. */
+    public static volatile boolean dropprot = Utils.getprefb("hl-dropprot", false);
+    public static void dropprot(boolean v) {dropprot = v; Utils.setprefb("hl-dropprot", v);}
+
     /* The flower menu as a numbered list at the cursor. */
     public static volatile boolean flowerlist = Utils.getprefb("hl-flowerlist", false);
     public static void flowerlist(boolean v) {flowerlist = v; Utils.setprefb("hl-flowerlist", v);}

@@ -367,6 +367,8 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	l.add(new HlPalette.Command("Floating hotbar with F-keys", "window", "Toggle", () -> HlOpts.fbarkeys(!HlOpts.fbarkeys)));
 	l.add(new HlPalette.Command("Floating hotbar without keys", "window", "Toggle", () -> HlOpts.fbarplain(!HlOpts.fbarplain)));
 	l.add(new HlPalette.Command("Lock the floating hotbars", "lock", "Toggle", () -> HlOpts.fbarlock(!HlOpts.fbarlock)));
+	l.add(new HlPalette.Command("Flat terrain", "grid", "Toggle", () -> HlOpts.flatterrain(!HlOpts.flatterrain)));
+	l.add(new HlPalette.Command("Mine support coverage", "home", "Toggle", () -> HlCover.on(!HlCover.on)));
 	l.add(new HlPalette.Command("Drink", "cup", "Tool", () -> HlKeys.drink(this)));
 	l.add(new HlPalette.Command("Open or close the nearest gate", "home", "Tool", () -> HlGate.run(this)));
 	l.add(new HlPalette.Command("Quality on items", "info", "Toggle", () -> {
@@ -1517,6 +1519,7 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	Radar.tick(this);
 	CombatHelpers.tick(this);
 	AutoDrink.tick(this);
+	HlCover.tick(this);
 	LightFire.tick(this);
 	AutoPick.tick(this);
 	JunkDrop.tick(this);
