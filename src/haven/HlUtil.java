@@ -148,6 +148,17 @@ public class HlUtil {
 	return(null);
     }
 
+    /* Whether an object is a player in your kin list (it has kin info). */
+    public static boolean kin(Gob g) {
+	synchronized(g) {
+	    for(GAttrib a : g.attr.values()) {
+		if(a.getClass().getSimpleName().equals("KinInfo"))
+		    return(true);
+	    }
+	}
+	return(false);
+    }
+
     /* The resource name of an object, or null if it has none or is loading. */
     public static String resname(Gob g) {
 	Drawable d = g.getattr(Drawable.class);

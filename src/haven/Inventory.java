@@ -472,6 +472,10 @@ public class Inventory extends Widget implements DTarget {
     }
 
     public boolean matches(GItem item) {
+	/* the palette's fep:/att: search shows its matches in place */
+	java.util.function.Predicate<GItem> sf = HlPalette.statfilter;
+	if((sf != null) && !sf.test(item))
+	    return(false);
 	if(filter.isEmpty())
 	    return(true);
 	try {

@@ -247,6 +247,9 @@ public class HlTools extends Widget {
 	sw("Show openings as colours", "burst", () -> HlOpts.simpleopenings, HlOpts::simpleopenings);
 	sw("Clear my damage after a fight", "burst", () -> DamageNumbers.clearmine, DamageNumbers::clearmine);
 	sw("Clear all damage after a fight", "burst", () -> DamageNumbers.clearall, DamageNumbers::clearall);
+	head("Strangers", false);
+	sw("Warn when an unknown player comes into view", "bud", () -> HlStrangers.on, HlStrangers::on);
+	sw("Ring a bell with the warning", "bud", () -> HlStrangers.sound, HlStrangers::sound);
 	tab("Automation");
 	head("Drinking", false);
 	sw("Auto drink", "cup", () -> AutoDrink.enabled, AutoDrink::enabled);

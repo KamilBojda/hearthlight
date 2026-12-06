@@ -125,8 +125,84 @@ public class HlTests {
 	eq("timer text days", "1:01:00:00", new Timers.Timer("t", 25 * 3600).text());
     }
 
+    static void strangers() {
+	double t = MCache.tilesz.x;
+	Coord2d o = Coord2d.of(1000, 1000);
+	eq("where east", "10 tiles east", HlStrangers.where(o, o.add(10 * t, 0)));
+	eq("where north (y grows south)", "10 tiles north", HlStrangers.where(o, o.add(0, -10 * t)));
+	eq("where south", "3 tiles south", HlStrangers.where(o, o.add(0, 3 * t)));
+	eq("where west", "1 tile west", HlStrangers.where(o, o.add(-t, 0)));
+	eq("where north-east", "14 tiles north-east", HlStrangers.where(o, o.add(10 * t, -10 * t)));
+	eq("where south-west", "14 tiles south-west", HlStrangers.where(o, o.add(-10 * t, 10 * t)));
+	eq("where near east wins", "10 tiles east", HlStrangers.where(o, o.add(10 * t, -2 * t)));
+    }
+
+    static Map<String, Double> map(Object... kv) {
+	Map<String, Double> m = new LinkedHashMap<>();
+	for(int i = 0; i < kv.length; i += 2)
+	    m.put((String)kv[i], ((Number)kv[i + 1]).doubleValue());
+	return(m);
+    }
+
+    static void stats() {
+	eq("not a stat query", null, HlStats.Query.parse("linen"));
+	eq("not a stat query either", null, HlStats.Query.parse("feast"));
+	HlStats.Query q = HlStats.Query.parse("fep:str");
+	ok("fep:str is food", q.food);
+	eq("fep:str name", "str", q.name);
+	eq("fep:str no comparison", null, q.op);
+	q = HlStats.Query.parse("FEP:Agi >= 2");
+	eq("comparison op", ">=", q.op);
+	eq("comparison value", 2.0, q.val);
+	q = HlStats.Query.parse("att:con<0");
+	ok("att is not food", !q.food);
+	eq("att negative compare", "<", q.op);
+	ok("less-than sorts up", q.ascending());
+	eq("attr: alias", "survival", HlStats.Query.parse("attr:survival").name);
+	eq("decimal comma", 1.5, HlStats.Query.parse("fep:str>1,5").val);
+	eq("number alone means at least", ">=", HlStats.Query.parse("fep:str 2").op);
+	eq("still typing the number", null, HlStats.Query.parse("fep:str>").op);
+	eq("empty name", "", HlStats.Query.parse("fep:").name);
+	eq("two-word skill", "animal", HlStats.Query.parse("att:animal").name);
+
+	Map<String, Double> fep = map("Strength", 1.5, "Agility", 0.5);
+	Map<String, Double> att = map("Strength", 2, "Stealth", -1, "Survival", 3);
+	Map<String, Double> none = new LinkedHashMap<>();
+	eq("fep:str hits", map("Strength", 1.5), HlStats.Query.parse("fep:str").hits(fep, att));
+	eq("fep:str>2 misses", none, HlStats.Query.parse("fep:str>2").hits(fep, att));
+	eq("fep: total", map("FEP", 2.0), HlStats.Query.parse("fep:").hits(fep, att));
+	eq("att:s matches several", map("Strength", 2.0, "Stealth", -1.0, "Survival", 3.0), HlStats.Query.parse("att:s").hits(fep, att));
+	eq("att:st<0 finds penalties", map("Stealth", -1.0), HlStats.Query.parse("att:st<0").hits(fep, att));
+	eq("att:sur=3", map("Survival", 3.0), HlStats.Query.parse("att:sur=3").hits(fep, att));
+	eq("fep on gear", none, HlStats.Query.parse("fep:str").hits(none, att));
+	eq("att on food", none, HlStats.Query.parse("att:str").hits(fep, none));
+	eq("key largest", 3.0, HlStats.Query.parse("att:s").key(map("a", 1, "b", 3)));
+	eq("key ascending smallest", -1.0, HlStats.Query.parse("att:s<5").key(map("a", -1, "b", 3)));
+
+	eq("basename +2", "Strength", HlStats.basename("Strength +2"));
+	eq("basename plain", "Psyche", HlStats.basename("Psyche"));
+	eq("text one", "Strength +1.5", HlStats.text(map("Strength", 1.5)));
+	eq("text several shortened", "Str +2, Ste -1", HlStats.text(map("Strength", 2, "Stealth", -1)));
+	eq("num whole", "+3", HlStats.num(3.0));
+	eq("num trims", "+0.5", HlStats.num(0.5));
+	eq("num negative", "-1.25", HlStats.num(-1.25));
+
+	Map<String, Double> m = map("Strength", 1.25, "Agility", 2);
+	eq("enc dec round trip", m, HlStats.dec(HlStats.enc(m)));
+	eq("dec empty", none, HlStats.dec(""));
+	HlStats.Seen s = HlStats.Seen.of("Roast Chicken\tCupboard\t1000\tStrength=1.5\t");
+	eq("seen name", "Roast Chicken", s.name);
+	eq("seen fep", map("Strength", 1.5), s.fep);
+	eq("seen line round trip", "Roast Chicken\tCupboard\t1000\tStrength=1.5\t", s.line());
+	eq("seen when", "Cupboard, 3 h ago", s.when(1000 + (3 * 3600000L) + 5000));
+	eq("seen when days", "Cupboard, 2 days ago", s.when(1000 + (50 * 3600000L)));
+	eq("seen bad line", null, HlStats.Seen.of("garbage"));
+    }
+
     public static void main(String[] args) throws Exception {
 	calc();
+	strangers();
+	stats();
 	match();
 	amount();
 	status();

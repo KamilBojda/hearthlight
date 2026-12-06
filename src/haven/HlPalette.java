@@ -16,7 +16,9 @@ import java.util.regex.*;
  * It matches the start of words, initials ("ss" finds Stone Spade), letters
  * in order and small typos, and remembers which entry was chosen for a
  * query. "10 linen" crafts a recipe ten times; "=" calculates, and "3h
- * real" or "2h game" turns real time into game time and back.
+ * real" or "2h game" turns real time into game time and back. "fep:str" and
+ * "att:survival" (with >, >=, <, <=, = and a number to narrow them) find the
+ * food and gear that give it, at hand and seen before (HlStats).
  *
  * With an empty query it shows pinned and recently used entries, then
  * browses the action categories. Up and Down choose, Enter runs, Left and
@@ -52,6 +54,9 @@ public class HlPalette extends Widget {
 	final boolean cat;
 	int count = 0;	/* craft a recipe this many times */
 	String tag;
+	HlStats.Seen seen;	/* fep:/att: food or gear seen before, not carried now */
+	String stat;	/* fep:/att: the values the query asks about */
+	double skey;
 	Text tname, tkind;
 
 	private Entry(String name, String kind, MenuGrid.PagButton btn, Command cmd, ItemHit item, HlTools.Setting set, MapFile.Marker mark, String calc, boolean cat) {
@@ -83,6 +88,11 @@ public class HlPalette extends Widget {
 	    this(calc, "Result", null, null, null, null, null, result, false);
 	}
 
+	Entry(HlStats.Seen seen, String kind) {
+	    this(seen.name, kind, null, null, null, null, null, null, false);
+	    this.seen = seen;
+	}
+
 	boolean craftable() {
 	    return((btn != null) && !cat && btn.res.name.startsWith("paginae/craft/"));
 	}
@@ -103,10 +113,10 @@ public class HlPalette extends Widget {
     /* The items of one name in one inventory. */
     private static class ItemHit {
 	final String name, where;
-	final Inventory inv;
+	final Widget inv;	/* an inventory, or the equipment */
 	final List<GItem> items = new ArrayList<>();
 
-	ItemHit(String name, Inventory inv, String where) {
+	ItemHit(String name, Widget inv, String where) {
 	    this.name = name; this.inv = inv; this.where = where;
 	}
     }
@@ -173,6 +183,7 @@ public class HlPalette extends Widget {
     }
 
     public void open() {
+	statfilter = null;
 	scope = null;
 	input.settext("");
 	sel = 0;
@@ -192,6 +203,7 @@ public class HlPalette extends Widget {
     }
 
     public void close() {
+	statfilter = null;
 	hide();
 	if(gui.map != null)
 	    gui.setfocus(gui.map);
@@ -327,7 +339,7 @@ public class HlPalette extends Widget {
 	return(ret);
     }
 
-    private static String itemname(GItem item) {
+    static String itemname(GItem item) {
 	try {
 	    ItemInfo.Name nm = ItemInfo.find(ItemInfo.Name.class, item.info());
 	    if(nm != null)
@@ -410,10 +422,70 @@ public class HlPalette extends Widget {
 	return(cm.group(2));
     }
 
+    /* While a fep:/att: query is shown: which items the inventories keep
+     * bright (the others are dimmed). */
+    public static volatile java.util.function.Predicate<GItem> statfilter = null;
+
+    /* fep:str, att:survival>2 ...: the food and gear carried and in open
+     * containers that give it, then what was seen before elsewhere. */
+    private void stats(HlStats.Query sq, List<Entry> ret) {
+	List<WItem> ws = new ArrayList<>();
+	HlStats.witems(gui, ws);
+	Map<String, ItemHit> groups = new LinkedHashMap<>();
+	Map<ItemHit, Map<String, Double>> best = new HashMap<>();
+	Set<GItem> done = new HashSet<>();
+	Set<String> carried = new HashSet<>();
+	for(WItem w : ws) {
+	    if(!done.add(w.item))
+		continue;	/* two-handed: in two slots */
+	    Map<String, Double> hits = sq.hits(HlStats.of(w.item));
+	    if(hits.isEmpty())
+		continue;
+	    String nm = itemname(w.item);
+	    if(nm == null)
+		continue;
+	    String where = HlStats.where(w);
+	    ItemHit h = groups.computeIfAbsent(where + "\0" + nm, k -> new ItemHit(nm, w.parent, where));
+	    h.items.add(w.item);
+	    Map<String, Double> b = best.get(h);
+	    if((b == null) || (sq.ascending() ? (sq.key(hits) < sq.key(b)) : (sq.key(hits) > sq.key(b))))
+		best.put(h, hits);
+	    carried.add(nm);
+	}
+	List<Entry> found = new ArrayList<>();
+	for(ItemHit h : groups.values()) {
+	    Entry e = new Entry(h);
+	    e.stat = HlStats.text(best.get(h));
+	    e.skey = sq.key(best.get(h));
+	    found.add(e);
+	}
+	long now = System.currentTimeMillis();
+	List<Entry> before = new ArrayList<>();
+	for(HlStats.Seen s : HlStats.seen(gui)) {
+	    if(carried.contains(s.name))
+		continue;
+	    Map<String, Double> hits = sq.hits(s.fep, s.att);
+	    if(hits.isEmpty())
+		continue;
+	    Entry e = new Entry(s, "Seen · " + s.when(now));
+	    e.stat = HlStats.text(hits);
+	    e.skey = sq.key(hits);
+	    before.add(e);
+	}
+	Comparator<Entry> order = Comparator.comparingDouble((Entry e) -> sq.ascending() ? e.skey : -e.skey).thenComparing(e -> e.name);
+	found.sort(order);
+	before.sort(order);
+	/* what is at hand first, then what was seen before */
+	ret.addAll(found);
+	ret.addAll(before);
+	statfilter = sq.filter();
+    }
+
     private void refresh() {
 	MenuGrid m = gui.menu;
 	String q = parse(input.text());
 	List<Entry> ret = new ArrayList<>();
+	HlStats.Query sq = null;
 	Map<String, MenuGrid.PagButton> bykey = buttons();
 	if(q.isEmpty() && (qscope == ALL)) {
 	    Set<String> seen = new HashSet<>();
@@ -449,6 +521,8 @@ public class HlPalette extends Widget {
 			ret.add(new Entry(c));
 		}
 	    }
+	} else if((sq = HlStats.Query.parse(q)) != null) {
+	    stats(sq, ret);
 	} else if(q.startsWith("=")) {
 	    String r = HlCalc.eval(q.substring(1));
 	    ret.add(new Entry(q.substring(1).trim().isEmpty() ? "=" : ("= " + q.substring(1).trim()), (r == null) ? "?" : r));
@@ -524,6 +598,8 @@ public class HlPalette extends Widget {
 	    if((e.tag == null) && (k != null) && pinned(e))
 		e.tag = "Pinned";
 	}
+	if(sq == null)
+	    statfilter = null;
 	shown = ret;
 	sel = Utils.clip(sel, 0, Math.max(0, ret.size() - 1));
 	lq = input.text();
@@ -637,6 +713,9 @@ public class HlPalette extends Widget {
 		    gui.togglemap();
 		gui.mapfile.focus(e.mark);
 	    }
+	} else if(e.seen != null) {
+	    close();
+	    gui.ui.msg(e.seen.name + ": last seen in " + e.seen.when(System.currentTimeMillis()) + ".", Color.WHITE, null);
 	} else if(e.item != null) {
 	    close();
 	    Window wnd = e.item.inv.getparent(Window.class);
@@ -801,6 +880,11 @@ public class HlPalette extends Widget {
 	    }
 	    return(lines(w, e.mark.nm, HlTheme.text, "Map marker", where, "Enter shows it on the map."));
 	}
+	if(e.seen != null) {
+	    HlStats.Seen s = e.seen;
+	    return(lines(w, s.name, HlTheme.text, "Not at hand now. Last seen in " + s.when(System.currentTimeMillis()) + ".",
+			 s.fep.isEmpty() ? null : ("FEPs: " + HlStats.text(s.fep)), s.att.isEmpty() ? null : ("Bonuses: " + HlStats.text(s.att))));
+	}
 	if(e.item != null) {
 	    try {
 		return(fit(ItemInfo.longtip(e.item.items.get(0).info()), w));
@@ -856,7 +940,7 @@ public class HlPalette extends Widget {
 	int sc = (qscope != ALL) ? qscope : tabscope;
 	if(input.text().isEmpty()) {
 	    String hint = (scope != null) ? "Browsing a category — Esc or Backspace goes back"
-		: (tabscope == ALL) ? "Search actions, recipes, items, settings, markers — or = to calculate"
+		: (tabscope == ALL) ? "Search actions, recipes, items, settings, markers — = calculates, fep: att: find food and gear"
 		: ("Search in " + scopenames[tabscope].toLowerCase() + " — Tab for the next, Backspace for all");
 	    Text h = HlTheme.body.render(hint, HlTheme.faint);
 	    g.image(h.tex(), input.c.add(UI.scale(10), (input.sz.y - h.sz().y) / 2));
@@ -920,6 +1004,8 @@ public class HlPalette extends Widget {
 		HlIcons.draw(g, (e.set.icon == null) ? "opt" : e.set.icon, icc, UI.scale(18), e.set.on() ? HlTheme.hot : HlTheme.dim);
 	    } else if(e.mark != null) {
 		HlIcons.draw(g, "ico", icc, UI.scale(18), HlTheme.hot);
+	    } else if(e.seen != null) {
+		HlIcons.draw(g, "inv", icc, UI.scale(18), HlTheme.faint);
 	    } else if(e.calc != null) {
 		HlIcons.draw(g, "plus", icc, UI.scale(16), HlTheme.hot);
 	    } else {
@@ -933,6 +1019,12 @@ public class HlPalette extends Widget {
 	    }
 	    g.image(e.tname.tex(), ul.add(isz + UI.scale(14), (rowh - e.tname.sz().y) / 2 - UI.scale(1)));
 	    int kx = listw - UI.scale(8);
+	    if(e.stat != null) {
+		/* fep:/att: the values asked about */
+		Tex stt = statetex(e.stat, true);
+		g.aimage(stt, ul.add(kx, rowh / 2), 1.0, 0.5);
+		kx -= stt.sz().x + UI.scale(10);
+	    }
 	    if(e.set != null) {
 		/* a setting shows how it is set now */
 		String st = e.set.state();

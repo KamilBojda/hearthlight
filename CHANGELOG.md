@@ -41,6 +41,17 @@ What Hearthlight changes compared to the official Haven & Hearth client
 - **Dewy lady's mantle**: the status strip shows the real time left while
   it can be picked, and optionally when it comes next (Settings →
   Interface); its tooltip tells the real time left in the season.
+- **Unknown players**: when a player who is neither in your kin list nor
+  in your party comes into view, the System chat says how far away and
+  which way, and a bell rings (Settings → Combat → Strangers; the bell
+  can be switched off) (#51).
+- **Palette fep: and att:**: type `fep:str` to find food that gives
+  Strength, or `att:survival` for gear that raises Survival. Comparisons
+  work too (`fep:agi>=2`, `att:con<0`), and the best match comes first.
+  The search covers what you carry, open containers and your equipment,
+  and also food and gear you have seen before, with where it was and
+  how long ago. While the query is shown, inventory items that don't
+  match are dimmed (#52).
 
 ### Fixed
 - **Refill drinks** could leave a flask empty at a water barrel: it now

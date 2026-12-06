@@ -1509,6 +1509,7 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
      * and would otherwise stay "running" after logging in again. */
     public void destroy() {
 	HlTasks.cancel();
+	HlStats.flush();
 	super.destroy();
     }
 
@@ -1534,6 +1535,8 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	HlCover.tick(this);
 	LightFire.tick(this);
 	HlMount.tick(this);
+	HlStrangers.tick(this);
+	HlStats.tick(this);
 	HlPalette.tick(this);
 	AutoPick.tick(this);
 	JunkDrop.tick(this);
