@@ -369,6 +369,10 @@ public class DrinkRefill {
 		fail("Put down the item in your hand before refilling.");
 		return;
 	    }
+	    if(HlUtil.cursor(gui) != null) {
+		fail("Cancel the special cursor (right-click) before refilling.");
+		return;
+	    }
 	    Gob pl = mv.player();
 	    if(pl == null) {
 		finish(null);

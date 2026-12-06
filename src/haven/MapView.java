@@ -2234,11 +2234,17 @@ public class MapView extends PView implements DTarget, Console.Directory {
 	return(super.globtype(ev));
     }
 
+    private final HlNames.MineTip minetip = new HlNames.MineTip(this);
+
     public Object tooltip(Coord c, Widget prev) {
 	if(selection != null) {
 	    if(selection.tt != null)
 		return(selection.tt);
 	}
+	/* Hearthlight: the rock a mining cursor is about to mine */
+	Object mt = minetip.tooltip(c);
+	if(mt != null)
+	    return(mt);
 	return(super.tooltip(c, prev));
     }
 

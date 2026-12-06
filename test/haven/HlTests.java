@@ -214,10 +214,23 @@ public class HlTests {
 	eq("ago days", "2 days ago", HlStats.ago(50 * 3600000L));
     }
 
+    static void names() {
+	eq("crop", "Carrot crop", HlNames.objname("gfx/terobjs/plants/carrot"));
+	eq("log", "Oak log", HlNames.objname("gfx/terobjs/trees/oaklog"));
+	eq("stump", "Birch stump", HlNames.objname("gfx/terobjs/trees/birchstump"));
+	eq("tree", "Pine tree", HlNames.objname("gfx/terobjs/trees/pine"));
+	eq("bare log name", "Log tree", HlNames.objname("gfx/terobjs/trees/log"));
+	eq("bush", "Arrowwood bush", HlNames.objname("gfx/terobjs/bushes/arrowwood"));
+	eq("other", "Wild onion", HlNames.objname("gfx/terobjs/wild_onion"));
+	eq("none", null, HlNames.objname(null));
+	eq("trailing slash", null, HlNames.objname("gfx/terobjs/"));
+    }
+
     public static void main(String[] args) throws Exception {
 	calc();
 	strangers();
 	stats();
+	names();
 	match();
 	amount();
 	status();

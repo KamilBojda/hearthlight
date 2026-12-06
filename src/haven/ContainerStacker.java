@@ -97,11 +97,9 @@ public class ContainerStacker {
 
     public void start() {
 	GameUI gui = inv.getparent(GameUI.class);
-	if((gui == null) || !gui.hand.isEmpty()) {
+	if((gui == null) || !HlUtil.plainhand(gui, "stacking")) {
 	    /* not begun: must not end a task that is running elsewhere */
 	    inv.stackdone();
-	    if(gui != null)
-		gui.error("Put down the item in your hand before stacking.");
 	    return;
 	}
 	if(!HlTasks.begin(gui, NAME, this::stop)) {
@@ -202,6 +200,10 @@ public class ContainerStacker {
 		return;
 	    if(!gui.hand.isEmpty()) {
 		finish("Stacking stopped: you picked up an item.");
+		return;
+	    }
+	    if(HlUtil.cursor(gui) != null) {
+		finish("Stacking stopped: the cursor changed.");
 		return;
 	    }
 	    if(steps++ >= maxsteps) {

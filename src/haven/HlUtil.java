@@ -108,6 +108,38 @@ public class HlUtil {
 
     /* A field of an object by name, public or not, from its class or one
      * it extends (game code from resources keeps some private), or null. */
+    /* The cursor the game set, or null for the plain arrow. Waits (null)
+     * while its resource loads. */
+    public static String cursor(GameUI gui) {
+	for(Widget w : new Widget[] {gui.ui.root, gui, gui.map}) {
+	    if((w == null) || (w.cursor == null))
+		continue;
+	    try {
+		String nm = w.cursor.get().name;
+		if(!nm.equals("gfx/hud/curs/arw"))
+		    return(nm);
+	    } catch(Loading l) {
+		return("loading");
+	    }
+	}
+	return(null);
+    }
+
+    /* Nothing in the hand and the plain cursor: clicks on items take them.
+     * With another cursor (a feast's "eat", "study", ...) the same click
+     * would use that on the item instead, so tasks that click items wait
+     * for this. Says why not on the screen when "what" is given. */
+    public static boolean plainhand(GameUI gui, String what) {
+	String err = null;
+	if(!gui.hand.isEmpty())
+	    err = "Put down the item in your hand before " + what + ".";
+	else if(cursor(gui) != null)
+	    err = "Cancel the special cursor (right-click) before " + what + ".";
+	if((err != null) && (what != null))
+	    gui.error(err);
+	return(err == null);
+    }
+
     public static Object fieldval(Object obj, String name) {
 	for(Class<?> cl = obj.getClass(); cl != null; cl = cl.getSuperclass()) {
 	    try {

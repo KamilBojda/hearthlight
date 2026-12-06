@@ -315,6 +315,11 @@ public class Inventory extends Widget implements DTarget {
 	    }
 	    if(now < settle)
 		return;
+	    if(HlUtil.cursor(gui) != null) {
+		/* a click on an item would now eat it, study it ... */
+		finish("Sorting stopped: the cursor changed.");
+		return;
+	    }
 	    List<SortItem> all = items();
 	    if(all == null)
 		return;
@@ -372,15 +377,14 @@ public class Inventory extends Widget implements DTarget {
 
     public void sort() {
 	GameUI gui = getparent(GameUI.class);
-	if((gui == null) || !gui.hand.isEmpty()) {
-	    if(gui != null)
-		gui.error("Put down the item in your hand before sorting.");
+	if(gui == null)
 	    return;
-	}
 	if(sorter != null) {
 	    sorter.finish(null);
 	    return;
 	}
+	if(!HlUtil.plainhand(gui, "sorting"))
+	    return;
 	if(HlTasks.begin(gui, "Sorting", () -> {Sorter s = sorter; if(s != null) s.finish("Sorting stopped.");}))
 	    sorter = new Sorter();
     }

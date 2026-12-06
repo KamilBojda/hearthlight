@@ -55,6 +55,10 @@ What Hearthlight changes compared to the official Haven & Hearth client
   ingredients, so `fep:` also lists each mix of ingredients you have
   made or found, with its FEPs at quality 10. While the query is shown,
   inventory items that don't match are dimmed (#52).
+- **Mining cursor** shows the name of the rock under it, the way
+  inspecting a wall does, so you know what you are about to mine (#54).
+- **Inspect** names objects the game left blank: crops ("Carrot crop"),
+  logs and stumps ("Oak log"), trees, bushes and players (#55).
 
 ### Fixed
 - **Refill drinks** could leave a flask empty at a water barrel: it now
@@ -68,6 +72,10 @@ What Hearthlight changes compared to the official Haven & Hearth client
   a dark backing (#53).
 - **View distance on the minimap** stays inside the map when zoomed in
   (#50).
+- **Sorting, stacking and refilling drinks** no longer start while a
+  special cursor is active (such as a feast's), and sorting and stacking
+  stop if one appears, since their clicks would use it on the items
+  (eating a whole table of food) instead of moving them (#56).
 - **Sorting and stacking** in two containers at once no longer fight over
   the hand; closing a container while it is sorted or stacked, or logging
   out during any task, no longer leaves the task stuck as running.
