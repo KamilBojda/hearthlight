@@ -106,6 +106,7 @@ public class HlTools extends Widget {
 	sw("Hide ground clutter", "grass", () -> HlOpts.hideflavor, HlOpts::hideflavor);
 	sw("Flat terrain", "grid", () -> HlOpts.flatterrain, HlOpts::flatterrain);
 	sw("Mine support coverage", "home", () -> HlCover.on, HlCover::on);
+	sw("Minesweeper numbers in mines", "ore", () -> HlSweeper.on, HlSweeper::on);
 	head("Maps", false);
 	sw("Chunk grid on the maps", "grid", () -> MapHighlight.grid, MapHighlight::grid);
 	sw("View distance on the maps", "eye", () -> MapHighlight.view, MapHighlight::view);
@@ -126,6 +127,9 @@ public class HlTools extends Widget {
 	act("Refill all drinks", "drop", () -> DrinkRefill.run(gui));
 	act("Drink", "cup", () -> HlKeys.drink(gui));
 	act("Open or close the nearest gate", "home", () -> HlGate.run(gui));
+	act("Minesweeper: mark tiles", "ore", () -> {if(gui.map != null) HlSweeper.marking(gui.map, !HlSweeper.marking);});
+	act("Minesweeper: export marks...", "ore", () -> HlSweeper.export(gui));
+	act("Minesweeper: import marks...", "ore", () -> HlSweeper.imp(gui));
 	act("Mount the nearest horse", "next", () -> HlMount.run(gui));
 	act("Drop junk", "trash", () -> JunkDrop.run(gui));
 	act("Clear damage numbers now", "x", DamageNumbers::clearall);
@@ -147,6 +151,7 @@ public class HlTools extends Widget {
 	sw("Hide ground clutter", "grass", () -> HlOpts.hideflavor, HlOpts::hideflavor);
 	sw("Flat terrain (cliffs as low walls)", "grid", () -> HlOpts.flatterrain, HlOpts::flatterrain);
 	sw("Mine support coverage", "home", () -> HlCover.on, HlCover::on);
+	sw("Minesweeper numbers in mines", "ore", () -> HlSweeper.on, HlSweeper::on);
 	sw("Beehive and trough reach", "ring", () -> Auras.radius, v -> Auras.set("radius", v));
 	sw("Extra radar icons", "radar", () -> Radar.enabled, Radar::enabled);
 	sw("Dangerous animal rings", "ring", () -> MobRings.enabled, MobRings::enabled);

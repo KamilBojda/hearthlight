@@ -69,10 +69,10 @@ public class MapFile {
 	buf.append(datum);
 	return(buf.toString());
     }
-    private InputStream sfetch(String ctl, Object... args) throws IOException {
+    InputStream sfetch(String ctl, Object... args) throws IOException {
 	return(store.fetch(mangle(String.format(ctl, args))));
     }
-    private OutputStream sstore(String ctl, Object... args) throws IOException {
+    OutputStream sstore(String ctl, Object... args) throws IOException {
 	return(store.store(mangle(String.format(ctl, args))));
     }
 

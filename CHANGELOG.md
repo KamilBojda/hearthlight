@@ -57,6 +57,14 @@ What Hearthlight changes compared to the official Haven & Hearth client
   inventory items that don't match are dimmed (#52).
 - **Mining cursor** shows the name of the rock under it, the way
   inspecting a wall does, so you know what you are about to mine (#54).
+- **Minesweeper for mines**: when dust falls from a mine's ceiling (a
+  cave-in warning), its tile gets a number for how strong it was (1–8),
+  drawn on the ground and kept between sessions. Tiles can also be
+  flagged by hand: palette → "Minesweeper: mark tiles", then click for
+  danger (×), Shift for unsure (?), Alt for safe (·), Ctrl to clear,
+  right-click to stop. Marks can be exported and imported (.hems files,
+  the format other clients use too). Settings → World → "Minesweeper
+  numbers in mines".
 - **Inspect** names objects the game left blank: crops ("Carrot crop"),
   logs and stumps ("Oak log"), trees, bushes and players (#55).
 

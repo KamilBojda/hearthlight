@@ -226,11 +226,35 @@ public class HlTests {
 	eq("trailing slash", null, HlNames.objname("gfx/terobjs/"));
     }
 
+    static void sweeper() {
+	eq("dust 30 is 1", (byte)1, HlSweeper.count(30));
+	eq("dust 255 is 8", (byte)8, HlSweeper.count(255));
+	eq("dust 10 is 0", (byte)0, HlSweeper.count(10));
+	byte v = HlSweeper.set((byte)0, (byte)3, HlSweeper.NO_FLAGS);
+	eq("number only", (byte)0x03, v);
+	v = HlSweeper.set(v, HlSweeper.NO_COUNT, HlSweeper.DANGER);
+	eq("flag keeps number", (byte)0x23, v);
+	v = HlSweeper.set(v, (byte)5, HlSweeper.NO_FLAGS);
+	eq("number keeps flag", (byte)0x25, v);
+	v = HlSweeper.set(v, HlSweeper.NO_COUNT, HlSweeper.CLEAR);
+	eq("clear flag keeps number", (byte)0x05, v);
+	eq("text number", "5", HlSweeper.text((byte)0x05));
+	eq("text flag and number", "\u00d7 3", HlSweeper.text((byte)0x23));
+	eq("text safe", "\u00b7", HlSweeper.text(HlSweeper.SAFE));
+	eq("text empty", null, HlSweeper.text((byte)0));
+	byte[] old = {(byte)0xff, (byte)0xfe, 4};
+	HlSweeper.unold(old);
+	eq("old safe", HlSweeper.SAFE, old[0]);
+	eq("old danger", HlSweeper.DANGER, old[1]);
+	eq("old number", (byte)4, old[2]);
+    }
+
     public static void main(String[] args) throws Exception {
 	calc();
 	strangers();
 	stats();
 	names();
+	sweeper();
 	match();
 	amount();
 	status();

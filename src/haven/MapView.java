@@ -748,6 +748,13 @@ public class MapView extends PView implements DTarget, Console.Directory {
 		}
 	    };
 
+	/* Hearthlight: the minesweeper numbers and flags on the ground */
+	final Grid sweeper = new Grid<RenderTree.Node>() {
+		RenderTree.Node getcut(Coord cc) {
+		    return(HlSweeper.cut(map, cc));
+		}
+	    };
+
 	private Terrain() {
 	}
 
@@ -756,12 +763,14 @@ public class MapView extends PView implements DTarget, Console.Directory {
 	    if(area != null) {
 		main.tick();
 		flavobjs.tick();
+		sweeper.tick();
 	    }
 	}
 
 	public void added(RenderTree.Slot slot) {
 	    slot.add(main);
 	    slot.add(flavobjs);
+	    slot.add(sweeper);
 	    super.added(slot);
 	}
 
@@ -2136,6 +2145,7 @@ public class MapView extends PView implements DTarget, Console.Directory {
 	    if(placing.lastmc != null)
 		wdgmsg("place", placing.rc.floor(posres), (int)Math.round(placing.a * 32768 / Math.PI), ev.b, ui.modflags());
 	} else if((grab != null) && grab.mmousedown(ev.c, ev.b)) {
+	} else if(HlSweeper.click(this, ev.c, ev.b)) {
 	} else {
 	    new Click(ev.c, ev.b).run();
 	}

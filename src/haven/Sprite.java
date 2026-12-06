@@ -174,6 +174,8 @@ public abstract class Sprite implements RenderTree.Node, PView.Render2D {
     }
 
     public static Sprite create(Owner owner, Resource res, Message sdt) {
+	if(res.name.equals("gfx/fx/cavewarn"))
+	    HlSweeper.dust(owner, sdt);	/* Hearthlight: note the cave-in warning */
 	{
 	    Factory f = res.getcode(Factory.class, false);
 	    if(f != null)

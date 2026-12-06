@@ -369,6 +369,10 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	l.add(new HlPalette.Command("Lock the floating hotbars", "lock", "Toggle", () -> HlOpts.fbarlock(!HlOpts.fbarlock)));
 	l.add(new HlPalette.Command("Flat terrain", "grid", "Toggle", () -> HlOpts.flatterrain(!HlOpts.flatterrain)));
 	l.add(new HlPalette.Command("Mine support coverage", "home", "Toggle", () -> HlCover.on(!HlCover.on)));
+	l.add(new HlPalette.Command("Minesweeper numbers", "ore", "Toggle", () -> HlSweeper.on(!HlSweeper.on)));
+	l.add(new HlPalette.Command("Minesweeper: mark tiles", "ore", "Action", () -> {if(map != null) HlSweeper.marking(map, !HlSweeper.marking);}));
+	l.add(new HlPalette.Command("Minesweeper: export marks...", "ore", "Action", () -> HlSweeper.export(this)));
+	l.add(new HlPalette.Command("Minesweeper: import marks...", "ore", "Action", () -> HlSweeper.imp(this)));
 	l.add(new HlPalette.Command("Drink", "cup", "Tool", () -> HlKeys.drink(this)));
 	l.add(new HlPalette.Command("Open or close the nearest gate", "home", "Tool", () -> HlGate.run(this)));
 	l.add(new HlPalette.Command("Mount the nearest horse", "next", "Tool", () -> HlMount.run(this)));
@@ -1096,6 +1100,7 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 		mapcard.show();
 		hllayout();
 		mapfile = new MapWnd(file, map, Utils.getprefc("wndsz-map", UI.scale(new Coord(700, 500))), "Map");
+		HlSweeper.attach(file);
 		mapfile.reqclose(() -> {
 		    Utils.setprefb("wndvis-map", false);
 		    mapfile.hide();
@@ -1509,6 +1514,9 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
      * and would otherwise stay "running" after logging in again. */
     public void destroy() {
 	HlTasks.cancel();
+	if(map != null)
+	    HlSweeper.marking(map, false);
+	HlSweeper.attach(null);
 	HlStats.flush();
 	super.destroy();
     }
