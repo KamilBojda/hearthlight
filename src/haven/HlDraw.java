@@ -156,4 +156,19 @@ public class HlDraw {
 	    });
 	g.image(t, ul);
     }
+
+    /* The box round the drawn pixels of an image (alpha above a little),
+     * or null when it is empty: text images have room above and below. */
+    public static Area inkbox(java.awt.image.BufferedImage img) {
+	int x0 = img.getWidth(), y0 = img.getHeight(), x1 = -1, y1 = -1;
+	for(int y = 0; y < img.getHeight(); y++) {
+	    for(int x = 0; x < img.getWidth(); x++) {
+		if(((img.getRGB(x, y) >>> 24) & 0xff) > 24) {
+		    x0 = Math.min(x0, x); y0 = Math.min(y0, y);
+		    x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+		}
+	    }
+	}
+	return((x1 < 0) ? null : Area.sized(Coord.of(x0, y0), Coord.of(x1 - x0 + 1, y1 - y0 + 1)));
+    }
 }

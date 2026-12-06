@@ -41,11 +41,19 @@ public class TreeHide {
 	for(Gob gob : all) {
 	    Gob.Overlay cur = gob.findol(hbolid);
 	    Coord2d[][] box = null;
-	    if((hbmode != 0) && (gob.findol(olid) == null)) {
+	    /* Not on what is carried, or loaded on a cart or boat: those
+	     * are placed by what holds them, so the mark would show at the
+	     * carrier's feet and turn with it (#48). */
+	    if((hbmode != 0) && (gob.findol(olid) == null) && (gob.getattr(Following.class) == null)) {
 		Drawable d = gob.getattr(Drawable.class);
 		if(d != null) {
 		    try {
 			Resource res = d.getres();
+			/* The ghost for putting down a carried object is a copy
+			 * of it (ui/gobcp), with no hitbox of its own: take the
+			 * carried one's (#48). */
+			if((res != null) && res.name.equals("ui/gobcp") && (gob instanceof MapView.Plob))
+			    res = carried(all, plgob);
 			if(res != null) {
 			    box = hitbox(res);
 			    if((box != null) && (box.length == 0))
@@ -63,6 +71,19 @@ public class TreeHide {
 	    }
 	}
 	hbactive = (hbmode != 0);
+    }
+
+    /* What the player carries: the object that follows the player. */
+    private static Resource carried(List<Gob> all, long plgob) {
+	for(Gob g : all) {
+	    Following f = g.getattr(Following.class);
+	    if((f == null) || (f.tgt != plgob))
+		continue;
+	    Drawable d = g.getattr(Drawable.class);
+	    if(d != null)
+		return(d.getres());
+	}
+	return(null);
     }
 
     private static boolean istree(String nm) {

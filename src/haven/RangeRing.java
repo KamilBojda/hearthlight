@@ -42,7 +42,15 @@ public class RangeRing extends Sprite {
     private final VertexBuf vbuf;
     private final Model wall, edge;
     private final float r;
+    private Pipe.Op wmat = wallmat, emat = edgemat;
     private Coord2d last = null;
+
+    /* A ring in another colour: the wall translucent, the edge solid. */
+    public RangeRing(Owner owner, Resource res, Gob gob, float r, Color col) {
+	this(owner, res, gob, r);
+	wmat = new BaseColor(new Color(col.getRed(), col.getGreen(), col.getBlue(), 90));
+	emat = Pipe.Op.compose(new BaseColor(new Color(col.getRed(), col.getGreen(), col.getBlue(), 255)), new States.LineWidth(3));
+    }
 
     public RangeRing(Owner owner, Resource res, Gob gob, float r) {
 	super(owner, res);
@@ -118,7 +126,7 @@ public class RangeRing extends Sprite {
 	slot.ostate(Pipe.Op.compose(Rendered.postpfx,
 				    new States.Facecull(States.Facecull.Mode.NONE),
 				    Location.goback("gobx")));
-	slot.add(wall, wallmat);
-	slot.add(edge, edgemat);
+	slot.add(wall, wmat);
+	slot.add(edge, emat);
     }
 }

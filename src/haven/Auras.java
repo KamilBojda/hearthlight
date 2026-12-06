@@ -5,7 +5,7 @@ import java.util.*;
 
 /* Coloured discs on the ground under speed boost pads, rabbits and
  * critters that can be picked up, and the reach of beehives (pollination)
- * and troughs (feeding) as large faint discs. */
+ * and troughs (feeding) as rings. */
 public class Auras {
     public static volatile boolean speed = Utils.getprefb("aura-speed", false);
     public static volatile boolean rabbit = Utils.getprefb("aura-rabbit", false);
@@ -115,6 +115,15 @@ public class Auras {
 	    if((cur == null) && (k != 0) && !kinds.containsKey(gob)) {
 		final int fk = k;
 		final float r = radii[k];
+		if(r > 20) {
+		    /* the reach of beehives and troughs: a ring like the
+		     * dangerous animals' rings, not a filled disc, so that
+		     * many close together stay readable (#49) */
+		    Color c = fills[k];
+		    kinds.put(gob, k);
+		    gob.addol(new Gob.Overlay(gob, olid, owner -> new RangeRing(owner, ringres, gob, r, c)));
+		    continue;
+		}
 		int seg = (r > 20) ? 72 : 24;
 		Coord2d[][] disc = new Coord2d[1][seg];
 		for(int i = 0; i < seg; i++) {

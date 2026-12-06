@@ -1040,10 +1040,22 @@ public class MiniMap extends Widget {
 	Coord f = pl.rc.floor(gs).sub(4, 4);
 	Coord2d ul = Coord2d.of(f.x * gs.x, f.y * gs.y);
 	Coord a = p2c(ul), b = p2c(ul.add(gs.mul(9)));
+	/* Cut to the map: zoomed in, the area is larger than it (#50). */
+	Coord lo = Coord.of(Math.max(a.x, 0), Math.max(a.y, 0));
+	Coord hi = Coord.of(Math.min(b.x, sz.x), Math.min(b.y, sz.y));
+	if((hi.x <= lo.x) || (hi.y <= lo.y))
+	    return;
 	g.chcolor(255, 255, 255, 40);
-	g.frect(a, b.sub(a));
+	g.frect(lo, hi.sub(lo));
 	g.chcolor(0, 0, 0, 140);
-	g.rect(a, b.sub(a));
+	if(a.x >= 0)
+	    g.line(Coord.of(lo.x, lo.y), Coord.of(lo.x, hi.y), 1);
+	if(b.x <= sz.x)
+	    g.line(Coord.of(hi.x, lo.y), Coord.of(hi.x, hi.y), 1);
+	if(a.y >= 0)
+	    g.line(Coord.of(lo.x, lo.y), Coord.of(hi.x, lo.y), 1);
+	if(b.y <= sz.y)
+	    g.line(Coord.of(lo.x, hi.y), Coord.of(hi.x, hi.y), 1);
 	g.chcolor();
     }
 

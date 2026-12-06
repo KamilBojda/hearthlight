@@ -9,8 +9,8 @@ What Hearthlight changes compared to the official Haven & Hearth client
 - **Mine support coverage** kept on between logins: the game's own
   display of the tiles mine supports hold up (Tools → Quick, Settings →
   World, palette).
-- **Beehive and trough reach**: large faint discs showing how far beehives
-  and troughs reach (Settings → World).
+- **Beehive and trough reach**: rings showing how far beehives and troughs
+  reach, drawn like the dangerous animals' rings (Settings → World) (#49).
 - **Empty and full containers**: chests, cupboards, crates, caskets,
   cabinets and coffers can be tinted when empty or full, in colours you
   choose (Settings → World → Finished objects and containers).
@@ -46,7 +46,14 @@ What Hearthlight changes compared to the official Haven & Hearth client
 - **Refill drinks** could leave a flask empty at a water barrel: it now
   fills straight from the barrel instead of pouring the flask out first,
   and containers that are already full are left alone.
-- **Hitboxes** lie on the ground instead of floating a little above it.
+- **Hitboxes** lie on the ground instead of floating a little above it, and
+  objects you carry (or that ride on a cart or boat) show none, instead of
+  one at your feet turning with you; the ghost for putting a carried
+  object down shows its hitbox (#48).
+- **Progress percentage** on items is readable on light icons: it sits on
+  a dark backing (#53).
+- **View distance on the minimap** stays inside the map when zoomed in
+  (#50).
 - **Sorting and stacking** in two containers at once no longer fight over
   the hand; closing a container while it is sorted or stacked, or logging
   out during any task, no longer leaves the task stuck as running.

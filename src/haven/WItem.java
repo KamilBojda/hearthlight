@@ -262,6 +262,7 @@ public class WItem extends Widget implements DTarget {
 
     private int pctval = -1;
     private Tex pcttex = null;
+    private Area pctink = null;
 
     /* The meter as a percentage in the middle of the icon. */
     private void drawpct(GOut g, Coord sz, double meter) {
@@ -269,10 +270,20 @@ public class WItem extends Widget implements DTarget {
 	if((pct != pctval) || (pcttex == null)) {
 	    if(pcttex != null)
 		pcttex.dispose();
-	    pcttex = new TexI(Utils.outline2(HlTheme.label.render(pct + "%", java.awt.Color.WHITE).img, java.awt.Color.BLACK));
+	    java.awt.image.BufferedImage img = Utils.outline2(HlTheme.label.render(pct + "%", java.awt.Color.WHITE).img, java.awt.Color.BLACK);
+	    pcttex = new TexI(img);
+	    pctink = HlDraw.inkbox(img);
 	    pctval = pct;
 	}
-	g.aimage(pcttex, sz.div(2), 0.5, 0.5);
+	/* On a dark backing just the size of the digits: white on a light
+	 * icon is hard to read, and a larger box would hide the quality (#53). */
+	Coord ul = sz.sub(pcttex.sz()).div(2);
+	if(pctink != null) {
+	    g.chcolor(8, 8, 8, 150);
+	    g.frect(ul.add(pctink.ul).sub(1, 0), pctink.sz().add(2, 0));
+	    g.chcolor();
+	}
+	g.image(pcttex, ul);
     }
 
     /* A time along the bottom of the icon. */
