@@ -10,9 +10,11 @@ import java.util.function.Predicate;
 import java.util.regex.*;
 
 /* What food gives (FEPs) and what gear and gildings give (attribute and
- * skill bonuses), for the palette's "fep:" and "att:" searches; and a memory
+ * skill bonuses), for the palette's "fep:" and "att:" searches; a memory
  * of the food and gear seen in inventories and containers, so that what is
- * not carried now can be found too ("seen before"). */
+ * not carried now can be found too ("seen before"); and a cookbook of the
+ * dishes handled, each ingredient mix with its FEPs at quality 10, so that
+ * "fep:" can point at recipes to craft. */
 public class HlStats {
     /* ---- reading the values ---- */
 
@@ -125,6 +127,29 @@ public class HlStats {
 	    Stats s = cache.get(item);
 	    if((s == null) || (s.of != info))
 		cache.put(item, s = new Stats(info));
+	    return(s);
+	}
+    }
+
+    private static final Map<MenuGrid.PagButton, Stats> bcache = new WeakHashMap<>();
+
+    /* What a recipe in the craft menu makes, as the menu's tooltip has it;
+     * null while it loads. */
+    public static Stats of(MenuGrid.PagButton b) {
+	List<ItemInfo> info;
+	try {
+	    info = b.info();
+	} catch(Loading l) {
+	    return(null);
+	} catch(RuntimeException e) {
+	    return(null);	/* a recipe whose info does not build */
+	}
+	if(info == null)
+	    return(null);
+	synchronized(bcache) {
+	    Stats s = bcache.get(b);
+	    if((s == null) || (s.of != info))
+		bcache.put(b, s = new Stats(info));
 	    return(s);
 	}
     }
@@ -262,10 +287,14 @@ public class HlStats {
 
 	/* "Cupboard, 2 days ago" */
 	public String when(long now) {
-	    long m = Math.max(0, (now - when) / 60000);
-	    String ago = (m < 2) ? "just now" : (m < 120) ? (m + " min ago") : (m < 48 * 60) ? ((m / 60) + " h ago") : ((m / (24 * 60)) + " days ago");
-	    return(where + ", " + ago);
+	    return(where + ", " + ago(now - when));
 	}
+    }
+
+    /* "3 h ago" */
+    public static String ago(long ms) {
+	long m = Math.max(0, ms / 60000);
+	return((m < 2) ? "just now" : (m < 120) ? (m + " min ago") : (m < 48 * 60) ? ((m / 60) + " h ago") : ((m / (24 * 60)) + " days ago"));
     }
 
     static String enc(Map<String, Double> m) {
@@ -381,6 +410,7 @@ public class HlStats {
 	    String nm = HlPalette.itemname(w.item);
 	    if(nm == null)
 		continue;
+	    cook(w.item, s, nm, wall);
 	    Seen n = new Seen(nm, where(w), wall, s.fep, s.att);
 	    synchronized(seen) {
 		Seen o = seen.get(nm);
@@ -391,9 +421,12 @@ public class HlStats {
 		}
 	    }
 	}
-	if(dirty && (now - lastsave > 30)) {
+	if((dirty || fooddirty) && (now - lastsave > 30)) {
 	    lastsave = now;
-	    save();
+	    if(dirty)
+		save();
+	    if(fooddirty)
+		savefood();
 	}
     }
 
@@ -401,6 +434,180 @@ public class HlStats {
     public static void flush() {
 	if(dirty)
 	    save();
+	if(fooddirty)
+	    savefood();
+    }
+
+    /* ---- the cookbook: the FEPs of each dish and ingredient mix handled ---- */
+
+    /* A dish as made from some ingredients, its FEPs scaled to quality 10
+     * (FEPs grow with the square root of quality), so that dishes of any
+     * quality compare. */
+    public static class Food {
+	public final String name;
+	public final Map<String, Double> ingr;	/* ingredient -> share (0..1; NaN when not shown) */
+	public final Map<String, Double> fep;	/* at quality 10 */
+	public final long when;
+
+	Food(String name, Map<String, Double> ingr, Map<String, Double> fep, long when) {
+	    this.name = name; this.ingr = ingr; this.fep = fep; this.when = when;
+	}
+
+	/* The dish and which ingredients: one entry per such mix. */
+	String key() {
+	    List<String> ns = new ArrayList<>(ingr.keySet());
+	    Collections.sort(ns);
+	    return(name + "\0" + String.join("\0", ns));
+	}
+
+	/* "Pork 50%, Beef 50%" */
+	public String ingredients() {
+	    StringBuilder b = new StringBuilder();
+	    for(Map.Entry<String, Double> e : ingr.entrySet()) {
+		if(b.length() > 0)
+		    b.append(", ");
+		b.append(e.getKey());
+		if(!e.getValue().isNaN())
+		    b.append(' ').append(Math.round(e.getValue() * 100)).append('%');
+	    }
+	    return(b.toString());
+	}
+
+	String line() {
+	    return(name + "\t" + enc(ingr) + "\t" + when + "\t" + enc(fep));
+	}
+
+	static Food of(String line) {
+	    String[] p = line.split("\t", -1);
+	    if(p.length < 4)
+		return(null);
+	    try {
+		return(new Food(p[0], dec(p[1]), dec(p[3]), Long.parseLong(p[2])));
+	    } catch(RuntimeException e) {
+		return(null);
+	    }
+	}
+    }
+
+    /* FEPs at quality 10 from FEPs at quality q, rounded to hundredths. */
+    static Map<String, Double> base(Map<String, Double> fep, double q) {
+	double m = Math.sqrt(q / 10.0);
+	Map<String, Double> ret = new LinkedHashMap<>();
+	for(Map.Entry<String, Double> e : fep.entrySet())
+	    ret.put(e.getKey(), Math.round(e.getValue() / m * 100.0) / 100.0);
+	return(ret);
+    }
+
+    /* The item's quality, or NaN. */
+    static double quality(List<ItemInfo> info) {
+	for(ItemInfo inf : info) {
+	    if(inf.getClass().getSimpleName().equals("Quality")) {
+		Object q = HlUtil.fieldval(inf, "q");
+		if(q instanceof Number)
+		    return(((Number)q).doubleValue());
+	    }
+	}
+	return(Double.NaN);
+    }
+
+    /* What a dish is made of, as its tooltip lists it. Null when spiced:
+     * pepper and truffles add FEPs that do not follow quality, so such a
+     * dish says little about the recipe. */
+    static Map<String, Double> ingredients(List<ItemInfo> info) {
+	Map<String, Double> ret = new LinkedHashMap<>();
+	for(ItemInfo inf : info) {
+	    String cn = inf.getClass().getSimpleName();
+	    if(inf instanceof ItemInfo.AdHoc) {
+		String t = ((ItemInfo.AdHoc)inf).str.text;
+		if(t.equals("Peppered") || t.endsWith("-truffled"))
+		    return(null);
+	    } else if(cn.equals("Ingredient") || cn.equals("Smoke")) {
+		Object n = HlUtil.fieldval(inf, "name");
+		Object v = HlUtil.fieldval(inf, "val");
+		if(n instanceof String)
+		    ret.put(cn.equals("Smoke") ? ("Smoked: " + n) : (String)n, (v instanceof Number) ? ((Number)v).doubleValue() : Double.NaN);
+	    }
+	}
+	return(ret);
+    }
+
+    private static final int MAXFOOD = 5000;
+    private static final Map<String, Food> foods = new LinkedHashMap<String, Food>(64, 0.75f, true) {
+	    protected boolean removeEldestEntry(Map.Entry<String, Food> e) {return(size() > MAXFOOD);}
+	};
+    private static boolean foodloaded = false, fooddirty = false;
+
+    /* One file for all characters: a dish gives the same to everyone. */
+    private static Path foodfile() {
+	Path dir = Config.localdir();
+	return((dir == null) ? null : dir.resolve("hearthlight-food.txt"));
+    }
+
+    private static void loadfood() {
+	foodloaded = true;
+	Path f = foodfile();
+	if((f == null) || !Files.isRegularFile(f))
+	    return;
+	try {
+	    for(String l : Files.readAllLines(f, StandardCharsets.UTF_8)) {
+		Food d = Food.of(l);
+		if(d != null)
+		    foods.put(d.key(), d);
+	    }
+	} catch(IOException e) {
+	}
+    }
+
+    private static void savefood() {
+	List<String> out = new ArrayList<>();
+	synchronized(foods) {
+	    for(Food d : foods.values())
+		out.add(d.line());
+	    fooddirty = false;
+	}
+	Path f = foodfile();
+	if(f == null)
+	    return;
+	try {
+	    Path tmp = f.resolveSibling(f.getFileName() + ".new");
+	    Files.write(tmp, out, StandardCharsets.UTF_8);
+	    Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING);
+	} catch(IOException e) {
+	}
+    }
+
+    public static List<Food> foods() {
+	synchronized(foods) {
+	    if(!foodloaded)
+		loadfood();
+	    return(new ArrayList<>(foods.values()));
+	}
+    }
+
+    /* Note a food item's dish, ingredients and FEPs. */
+    static void cook(GItem item, Stats s, String name, long wall) {
+	if(s.fep.isEmpty())
+	    return;
+	List<ItemInfo> info;
+	try {
+	    info = item.info();
+	} catch(Loading l) {
+	    return;
+	}
+	double q = quality(info);
+	Map<String, Double> ingr = ingredients(info);
+	if(Double.isNaN(q) || (q <= 0) || (ingr == null))
+	    return;
+	Food d = new Food(name, ingr, base(s.fep, q), wall);
+	synchronized(foods) {
+	    if(!foodloaded)
+		loadfood();
+	    Food o = foods.get(d.key());
+	    if((o == null) || !o.fep.equals(d.fep) || !o.ingredients().equals(d.ingredients()) || (wall - o.when > 86400000L)) {
+		foods.put(d.key(), d);
+		fooddirty = true;
+	    }
+	}
     }
 
     /* The items in inventories (containers, belt, pouches) and the equipment. */

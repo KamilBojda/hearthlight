@@ -197,6 +197,21 @@ public class HlTests {
 	eq("seen when", "Cupboard, 3 h ago", s.when(1000 + (3 * 3600000L) + 5000));
 	eq("seen when days", "Cupboard, 2 days ago", s.when(1000 + (50 * 3600000L)));
 	eq("seen bad line", null, HlStats.Seen.of("garbage"));
+
+	eq("q10 stays", map("Strength", 2.0), HlStats.base(map("Strength", 2), 10));
+	eq("q40 halves", map("Strength", 1.0, "Agility", 0.25), HlStats.base(map("Strength", 2, "Agility", 0.5), 40));
+	eq("q20 rounds", map("Strength", 0.71), HlStats.base(map("Strength", 1), 20));
+	HlStats.Food d = new HlStats.Food("Sausage", map("Pork", 0.5, "Beef", 0.5), map("Strength", 1.5), 1000);
+	eq("food ingredients", "Pork 50%, Beef 50%", d.ingredients());
+	eq("food round trip", d.line(), HlStats.Food.of(d.line()).line());
+	eq("food mix key ignores order", d.key(), new HlStats.Food("Sausage", map("Beef", 0.7, "Pork", 0.3), map(), 0).key());
+	ok("food other mix", !d.key().equals(new HlStats.Food("Sausage", map("Pork", 1), map(), 0).key()));
+	Map<String, Double> nan = new LinkedHashMap<>();
+	nan.put("Salt", Double.NaN);
+	eq("food share not shown", "Salt", new HlStats.Food("Bread", nan, map(), 0).ingredients());
+	eq("food no-share round trip", "Salt", HlStats.Food.of(new HlStats.Food("Bread", nan, map(), 0).line()).ingredients());
+	eq("food bad line", null, HlStats.Food.of("x\ty"));
+	eq("ago days", "2 days ago", HlStats.ago(50 * 3600000L));
     }
 
     public static void main(String[] args) throws Exception {

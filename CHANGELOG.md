@@ -49,9 +49,12 @@ What Hearthlight changes compared to the official Haven & Hearth client
   Strength, or `att:survival` for gear that raises Survival. Comparisons
   work too (`fep:agi>=2`, `att:con<0`), and the best match comes first.
   The search covers what you carry, open containers and your equipment,
-  and also food and gear you have seen before, with where it was and
-  how long ago. While the query is shown, inventory items that don't
-  match are dimmed (#52).
+  the recipes in your craft menu that make such food or gear (Enter
+  opens the recipe), and food and gear you have seen before, with where
+  it was and how long ago. Every dish you handle is remembered with its
+  ingredients, so `fep:` also lists each mix of ingredients you have
+  made or found, with its FEPs at quality 10. While the query is shown,
+  inventory items that don't match are dimmed (#52).
 
 ### Fixed
 - **Refill drinks** could leave a flask empty at a water barrel: it now

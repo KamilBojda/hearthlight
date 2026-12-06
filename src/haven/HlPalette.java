@@ -18,7 +18,8 @@ import java.util.regex.*;
  * query. "10 linen" crafts a recipe ten times; "=" calculates, and "3h
  * real" or "2h game" turns real time into game time and back. "fep:str" and
  * "att:survival" (with >, >=, <, <=, = and a number to narrow them) find the
- * food and gear that give it, at hand and seen before (HlStats).
+ * food and gear that give it, at hand and seen before, and the recipes
+ * that make it (HlStats).
  *
  * With an empty query it shows pinned and recently used entries, then
  * browses the action categories. Up and Down choose, Enter runs, Left and
@@ -55,6 +56,7 @@ public class HlPalette extends Widget {
 	int count = 0;	/* craft a recipe this many times */
 	String tag;
 	HlStats.Seen seen;	/* fep:/att: food or gear seen before, not carried now */
+	HlStats.Food food;	/* fep: a dish handled before, and its recipe (btn) if known */
 	String stat;	/* fep:/att: the values the query asks about */
 	double skey;
 	Text tname, tkind;
@@ -91,6 +93,12 @@ public class HlPalette extends Widget {
 	Entry(HlStats.Seen seen, String kind) {
 	    this(seen.name, kind, null, null, null, null, null, null, false);
 	    this.seen = seen;
+	}
+
+	Entry(HlStats.Food food, MenuGrid.PagButton btn) {
+	    this(food.name, ((btn == null) ? "Not in your craft menu" : "Recipe") + " · " + (food.ingr.isEmpty() ? "q10" : (food.ingredients() + " · q10")),
+		 btn, null, null, null, null, null, false);
+	    this.food = food;
 	}
 
 	boolean craftable() {
@@ -427,7 +435,9 @@ public class HlPalette extends Widget {
     public static volatile java.util.function.Predicate<GItem> statfilter = null;
 
     /* fep:str, att:survival>2 ...: the food and gear carried and in open
-     * containers that give it, then what was seen before elsewhere. */
+     * containers that give it; the recipes that make such (as the craft
+     * menu describes them, and for fep: the dishes handled before); then
+     * what was seen before elsewhere. */
     private void stats(HlStats.Query sq, List<Entry> ret) {
 	List<WItem> ws = new ArrayList<>();
 	HlStats.witems(gui, ws);
@@ -472,11 +482,43 @@ public class HlPalette extends Widget {
 	    e.skey = sq.key(hits);
 	    before.add(e);
 	}
+	List<Entry> recipes = new ArrayList<>();
+	Map<String, MenuGrid.PagButton> craft = new HashMap<>();
+	for(MenuGrid.PagButton b : buttons().values()) {
+	    String n = safename(b);
+	    if((n == null) || !b.res.name.startsWith("paginae/craft/"))
+		continue;
+	    craft.put(n.toLowerCase(), b);
+	    /* what the craft menu says the recipe makes */
+	    Map<String, Double> hits = sq.hits(HlStats.of(b));
+	    if(hits.isEmpty())
+		continue;
+	    Entry e = new Entry(n, "Recipe · as the craft menu shows it", b, null, null, null, null, null, false);
+	    e.stat = HlStats.text(hits);
+	    e.skey = sq.key(hits);
+	    recipes.add(e);
+	}
+	if(sq.food) {
+	    /* the dishes handled before, each mix of ingredients on its own
+	     * row, with the recipe that makes it */
+	    for(HlStats.Food d : HlStats.foods()) {
+		Map<String, Double> hits = sq.hits(d.fep, Collections.emptyMap());
+		if(hits.isEmpty())
+		    continue;
+		Entry e = new Entry(d, craft.get(d.name.toLowerCase()));
+		e.stat = HlStats.text(hits);
+		e.skey = sq.key(hits);
+		recipes.add(e);
+	    }
+	}
 	Comparator<Entry> order = Comparator.comparingDouble((Entry e) -> sq.ascending() ? e.skey : -e.skey).thenComparing(e -> e.name);
 	found.sort(order);
+	/* recipes you have first, then dishes you cannot make from the menu */
+	recipes.sort(Comparator.comparing((Entry e) -> e.btn == null).thenComparing(order));
 	before.sort(order);
-	/* what is at hand first, then what was seen before */
+	/* what is at hand first, then recipes, then what was seen before */
 	ret.addAll(found);
+	ret.addAll(recipes);
 	ret.addAll(before);
 	statfilter = sq.filter();
     }
@@ -713,6 +755,9 @@ public class HlPalette extends Widget {
 		    gui.togglemap();
 		gui.mapfile.focus(e.mark);
 	    }
+	} else if((e.food != null) && (e.btn == null)) {
+	    close();
+	    gui.ui.msg("No recipe called " + e.food.name + " in your craft menu.", Color.WHITE, null);
 	} else if(e.seen != null) {
 	    close();
 	    gui.ui.msg(e.seen.name + ": last seen in " + e.seen.when(System.currentTimeMillis()) + ".", Color.WHITE, null);
@@ -880,6 +925,14 @@ public class HlPalette extends Widget {
 	    }
 	    return(lines(w, e.mark.nm, HlTheme.text, "Map marker", where, "Enter shows it on the map."));
 	}
+	if(e.food != null) {
+	    HlStats.Food d = e.food;
+	    return(lines(w, d.name, HlTheme.text,
+			 d.ingr.isEmpty() ? null : ("Made with " + d.ingredients() + "."),
+			 "FEPs at quality 10: " + HlStats.text(d.fep) + ". Higher quality gives more (by the square root).",
+			 "Noted " + HlStats.ago(System.currentTimeMillis() - d.when) + ".",
+			 (e.btn != null) ? "Enter opens the recipe." : "This dish is not in your craft menu."));
+	}
 	if(e.seen != null) {
 	    HlStats.Seen s = e.seen;
 	    return(lines(w, s.name, HlTheme.text, "Not at hand now. Last seen in " + s.when(System.currentTimeMillis()) + ".",
@@ -1004,7 +1057,7 @@ public class HlPalette extends Widget {
 		HlIcons.draw(g, (e.set.icon == null) ? "opt" : e.set.icon, icc, UI.scale(18), e.set.on() ? HlTheme.hot : HlTheme.dim);
 	    } else if(e.mark != null) {
 		HlIcons.draw(g, "ico", icc, UI.scale(18), HlTheme.hot);
-	    } else if(e.seen != null) {
+	    } else if((e.seen != null) || (e.food != null)) {
 		HlIcons.draw(g, "inv", icc, UI.scale(18), HlTheme.faint);
 	    } else if(e.calc != null) {
 		HlIcons.draw(g, "plus", icc, UI.scale(16), HlTheme.hot);
