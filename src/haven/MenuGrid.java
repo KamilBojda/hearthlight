@@ -371,6 +371,17 @@ public class MenuGrid extends Widget implements KeyBinding.Bindable {
 	}
     }
 
+    /* Hearthlight: a button made by the client (HlMenu) */
+    public void putpag(Object id, Pagina p) {
+	synchronized(pmap) {
+	    pmap.put(id, p);
+	}
+    }
+
+    public void relayout() {
+	recons = true;
+    }
+
     public Pagina paginafor(Object id, Indir<Resource> res) {
 	synchronized(pmap) {
 	    Pagina p = pmap.get(id);

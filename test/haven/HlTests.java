@@ -249,12 +249,44 @@ public class HlTests {
 	eq("old number", (byte)4, old[2]);
     }
 
+    static void menu() throws Exception {
+	eq("slug", "refill-all-drinks", HlMenu.slug("Refill all drinks"));
+	eq("slug dots", "minesweeper-export-marks", HlMenu.slug("Minesweeper: export marks..."));
+	eq("slug amp", "kith-kin", HlMenu.slug("Kith & Kin"));
+	ok("ours root", HlMenu.ours("paginae/hl"));
+	ok("ours child", HlMenu.ours("paginae/hl/hide-trees"));
+	ok("not ours", !HlMenu.ours("paginae/hlx"));
+	ok("not ours game", !HlMenu.ours("paginae/act/add"));
+	/* the made resources load through the game's own resource code */
+	Map<String, byte[]> res = new HashMap<>();
+	res.put("paginae/hl", HlMenu.resource("Hearthlight", null, "tools", "Root folder.", true));
+	res.put("paginae/hl/hide-trees", HlMenu.resource("Hide trees", "paginae/hl", "tree", null, false));
+	Resource.Pool pool = new Resource.Pool(name -> {
+		byte[] d = res.get(name);
+		if(d == null)
+		    throw(new java.io.FileNotFoundException(name));
+		return(new java.io.ByteArrayInputStream(d));
+	    });
+	Resource r = pool.loadwait("paginae/hl/hide-trees", 1);
+	Resource.AButton act = r.layer(Resource.action);
+	eq("action name", "Hide trees", act.name);
+	eq("action parent", "paginae/hl", act.parent.name);
+	eq("action no server act", 0, act.ad.length);
+	eq("no hotkey", (char)0, act.hk);
+	Resource.Image img = r.layer(Resource.imgc);
+	ok("icon image", (img != null) && (img.img.getWidth() == 32));
+	Resource root = pool.loadwait("paginae/hl", 1);
+	eq("root has no parent", null, root.layer(Resource.action).parent);
+	eq("root description", "Root folder.", root.layer(Resource.pagina).text);
+    }
+
     public static void main(String[] args) throws Exception {
 	calc();
 	strangers();
 	stats();
 	names();
 	sweeper();
+	menu();
 	match();
 	amount();
 	status();

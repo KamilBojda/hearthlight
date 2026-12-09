@@ -57,6 +57,13 @@ What Hearthlight changes compared to the official Haven & Hearth client
   inventory items that don't match are dimmed (#52).
 - **Mining cursor** shows the name of the rock under it, the way
   inspecting a wall does, so you know what you are about to mine (#54).
+- **Hearthlight actions in the game menu**: Hearthlight's actions,
+  tools, windows, mining tools and combat decks have buttons in a new
+  "Hearthlight" folder of the action menu, sorted into sub-folders, so
+  they can be dragged to a hotbar like the game's own actions. The
+  hotbar slot is kept by the server, so it stays with the character.
+  Switches that are on are framed. Palette commands can also be dragged
+  to a hotbar straight from the palette.
 - **Minesweeper for mines**: when dust falls from a mine's ceiling (a
   cave-in warning), its tile gets a number for how strong it was (1–8),
   drawn on the ground and kept between sessions. Tiles can also be

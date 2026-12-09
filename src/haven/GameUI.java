@@ -142,6 +142,46 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	private GameUI wdg() {return(GameUI.this);}
     }
 
+    /* A hotbar slot the server keeps as text: one of Hearthlight's menu
+     * buttons, found by name once the menu is there; others' text is left
+     * empty. */
+    public class StrBeltSlot extends BeltSlot {
+	public final String data;
+	private MenuGrid.Pagina pag = null;
+
+	public StrBeltSlot(int idx, String data) {
+	    super(idx);
+	    this.data = data;
+	}
+
+	private MenuGrid.Pagina pag() {
+	    if(pag == null)
+		pag = HlMenu.fromslot(menu, data);
+	    return(pag);
+	}
+
+	public void draw(GOut g) {
+	    MenuGrid.Pagina p = pag();
+	    if(p == null)
+		return;
+	    try {
+		MenuGrid.PagButton btn = p.button();
+		btn.draw(g, btn.spr());
+	    } catch(Loading l) {
+	    }
+	}
+
+	public void use(MenuGrid.Interaction iact) {
+	    MenuGrid.Pagina p = pag();
+	    if(p == null)
+		return;
+	    try {
+		p.scm.use(p.button(), iact, false);
+	    } catch(Loading l) {
+	    }
+	}
+    }
+
     public static class PagBeltSlot extends BeltSlot {
 	public final MenuGrid.Pagina pag;
 
@@ -245,6 +285,11 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	    if(slot != -1) {
 		if(thing instanceof MenuGrid.Pagina) {
 		    MenuGrid.Pagina pag = (MenuGrid.Pagina)thing;
+		    if(pag instanceof HlMenu.Pag) {
+			/* Hearthlight's own: the server keeps it as text */
+			GameUI.this.wdgmsg("setbelt", slot, "str", "pag:" + ((Resource.Named)pag.res).name);
+			return(true);
+		    }
 		    try {
 			if(pag.id instanceof Indir)
 			    GameUI.this.wdgmsg("setbelt", slot, "res", pag.res().name);
@@ -325,11 +370,13 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	manage(opts, "opt");
 	manage(toolswnd, "tools");
 	taskcard = add(new HlTasks.Card());
-	palette = add(new HlPalette(this, commands()));
+	palette = add(new HlPalette(this, hlcmds = commands()));
 	palette.hide();
     }
 
-    /* The commands that the palette offers besides the actions. */
+    /* The commands that the palette offers besides the actions; also in
+     * the game menu's Hearthlight folder (HlMenu). */
+    private List<HlPalette.Command> hlcmds = Collections.emptyList();
     private List<HlPalette.Command> commands() {
 	List<HlPalette.Command> l = new ArrayList<>();
 	l.add(new HlPalette.Command("Inventory", "inv", "Window", () -> dockwnd(invwnd)));
@@ -340,54 +387,54 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	l.add(new HlPalette.Command("Options", "opt", "Window", () -> dockwnd(opts)));
 	l.add(new HlPalette.Command("Icon settings", "ico", "Window", this::toggleicons));
 	l.add(new HlPalette.Command("Chat", "chat", "Toggle", this::togglechat));
-	l.add(new HlPalette.Command("Personal claims", "claim", "Overlay", () -> olclaim = toggleol("cplot", !olclaim)));
-	l.add(new HlPalette.Command("Village claims", "vil", "Overlay", () -> olvil = toggleol("vlg", !olvil)));
-	l.add(new HlPalette.Command("Provinces", "rlm", "Overlay", () -> olrlm = toggleol("prov", !olrlm)));
+	l.add(new HlPalette.Command("Personal claims", "claim", "Overlay", () -> olclaim = toggleol("cplot", !olclaim)).on(() -> olclaim));
+	l.add(new HlPalette.Command("Village claims", "vil", "Overlay", () -> olvil = toggleol("vlg", !olvil)).on(() -> olvil));
+	l.add(new HlPalette.Command("Provinces", "rlm", "Overlay", () -> olrlm = toggleol("prov", !olrlm)).on(() -> olrlm));
 	l.add(new HlPalette.Command("Tools", "tools", "Window", this::toggletools));
 	l.add(new HlPalette.Command("Next camera type", "eye", "Camera", () -> HlKeys.nextcam(this)));
-	l.add(new HlPalette.Command("Action menu grid", "list", "Toggle", () -> HlOpts.showgrid(!HlOpts.showgrid)));
-	l.add(new HlPalette.Command("Hide trees", "tree", "Tool", () -> HlKeys.toggletrees(this)));
-	l.add(new HlPalette.Command("Hitboxes", "box", "Tool", () -> HlKeys.cyclehitboxes(this)));
-	l.add(new HlPalette.Command("Object information", "info", "Tool", () -> HlKeys.toggleobjinfo(this)));
-	l.add(new HlPalette.Command("Clear damage numbers", "burst", "Tool", () -> HlKeys.cleardmg(this)));
-	l.add(new HlPalette.Command("Light fire", "fire", "Tool", () -> LightFire.run(this)));
-	l.add(new HlPalette.Command("Auto-pick nearby", "hand", "Tool", () -> AutoPick.run(this)));
-	l.add(new HlPalette.Command("Refill all drinks", "drop", "Tool", () -> DrinkRefill.run(this)));
-	l.add(new HlPalette.Command("Drop junk", "trash", "Tool", () -> JunkDrop.run(this)));
-	l.add(new HlPalette.Command("Junk list", "list", "Window", () -> JunkWindow.toggle(this)));
-	l.add(new HlPalette.Command("Crafting window", "hammer", "Window", () -> CraftWindow.toggle(this)));
-	l.add(new HlPalette.Command("Recipe book", "book", "Window", () -> CraftWindow.open(this, CraftWindow.TAB_BOOK)).when(() -> HlOpts.expbook));
-	l.add(new HlPalette.Command("Craft the recipe book", "book", "Tool", () -> BookCraft.craftbook(this)).when(() -> HlOpts.expbook));
-	l.add(new HlPalette.Command("Ingredient groups", "list", "Window", () -> GroupsWindow.toggle(this)).when(() -> HlOpts.expbook));
-	l.add(new HlPalette.Command("Timers", "clock", "Window", () -> TimerWindow.toggle(this)));
-	l.add(new HlPalette.Command("Chunk grid on the maps", "grid", "Toggle", () -> MapHighlight.grid(!MapHighlight.grid)));
-	l.add(new HlPalette.Command("View distance on the maps", "eye", "Toggle", () -> MapHighlight.view(!MapHighlight.view)));
-	l.add(new HlPalette.Command("Highlight tiles on the maps", "ore", "Toggle", () -> MapHighlight.toggletiles(this)));
+	l.add(new HlPalette.Command("Action menu grid", "list", "Toggle", () -> HlOpts.showgrid(!HlOpts.showgrid)).on(() -> HlOpts.showgrid));
+	l.add(new HlPalette.Command("Hide trees", "tree", "Tool", () -> HlKeys.toggletrees(this)).on(() -> TreeHide.enabled).menu());
+	l.add(new HlPalette.Command("Hitboxes", "box", "Tool", () -> HlKeys.cyclehitboxes(this)).menu());
+	l.add(new HlPalette.Command("Object information", "info", "Tool", () -> HlKeys.toggleobjinfo(this)).on(() -> ObjInfo.enabled).menu());
+	l.add(new HlPalette.Command("Clear damage numbers", "burst", "Tool", () -> HlKeys.cleardmg(this)).in("Combat").menu());
+	l.add(new HlPalette.Command("Light fire", "fire", "Tool", () -> LightFire.run(this)).menu());
+	l.add(new HlPalette.Command("Auto-pick nearby", "hand", "Tool", () -> AutoPick.run(this)).menu());
+	l.add(new HlPalette.Command("Refill all drinks", "drop", "Tool", () -> DrinkRefill.run(this)).menu());
+	l.add(new HlPalette.Command("Drop junk", "trash", "Tool", () -> JunkDrop.run(this)).menu());
+	l.add(new HlPalette.Command("Junk list", "list", "Window", () -> JunkWindow.toggle(this)).menu());
+	l.add(new HlPalette.Command("Crafting window", "hammer", "Window", () -> CraftWindow.toggle(this)).menu());
+	l.add(new HlPalette.Command("Recipe book", "book", "Window", () -> CraftWindow.open(this, CraftWindow.TAB_BOOK)).when(() -> HlOpts.expbook).menu());
+	l.add(new HlPalette.Command("Craft the recipe book", "book", "Tool", () -> BookCraft.craftbook(this)).when(() -> HlOpts.expbook).menu());
+	l.add(new HlPalette.Command("Ingredient groups", "list", "Window", () -> GroupsWindow.toggle(this)).when(() -> HlOpts.expbook).menu());
+	l.add(new HlPalette.Command("Timers", "clock", "Window", () -> TimerWindow.toggle(this)).menu());
+	l.add(new HlPalette.Command("Chunk grid on the maps", "grid", "Toggle", () -> MapHighlight.grid(!MapHighlight.grid)).on(() -> MapHighlight.grid));
+	l.add(new HlPalette.Command("View distance on the maps", "eye", "Toggle", () -> MapHighlight.view(!MapHighlight.view)).on(() -> MapHighlight.view));
+	l.add(new HlPalette.Command("Highlight tiles on the maps", "ore", "Toggle", () -> MapHighlight.toggletiles(this)).on(() -> MapHighlight.tiles));
 	l.add(new HlPalette.Command("Map highlights", "ore", "Window", () -> MapTilesWindow.toggle(this)));
-	l.add(new HlPalette.Command("Floating hotbar with F-keys", "window", "Toggle", () -> HlOpts.fbarkeys(!HlOpts.fbarkeys)));
-	l.add(new HlPalette.Command("Floating hotbar without keys", "window", "Toggle", () -> HlOpts.fbarplain(!HlOpts.fbarplain)));
-	l.add(new HlPalette.Command("Lock the floating hotbars", "lock", "Toggle", () -> HlOpts.fbarlock(!HlOpts.fbarlock)));
-	l.add(new HlPalette.Command("Flat terrain", "grid", "Toggle", () -> HlOpts.flatterrain(!HlOpts.flatterrain)));
-	l.add(new HlPalette.Command("Mine support coverage", "home", "Toggle", () -> HlCover.on(!HlCover.on)));
-	l.add(new HlPalette.Command("Minesweeper numbers", "ore", "Toggle", () -> HlSweeper.on(!HlSweeper.on)));
-	l.add(new HlPalette.Command("Minesweeper: mark tiles", "ore", "Action", () -> {if(map != null) HlSweeper.marking(map, !HlSweeper.marking);}));
-	l.add(new HlPalette.Command("Minesweeper: export marks...", "ore", "Action", () -> HlSweeper.export(this)));
-	l.add(new HlPalette.Command("Minesweeper: import marks...", "ore", "Action", () -> HlSweeper.imp(this)));
+	l.add(new HlPalette.Command("Floating hotbar with F-keys", "window", "Toggle", () -> HlOpts.fbarkeys(!HlOpts.fbarkeys)).on(() -> HlOpts.fbarkeys));
+	l.add(new HlPalette.Command("Floating hotbar without keys", "window", "Toggle", () -> HlOpts.fbarplain(!HlOpts.fbarplain)).on(() -> HlOpts.fbarplain));
+	l.add(new HlPalette.Command("Lock the floating hotbars", "lock", "Toggle", () -> HlOpts.fbarlock(!HlOpts.fbarlock)).on(() -> HlOpts.fbarlock));
+	l.add(new HlPalette.Command("Flat terrain", "grid", "Toggle", () -> HlOpts.flatterrain(!HlOpts.flatterrain)).on(() -> HlOpts.flatterrain).menu());
+	l.add(new HlPalette.Command("Mine support coverage", "home", "Toggle", () -> HlCover.on(!HlCover.on)).on(() -> HlCover.on).in("Mining").menu());
+	l.add(new HlPalette.Command("Minesweeper numbers", "ore", "Toggle", () -> HlSweeper.on(!HlSweeper.on)).on(() -> HlSweeper.on).in("Mining").menu());
+	l.add(new HlPalette.Command("Minesweeper: mark tiles", "ore", "Action", () -> {if(map != null) HlSweeper.marking(map, !HlSweeper.marking);}).on(() -> HlSweeper.marking).in("Mining").menu());
+	l.add(new HlPalette.Command("Minesweeper: export marks...", "ore", "Action", () -> HlSweeper.export(this)).in("Mining"));
+	l.add(new HlPalette.Command("Minesweeper: import marks...", "ore", "Action", () -> HlSweeper.imp(this)).in("Mining"));
 	l.add(new HlPalette.Command("Drink", "cup", "Tool", () -> HlKeys.drink(this)));
-	l.add(new HlPalette.Command("Open or close the nearest gate", "home", "Tool", () -> HlGate.run(this)));
-	l.add(new HlPalette.Command("Mount the nearest horse", "next", "Tool", () -> HlMount.run(this)));
+	l.add(new HlPalette.Command("Open or close the nearest gate", "home", "Tool", () -> HlGate.run(this)).menu());
+	l.add(new HlPalette.Command("Mount the nearest horse", "next", "Tool", () -> HlMount.run(this)).menu());
 	for(int i = 0; i < HlKeys.kb_deck.length; i++) {
 	    final int d = i;
-	    l.add(new HlPalette.Command("Combat deck " + (i + 1), "sword", "Combat", () -> HlKeys.deck(this, d)));
+	    l.add(new HlPalette.Command("Combat deck " + (i + 1), "sword", "Combat", () -> HlKeys.deck(this, d)).menu());
 	}
 	l.add(new HlPalette.Command("Quality on items", "info", "Toggle", () -> {
 		    ItemQuality.set(!ItemQuality.show);
 		    ui.msg("Item quality: " + (ItemQuality.show ? "shown" : "hidden") + ".", Color.WHITE, null);
-		}));
+		}).on(() -> ItemQuality.show));
 	l.add(new HlPalette.Command("Auto drink", "cup", "Toggle", () -> {
 		    AutoDrink.enabled(!AutoDrink.enabled);
 		    ui.msg("Auto drink: " + (AutoDrink.enabled ? "on" : "off") + ".", Color.WHITE, null);
-		}));
+		}).on(() -> AutoDrink.enabled).menu());
 	l.add(new HlPalette.Command("Hide interface", "eye", "Toggle", this::toggleui));
 	l.add(new HlPalette.Command("Switch character", "chr", "Session", () -> act("lo", "cs")));
 	l.add(new HlPalette.Command("Log out", "x", "Session", () -> act("lo")));
@@ -1112,6 +1159,7 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	    /* The grid itself is not shown; the palette browses it, and its
 	     * hotkeys keep working while it is hidden. */
 	    menu = menucard.set((MenuGrid)child);
+	    HlMenu.register(menu, hlcmds);
 	    hllayout();
 	} else if(place == "fight") {
 	    fv = fightcard.set((Fightview)child);
@@ -1615,6 +1663,11 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 		    if(args.length > 2)
 			sdt = new MessageBuf((byte[])args[3]);
 		    belt[slot] = new ResBeltSlot(slot, new ResData(res, sdt));
+		    break;
+		}
+		case "s": {
+		    /* a text slot: Hearthlight's own buttons (HlMenu) */
+		    belt[slot] = new StrBeltSlot(slot, (String)args[2]);
 		    break;
 		}
 		}

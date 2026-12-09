@@ -42,6 +42,27 @@ public class HlPalette extends Widget {
 	    this.shown = shown;
 	    return(this);
 	}
+
+	/* For a switch: whether it is on (its menu button is lit then). */
+	public java.util.function.BooleanSupplier on = null;
+	public Command on(java.util.function.BooleanSupplier on) {
+	    this.on = on;
+	    return(this);
+	}
+
+	/* Whether it has a button in the game menu (HlMenu), to go on a hotbar. */
+	public boolean menu = false;
+	public Command menu() {
+	    this.menu = true;
+	    return(this);
+	}
+
+	/* The folder of the game menu it goes in, if not the one of its kind. */
+	public String folder = null;
+	public Command in(String folder) {
+	    this.folder = folder;
+	    return(this);
+	}
     }
 
     private static class Entry {
@@ -589,8 +610,8 @@ public class HlPalette extends Widget {
 		}
 	    }
 	    for(MenuGrid.PagButton b : bykey.values()) {
-		if(!in(kindof(b)))
-		    continue;
+		if(!in(kindof(b)) || HlMenu.ours(b.res.name))
+		    continue;	/* Hearthlight's own: found as commands */
 		String n = safename(b);
 		if(n == null)
 		    continue;
@@ -1096,18 +1117,28 @@ public class HlPalette extends Widget {
 	}
 	drawpreview(g, Coord.of(pad + listw + gap, pad), Coord.of(pvw, sz.y - (pad * 2) - footh));
 	g.aimage(foot.tex(), Coord.of(sz.x / 2, sz.y - pad - (footh / 2)), 0.5, 0.5);
-	if(dragging != null) {
-	    final MenuGrid.PagButton d = dragging.btn;
+	final MenuGrid.Pagina dp = (dragging == null) ? null : dragpag(dragging);
+	if(dp != null) {
 	    ui.drawafter(new UI.AfterDraw() {
 		    public void draw(GOut ag) {
 			try {
-			    GSprite ds = d.spr();
+			    GSprite ds = dp.button().spr();
 			    ds.draw(ag.reclip(ui.mc.sub(ds.sz().div(2)), ds.sz()));
 			} catch(Loading l) {
 			}
 		    }
 		});
 	}
+    }
+
+    /* What dragging an entry to a hotbar puts there: an action, or a
+     * command's button in the game menu. */
+    private MenuGrid.Pagina dragpag(Entry e) {
+	if(e.btn != null)
+	    return(e.btn.pag);
+	if(e.cmd != null)
+	    return(HlMenu.of(gui.menu, e.cmd));
+	return(null);
     }
 
     public boolean mousedown(MouseDownEvent ev) {
@@ -1134,7 +1165,7 @@ public class HlPalette extends Widget {
     public void mousemove(MouseMoveEvent ev) {
 	int i = rowat(ev.c);
 	hover = (i >= 0) ? shown.get(i) : null;
-	if((pressed != null) && (dragging == null) && (pressed.btn != null) && !pressed.cat && (ev.c.dist(pressc) > UI.scale(6)))
+	if((pressed != null) && (dragging == null) && !pressed.cat && (ev.c.dist(pressc) > UI.scale(6)) && (dragpag(pressed) != null))
 	    dragging = pressed;
 	super.mousemove(ev);
     }
@@ -1144,7 +1175,9 @@ public class HlPalette extends Widget {
 	    grab.remove();
 	    grab = null;
 	    if(dragging != null) {
-		DropTarget.dropthing(ui.root, ui.mc, dragging.btn.pag);
+		MenuGrid.Pagina dp = dragpag(dragging);
+		if(dp != null)
+		    DropTarget.dropthing(ui.root, ui.mc, dp);
 	    } else if((pressed != null) && (rowat(ev.c) >= 0) && (shown.get(rowat(ev.c)) == pressed)) {
 		run(shown.indexOf(pressed));
 	    }
