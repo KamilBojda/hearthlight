@@ -42,7 +42,9 @@ public class HlNames {
 	    return(null);
 	if(HlStrangers.player(g)) {
 	    String kn = HlUtil.kinname(g);
-	    return((kn != null) ? kn : "Unknown player");
+	    if(kn != null)
+		return(kn);
+	    return(HlUtil.villager(g) ? "Village mate" : "Unknown player");
 	}
 	try {
 	    Resource r = d.getres();

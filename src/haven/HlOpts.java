@@ -105,7 +105,7 @@ public class HlOpts {
 
     public static void simpleopenings(boolean v) {simpleopenings = v; Utils.setprefb("hl-simpleopenings", v);}
 
-    /* The search, list, stack and sort buttons also on containers with
+    /* The search, list and sort buttons also on containers with
      * few slots (stations such as drying frames or fireplaces). */
     public static volatile boolean smallinvbar = Utils.getprefb("hl-smallinvbar", false);
 

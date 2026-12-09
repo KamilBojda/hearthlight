@@ -126,6 +126,7 @@ public class HlTools extends Widget {
 	act("Auto-pick nearby", "hand", () -> AutoPick.run(gui));
 	act("Refill all drinks", "drop", () -> DrinkRefill.run(gui));
 	act("Drink", "cup", () -> HlKeys.drink(gui));
+	act("Use the nearest doorway", "door", () -> HlDoor.run(gui));
 	act("Open or close the nearest gate", "home", () -> HlGate.run(gui));
 	act("Minesweeper: mark tiles", "ore", () -> {if(gui.map != null) HlSweeper.marking(gui.map, !HlSweeper.marking);});
 	act("Minesweeper: export marks...", "ore", () -> HlSweeper.export(gui));

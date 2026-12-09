@@ -192,6 +192,13 @@ public class HlIcons {
 	    break;
 	}
 	case "home": g.draw(poly(0.14, 0.48, 0.5, 0.16, 0.86, 0.48)); g.draw(poly(0.24, 0.42, 0.24, 0.84, 0.76, 0.84, 0.76, 0.42)); break;
+	case "door":	/* an arched door with a knob */
+	    g.draw(poly(0.30, 0.86, 0.30, 0.34));
+	    g.draw(new Arc2D.Double(0.30, 0.14, 0.40, 0.40, 0, 180, Arc2D.OPEN));
+	    g.draw(poly(0.70, 0.34, 0.70, 0.86));
+	    g.draw(poly(0.18, 0.86, 0.82, 0.86));
+	    g.fill(new Ellipse2D.Double(0.56, 0.54, 0.08, 0.08));
+	    break;
 	case "grid": {	/* a three by three grid */
 	    g.draw(new Rectangle2D.Double(0.16, 0.16, 0.68, 0.68));
 	    for(double v : new double[] {0.387, 0.613}) {

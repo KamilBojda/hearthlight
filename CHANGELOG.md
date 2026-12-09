@@ -74,8 +74,17 @@ What Hearthlight changes compared to the official Haven & Hearth client
   numbers in mines".
 - **Inspect** names objects the game left blank: crops ("Carrot crop"),
   logs and stumps ("Oak log"), trees, bushes and players (#55).
+- **Use the nearest doorway**: one key (or hotbar button) goes into or
+  out of the nearest building, up or down its stairs, into or out of a
+  cellar, or down a mine hole and up a mine ladder, whichever is within 6
+  tiles and nearest (Settings → Keys, Tools → Actions, palette, menu).
 
 ### Fixed
+- **Unknown player warning** warned about everyone, kin and village mates
+  included: it read the game's kin mark by an old name. Kin and village
+  mates are now known; kin in the red group are warned about by name, as
+  enemies. The same fix brings back kin names in Inspect and on the map's
+  party markers, and Inspect calls unnamed village mates "Village mate".
 - **Refill drinks** could leave a flask empty at a water barrel: it now
   fills straight from the barrel instead of pouring the flask out first,
   and containers that are already full are left alone.
@@ -87,18 +96,22 @@ What Hearthlight changes compared to the official Haven & Hearth client
   a dark backing (#53).
 - **View distance on the minimap** stays inside the map when zoomed in
   (#50).
-- **Sorting, stacking and refilling drinks** no longer start while a
-  special cursor is active (such as a feast's), and sorting and stacking
-  stop if one appears, since their clicks would use it on the items
-  (eating a whole table of food) instead of moving them (#56).
-- **Sorting and stacking** in two containers at once no longer fight over
-  the hand; closing a container while it is sorted or stacked, or logging
-  out during any task, no longer leaves the task stuck as running.
+- **Sorting and refilling drinks** no longer start while a special cursor
+  is active (such as a feast's), and sorting stops if one appears, since
+  its clicks would use it on the items (eating a whole table of food)
+  instead of moving them (#56).
+- **Sorting** in two containers at once no longer fights over the hand;
+  closing a container while it is sorted, or logging out during any task,
+  no longer leaves the task stuck as running.
 - **Palette calculator**: `-2^2` is -4, as in maths.
 - **Palette**: `3 h real` converts time like `3h real`, and what you choose
   for `10 linen` is remembered for `linen`.
 - **Launcher**: going back from a newer release candidate to the stable
   channel says "Switch to" instead of "Update".
+
+### Removed
+- The **Stack** button under inventories: stacking loose items of a kind
+  turned out not to be useful. The search, list and sort buttons stay.
 
 ## 0.2.0 — 2026-12-05
 

@@ -5,10 +5,12 @@ import java.util.*;
 
 /* A warning when a player you do not know comes into view: a line in the
  * System chat with how far and which way, and a bell. Known are the
- * players in your kin list (the game marks them on the object) and your
- * party. Someone is warned about once, and again only after being out of
- * sight for a while. The warning waits a moment after a player appears,
- * since the kin mark may arrive a little after the player does. */
+ * players in your kin list and of your village (the game marks both on
+ * the object) and your party; kin in the red group, your enemies, are
+ * warned about by name. Someone is warned about once, and again only
+ * after being out of sight for a while. The warning waits a moment after
+ * a player appears, since the marks may arrive a little after the player
+ * does. */
 public class HlStrangers {
     public static volatile boolean on = Utils.getprefb("hl-strangers", true);
     public static volatile boolean sound = Utils.getprefb("hl-strangers-sound", true);
@@ -81,20 +83,22 @@ public class HlStrangers {
 	    if((s == null) || (now - s.last > forget))
 		seen.put(g.id, s = new Seen(now));
 	    s.last = now;
-	    if(HlUtil.kin(g)) {
+	    boolean enemy = HlUtil.enemy(g);
+	    if(!enemy && (HlUtil.kin(g) || HlUtil.villager(g))) {
 		s.warned = true;	/* known: nothing to say */
 		continue;
 	    }
 	    if(!s.warned && (now - s.first >= grace)) {
 		s.warned = true;
-		warn.add(where(me.rc, g.rc));
+		String nm = HlUtil.kinname(g);
+		warn.add((enemy ? ("Enemy " + ((nm != null) ? nm : "player")) : "Unknown player") + " spotted, " + where(me.rc, g.rc) + ".");
 	    }
 	}
 	seen.values().removeIf(s -> now - s.last > forget);
 	if(warn.isEmpty())
 	    return;
 	for(String w : warn)
-	    gui.syslog.append("Unknown player spotted, " + w + ".", new Color(255, 120, 90));
+	    gui.syslog.append(w, new Color(255, 120, 90));
 	if(sound) {
 	    try {
 		if(bell == null)

@@ -20,6 +20,7 @@ public class HlKeys {
     public static final KeyBinding kb_timers = KeyBinding.get("client-timers", KeyMatch.nil);
     public static final KeyBinding kb_quality = KeyBinding.get("client-quality", KeyMatch.nil);
     public static final KeyBinding kb_drink = KeyBinding.get("hl-drink", KeyMatch.nil);
+    public static final KeyBinding kb_door = KeyBinding.get("hl-door", KeyMatch.nil);
     public static final KeyBinding kb_gate = KeyBinding.get("hl-gate", KeyMatch.nil);
     public static final KeyBinding kb_mount = KeyBinding.get("hl-mount", KeyMatch.nil);
     public static final KeyBinding[] kb_deck = new KeyBinding[5];
@@ -109,6 +110,8 @@ public class HlKeys {
 	    JunkDrop.run(gui);
 	} else if(kb_drink.key().match(ev)) {
 	    drink(gui);
+	} else if(kb_door.key().match(ev)) {
+	    HlDoor.run(gui);
 	} else if(kb_gate.key().match(ev)) {
 	    HlGate.run(gui);
 	} else if(kb_mount.key().match(ev)) {

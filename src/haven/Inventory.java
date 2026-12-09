@@ -398,41 +398,15 @@ public class Inventory extends Widget implements DTarget {
 	Sorter s = sorter;
 	if(s != null)
 	    s.tick();
-	ContainerStacker st = stacker;
-	if(st != null)
-	    st.tick();
     }
 
-    private ContainerStacker stacker = null;
-
-    /* Stack the loose items of a kind, one kind after another. */
-    public void stackall() {
-	if(stacker != null) {
-	    stacker.stop();
-	    return;
-	}
-	stacker = new ContainerStacker(this);
-	stacker.start();
-    }
-
-    void stackdone() {
-	stacker = null;
-    }
-
-    /* A container closed while it is sorted or stacked: end the task, or
+    /* A container closed while it is sorted: end the task, or
      * it would stay "running" and keep every other one from starting. */
     public void destroy() {
 	Sorter s = sorter;
 	if(s != null)
 	    s.finish(null);
-	ContainerStacker st = stacker;
-	if(st != null)
-	    st.quit();
 	super.destroy();
-    }
-
-    public boolean stacking() {
-	return(stacker != null);
     }
 
     /* Lowercased search text; items whose name does not contain it are dimmed. */
@@ -509,7 +483,7 @@ public class Inventory extends Widget implements DTarget {
 	super.added();
 	/* Containers arrive in plain server-made windows. Stations such as
 	 * drying frames, fireplaces or kilns have only a few slots and do not
-	 * need the search, list, stack and sort buttons. */
+	 * need the search, list and sort buttons. */
 	if((parent != null) && (parent.getClass() == Window.class) && (HlOpts.smallinvbar || ((isz.x * isz.y) >= SMALLINV)))
 	    addbar();
     }

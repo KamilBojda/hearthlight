@@ -214,6 +214,30 @@ public class HlTests {
 	eq("ago days", "2 days ago", HlStats.ago(50 * 3600000L));
     }
 
+    static void doors() {
+	for(String n : new String[] {"gfx/terobjs/arch/logcabin", "gfx/terobjs/arch/logcabin-door", "gfx/terobjs/arch/upstairs",
+				     "gfx/terobjs/arch/downstairs", "gfx/terobjs/arch/cellardoor", "gfx/terobjs/arch/cellarstairs",
+				     "gfx/terobjs/minehole", "gfx/terobjs/ladder", "gfx/terobjs/arch/greathall"})
+	    eq("doorway " + n, true, HlDoor.doorway(n));
+	for(String n : new String[] {"gfx/terobjs/arch/palisadebiggate", "gfx/terobjs/arch/palisadeseg", "gfx/terobjs/arch/windmill",
+				     "gfx/terobjs/minesupport", "gfx/terobjs/cupboard", null})
+	    eq("not a doorway " + n, false, HlDoor.doorway(n));
+    }
+
+    static void kin() {
+	Gob stranger = new Gob(null, Coord2d.z), kin = new Gob(null, Coord2d.z), vil = new Gob(null, Coord2d.z);
+	kin.setattr(new haven.res.ui.obj.buddy.Buddy(kin, 7));
+	vil.setattr(new haven.res.ui.obj.buddy_v.Vilmate(vil));
+	eq("stranger is not kin", false, HlUtil.kin(stranger));
+	eq("stranger is not a villager", false, HlUtil.villager(stranger));
+	eq("kin", true, HlUtil.kin(kin));
+	eq("kin is not a villager", false, HlUtil.villager(kin));
+	eq("villager", true, HlUtil.villager(vil));
+	eq("villager is not kin", false, HlUtil.kin(vil));
+	eq("no kin list: no name", null, HlUtil.kinname(kin));
+	eq("no kin list: not an enemy", false, HlUtil.enemy(kin));
+    }
+
     static void names() {
 	eq("crop", "Carrot crop", HlNames.objname("gfx/terobjs/plants/carrot"));
 	eq("log", "Oak log", HlNames.objname("gfx/terobjs/trees/oaklog"));
@@ -285,6 +309,8 @@ public class HlTests {
 	strangers();
 	stats();
 	names();
+	kin();
+	doors();
 	sweeper();
 	menu();
 	match();

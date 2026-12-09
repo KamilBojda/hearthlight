@@ -7,7 +7,7 @@ import java.awt.event.KeyEvent;
 public class HlInvBar extends Widget {
     public final Inventory inv;
     private final TextEntry field;
-    private final HlIconButton sort, stack, listb;
+    private final HlIconButton sort, listb;
     private final int h = UI.scale(24), gap = UI.scale(4);
 
     public HlInvBar(Inventory inv) {
@@ -33,8 +33,6 @@ public class HlInvBar extends Widget {
 	    }, Coord.z);
 	sort = add(new HlIconButton(h, "sort", "Sort by name (click again to stop)", inv::sort), Coord.z);
 	sort.on(inv::sorting);
-	stack = add(new HlIconButton(h, "stack", "Stack loose items of a kind (click again to stop)", inv::stackall), Coord.z);
-	stack.on(inv::stacking);
 	listb = add(new HlIconButton(h, "list", "Show the list of what this holds", inv::togglelist), Coord.z);
 	listb.on(() -> inv.list != null);
 	fit();
@@ -44,10 +42,9 @@ public class HlInvBar extends Widget {
     public void fit() {
 	/* Under the inventory, and under its list too when it is shown. */
 	int w = Math.max(inv.sz.x + ((inv.list != null) ? (UI.scale(6) + HlInvList.width) : 0), UI.scale(150));
-	field.resize(w - (h * 3) - (gap * 3), h);
+	field.resize(w - (h * 2) - (gap * 2), h);
 	field.c = Coord.z;
-	listb.c = Coord.of(w - (h * 3) - (gap * 2), 0);
-	stack.c = Coord.of(w - (h * 2) - gap, 0);
+	listb.c = Coord.of(w - (h * 2) - gap, 0);
 	sort.c = Coord.of(w - h, 0);
 	resize(Coord.of(w, h));
     }

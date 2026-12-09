@@ -164,31 +164,64 @@ public class HlUtil {
 	return((o instanceof Sprite) ? (Sprite)o : null);
     }
 
-    /* The name of a player you know (their kin info, from the game's own
-     * code), or null. */
-    public static String kinname(Gob g) {
-	if(g == null)
-	    return(null);
+    /* The game marks players on their object with attributes made by its
+     * own code: one for those in your kin list (with their kin id), one
+     * for those of your village. */
+    static final String BUDDY = "haven.res.ui.obj.buddy.Buddy";
+    static final String VILMATE = "haven.res.ui.obj.buddy_v.Vilmate";
+
+    private static GAttrib attr(Gob g, String cls) {
 	synchronized(g) {
 	    for(GAttrib a : g.attr.values()) {
-		if(a.getClass().getSimpleName().equals("KinInfo")) {
-		    Object n = fieldval(a, "name");
-		    return((n instanceof String) && !((String)n).isEmpty() ? (String)n : null);
-		}
+		if(a.getClass().getName().equals(cls))
+		    return(a);
 	    }
 	}
 	return(null);
     }
 
-    /* Whether an object is a player in your kin list (it has kin info). */
+    /* Whether a player is in your kin list. */
     public static boolean kin(Gob g) {
-	synchronized(g) {
-	    for(GAttrib a : g.attr.values()) {
-		if(a.getClass().getSimpleName().equals("KinInfo"))
-		    return(true);
-	    }
+	return((g != null) && (attr(g, BUDDY) != null));
+    }
+
+    /* Whether a player is of your village. */
+    public static boolean villager(Gob g) {
+	return((g != null) && (attr(g, VILMATE) != null));
+    }
+
+    /* A player's entry in your kin list, or null (not kin, or the list
+     * has not come yet). */
+    public static BuddyWnd.Buddy buddy(Gob g) {
+	GAttrib a = (g == null) ? null : attr(g, BUDDY);
+	if(a == null)
+	    return(null);
+	Object id = fieldval(a, "id");
+	if(!(id instanceof Integer))
+	    return(null);
+	GameUI gui;
+	try {
+	    gui = g.context(GameUI.class);
+	} catch(RuntimeException e) {
+	    return(null);
 	}
-	return(false);
+	if((gui == null) || (gui.buddies == null))
+	    return(null);
+	return(gui.buddies.find((Integer)id));
+    }
+
+    /* The name you know a player by (from your kin list), or null. */
+    public static String kinname(Gob g) {
+	BuddyWnd.Buddy b = buddy(g);
+	return(((b != null) && (b.name != null) && !b.name.trim().isEmpty()) ? b.name : null);
+    }
+
+    /* The red kin group: those you have marked as enemies. */
+    public static final int REDGROUP = 2;
+
+    public static boolean enemy(Gob g) {
+	BuddyWnd.Buddy b = buddy(g);
+	return((b != null) && (b.group == REDGROUP));
     }
 
     /* The resource name of an object, or null if it has none or is loading. */
