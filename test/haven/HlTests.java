@@ -268,6 +268,13 @@ public class HlTests {
 	}
     }
 
+    static void studylock() {
+	for(String m : new String[] {"take", "transfer", "drop", "itemact"})
+	    eq("locked study keeps " + m, true, GItem.removes(m));
+	for(String m : new String[] {"iact", "contents", "ttupdate"})
+	    eq("locked study allows " + m, false, GItem.removes(m));
+    }
+
     static void names() {
 	eq("crop", "Carrot crop", HlNames.objname("gfx/terobjs/plants/carrot"));
 	eq("log", "Oak log", HlNames.objname("gfx/terobjs/trees/oaklog"));
@@ -339,6 +346,7 @@ public class HlTests {
 	strangers();
 	stats();
 	names();
+	studylock();
 	longprefs();
 	kin();
 	doors();

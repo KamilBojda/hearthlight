@@ -503,7 +503,9 @@ public class Inventory extends Widget implements DTarget {
 	if(ui.modshift) {
 	    Inventory minv = getparent(GameUI.class).maininv;
 	    if(minv != this) {
-		if(ev.a < 0)
+		if((ev.a < 0) && HlOpts.studylock && (parent instanceof SAttrWnd))
+		    ui.error("The study is locked. Untick \"Lock study\" to take curiosities out.");
+		else if(ev.a < 0)
 		    wdgmsg("invxf", minv.wdgid(), 1);
 		else if(ev.a > 0)
 		    minv.wdgmsg("invxf", this.wdgid(), 1);

@@ -421,6 +421,7 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	l.add(new HlPalette.Command("Minesweeper: export marks...", "ore", "Action", () -> HlSweeper.export(this)).in("Mining"));
 	l.add(new HlPalette.Command("Minesweeper: import marks...", "ore", "Action", () -> HlSweeper.imp(this)).in("Mining"));
 	l.add(new HlPalette.Command("Drink", "cup", "Tool", () -> HlKeys.drink(this)));
+	l.add(new HlPalette.Command("Lock study", "lock", "Toggle", () -> HlOpts.studylock(!HlOpts.studylock)).on(() -> HlOpts.studylock));
 	l.add(new HlPalette.Command("Use the nearest doorway", "door", "Tool", () -> HlDoor.run(this)).menu());
 	l.add(new HlPalette.Command("Open or close the nearest gate", "home", "Tool", () -> HlGate.run(this)).menu());
 	l.add(new HlPalette.Command("Mount the nearest horse", "next", "Tool", () -> HlMount.run(this)).menu());

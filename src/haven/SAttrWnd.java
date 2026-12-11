@@ -219,6 +219,10 @@ public class SAttrWnd extends Widget {
 	prev = add(CharWnd.settip(new Img(catf.render("Study Report").tex()), "gfx/hud/chr/tips/study"), width, 0);
 	studyc = prev.pos("bl").adds(5, 0);
 	Widget bframe = adda(new Frame(new Coord(attrw, UI.scale(105)), true), prev.pos("bl").adds(5, 0).x, lframe.pos("br").y, 0.0, 1.0);
+	/* Hearthlight: keeps curiosities from being taken out by accident (#58) */
+	adda(new CheckBox("Lock study").state(() -> HlOpts.studylock).set(HlOpts::studylock)
+	     .settip("While ticked, curiosities cannot be taken out of the study; they can still be put in."),
+	     Coord.of(bframe.pos("ur").x, prev.pos("mid").y), 1.0, 0.5);
 	int rx = bframe.pos("iur").subs(10, 0).x;
 	prev = add(new Label("Experience points:"), bframe.pos("iul").adds(10, 5));
 	adda(enclabel(), new Coord(rx, prev.pos("ul").y), 1.0, 0.0);

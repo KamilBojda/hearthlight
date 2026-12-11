@@ -28,6 +28,10 @@ public class HlOpts {
     public static void curiometer(boolean v) {curiometer = v; Utils.setprefb("ui-curiometer", v); curiorev++;}
     public static void curiolph(boolean v) {curiolph = v; Utils.setprefb("ui-curiolph", v); curiorev++;}
 
+    /* Lock the study: curiosities cannot be taken out of it (#58). */
+    public static volatile boolean studylock = Utils.getprefb("hl-studylock", false);
+    public static void studylock(boolean v) {studylock = v; Utils.setprefb("hl-studylock", v);}
+
     /* Items with a progress meter outside the study (pickling, drying,
      * smelting...) show the percentage instead of the circle, as
      * KamiClient does. */

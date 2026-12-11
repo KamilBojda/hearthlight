@@ -78,6 +78,10 @@ What Hearthlight changes compared to the official Haven & Hearth client
   out of the nearest building, up or down its stairs, into or out of a
   cellar, or down a mine hole and up a mine ladder, whichever is within 6
   tiles and nearest (Settings → Keys, Tools → Actions, palette, menu).
+- **Lock study**: a checkbox beside the Study Report heading (and in the
+  palette) keeps curiosities from being taken out of the study by
+  accident — no click, drag, Shift+click, Ctrl+click or swap takes one out
+  while it is ticked. Putting curiosities in still works (#58).
 
 ### Fixed
 - **Choosing from the palette** could crash the client once it had learnt

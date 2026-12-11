@@ -43,6 +43,22 @@ public class GItem extends AWidget implements ItemInfo.SpriteOwner, GSprite.Owne
     public boolean instudy() {
 	return((parent != null) && (parent.parent instanceof SAttrWnd));
     }
+
+    /* Hearthlight: with the study locked, nothing takes a curiosity out of
+     * it: not a click (take, move, drop, swap with the hand) and not a
+     * tool. Putting curiosities in is still possible. */
+    static boolean removes(String msg) {
+	return(msg.equals("take") || msg.equals("transfer") || msg.equals("drop") || msg.equals("itemact"));
+    }
+
+    public void wdgmsg(String msg, Object... args) {
+	if(HlOpts.studylock && removes(msg) && instudy()) {
+	    if(ui != null)
+		ui.error("The study is locked. Untick \"Lock study\" to take curiosities out.");
+	    return;
+	}
+	super.wdgmsg(msg, args);
+    }
     public int num = -1;
     public Widget contents = null;
     public String contentsnm = null;
