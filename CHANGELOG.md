@@ -80,6 +80,11 @@ What Hearthlight changes compared to the official Haven & Hearth client
   tiles and nearest (Settings → Keys, Tools → Actions, palette, menu).
 
 ### Fixed
+- **Choosing from the palette** could crash the client once it had learnt
+  enough of your searches: what it learns had outgrown the longest
+  setting Java can store. Long saved lists (the palette's, the junk list,
+  recipe favourites, timers…) are now stored in parts, and a setting that
+  cannot be stored no longer crashes the client (#59).
 - **Unknown player warning** warned about everyone, kin and village mates
   included: it read the game's kin mark by an old name. Kin and village
   mates are now known; kin in the red group are warned about by name, as

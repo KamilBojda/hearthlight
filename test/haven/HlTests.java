@@ -238,6 +238,36 @@ public class HlTests {
 	eq("no kin list: not an enemy", false, HlUtil.enemy(kin));
     }
 
+    /* Long lists of settings are kept in parts; in a store of their own
+     * here, never the real settings. */
+    static void longprefs() throws Exception {
+	java.lang.reflect.Field f = Utils.class.getDeclaredField("prefs");
+	f.setAccessible(true);
+	Object real = f.get(null);
+	java.util.Map<String, String> store = new java.util.HashMap<>();
+	f.set(null, new MapPrefs("haven", store));
+	try {
+	    java.util.List<String> big = new java.util.ArrayList<>();
+	    for(int i = 0; i < 400; i++)
+		big.add("prefix" + i + "\ta:paginae/craft/somethinglong" + i);
+	    Utils.setprefsl("t-list", big);
+	    eq("long list kept whole", big, Utils.getprefsl("t-list", null));
+	    eq("long list in parts", true, Utils.getprefi("t-list#n", 1) > 1);
+	    for(String k : store.keySet())
+		eq("part " + k + " fits", true, store.get(k).length() <= java.util.prefs.Preferences.MAX_VALUE_LENGTH);
+	    java.util.List<String> small = java.util.Arrays.asList("a", "b");
+	    Utils.setprefsl("t-list", small);
+	    eq("short list after a long one", small, Utils.getprefsl("t-list", null));
+	    eq("old parts gone", false, store.containsKey("t-list#1") || store.containsKey("t-list#n"));
+	    Utils.setprefsl("t-empty", java.util.Collections.emptyList());
+	    eq("empty list", java.util.Collections.emptyList(), Utils.getprefsl("t-empty", null));
+	    Utils.setprefb("t-huge", new byte[10000]);
+	    eq("too long a value is not stored, and does not throw", null, Utils.getprefb("t-huge", null));
+	} finally {
+	    f.set(null, real);
+	}
+    }
+
     static void names() {
 	eq("crop", "Carrot crop", HlNames.objname("gfx/terobjs/plants/carrot"));
 	eq("log", "Oak log", HlNames.objname("gfx/terobjs/trees/oaklog"));
@@ -309,6 +339,7 @@ public class HlTests {
 	strangers();
 	stats();
 	names();
+	longprefs();
 	kin();
 	doors();
 	sweeper();

@@ -502,13 +502,35 @@ public class Utils {
 	try {
 	    prefs().putByteArray(prefname, val);
 	} catch(SecurityException e) {
+	} catch(IllegalArgumentException e) {
+	    /* too long to store: not worth losing the game over */
+	    new Warning(e, "could not store setting " + prefname).issue();
 	}
     }
+
+    /* A stored setting holds at most Preferences.MAX_VALUE_LENGTH
+     * characters, 6144 bytes once encoded, and a longer one is refused
+     * with an exception. So a list that is longer is kept in parts:
+     * "name", "name#1", "name#2"..., with the count of parts in "name#n".
+     * Parts are split between entries, so an older client reads the first
+     * part as a shorter list. */
+    private static final int PREFPART = 6000;
 
     public static List<String> getprefsl(String prefname, String[] def) {
 	byte[] enc = getprefb(prefname, null);
 	if(enc == null)
 	    return((def == null) ? null : Arrays.asList(def));
+	int parts = getprefi(prefname + "#n", 1);
+	if(parts > 1) {
+	    java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
+	    all.write(enc, 0, enc.length);
+	    for(int i = 1; i < parts; i++) {
+		byte[] part = getprefb(prefname + "#" + i, null);
+		if(part != null)
+		    all.write(part, 0, part.length);
+	    }
+	    enc = all.toByteArray();
+	}
 	ByteBuffer buf = ByteBuffer.wrap(enc);
 	ArrayList<String> ret = new ArrayList<>();
 	for(int i = 0, s = 0; i < buf.capacity(); i++) {
@@ -525,17 +547,37 @@ public class Utils {
     }
 
     public static void setprefsl(String prefname, Iterable<? extends CharSequence> val) {
+	List<byte[]> parts = new ArrayList<>();
 	ByteBuffer buf = ByteBuffer.allocate(1024);
 	for(CharSequence str : val) {
 	    ByteBuffer enc = utf8.encode(CharBuffer.wrap(str));
+	    if((buf.position() > 0) && (buf.position() + enc.remaining() + 1 > PREFPART)) {
+		parts.add(Arrays.copyOf(buf.array(), buf.position()));
+		buf.clear();
+	    }
 	    buf = growbuf(buf, enc.remaining() + 1);
 	    buf.put(enc);
 	    buf.put((byte)0);
 	}
-	buf.flip();
-	byte[] enc = new byte[buf.remaining()];
-	buf.get(enc);
-	setprefb(prefname, enc);
+	if((buf.position() > 0) || parts.isEmpty())
+	    parts.add(Arrays.copyOf(buf.array(), buf.position()));
+	int had = getprefi(prefname + "#n", 1);
+	for(int i = 0; i < parts.size(); i++)
+	    setprefb((i == 0) ? prefname : (prefname + "#" + i), parts.get(i));
+	for(int i = parts.size(); i < had; i++) {
+	    try {
+		prefs().remove(prefname + "#" + i);
+	    } catch(SecurityException e) {
+	    }
+	}
+	if(parts.size() > 1) {
+	    setprefi(prefname + "#n", parts.size());
+	} else if(had > 1) {
+	    try {
+		prefs().remove(prefname + "#n");
+	    } catch(SecurityException e) {
+	    }
+	}
     }
 
     public static String getprop(String propname, String def) {
