@@ -39,7 +39,8 @@ public class ISBox extends Widget implements DTarget {
 	    }
 	};
     public static final Coord defsz = UI.scale(145, 42);
-    public static final Text.Foundry lf = new Text.Foundry(Text.fraktur, 22, Color.WHITE).aa(true);
+    /* Hearthlight: the count in the client's own font, on its own field */
+    public static final Text.Foundry lf = new Text.Foundry(Text.dfont.deriveFont(java.awt.Font.BOLD), 18, HlTheme.text).aa(true);
     private final Indir<Resource> res;
     private Text label;
     /* Hearthlight: in stockpile windows, a field to take a given number of
@@ -116,7 +117,7 @@ public class ISBox extends Widget implements DTarget {
 
     public void draw(GOut g) {
 	Coord sz = Coord.of(this.sz.x, defsz.y);
-	box.draw(g, Coord.z, sz);
+	HlDraw.field(g, Coord.z, sz, HlTheme.field, HlTheme.edge, HlTheme.radius);
 	try {
             Tex t = res.get().flayer(Resource.imgc).tex();
             Coord dc = Coord.of(UI.scale(6), (sz.y - t.sz().y) / 2);

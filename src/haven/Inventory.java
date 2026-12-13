@@ -27,7 +27,6 @@
 package haven;
 
 import java.util.*;
-import java.awt.image.WritableRaster;
 
 public class Inventory extends Widget implements DTarget {
     public static final Coord sqsz = UI.scale(new Coord(32, 32)).add(1, 1);
@@ -43,22 +42,9 @@ public class Inventory extends Widget implements DTarget {
     Map<GItem, WItem> wmap = new HashMap<GItem, WItem>();
 
     static {
-	Coord sz = sqsz.add(1, 1);
-	WritableRaster buf = PUtils.imgraster(sz);
-	for(int i = 1, y = sz.y - 1; i < sz.x - 1; i++) {
-	    buf.setSample(i, 0, 0, 20); buf.setSample(i, 0, 1, 28); buf.setSample(i, 0, 2, 21); buf.setSample(i, 0, 3, 167);
-	    buf.setSample(i, y, 0, 20); buf.setSample(i, y, 1, 28); buf.setSample(i, y, 2, 21); buf.setSample(i, y, 3, 167);
-	}
-	for(int i = 1, x = sz.x - 1; i < sz.y - 1; i++) {
-	    buf.setSample(0, i, 0, 20); buf.setSample(0, i, 1, 28); buf.setSample(0, i, 2, 21); buf.setSample(0, i, 3, 167);
-	    buf.setSample(x, i, 0, 20); buf.setSample(x, i, 1, 28); buf.setSample(x, i, 2, 21); buf.setSample(x, i, 3, 167);
-	}
-	for(int y = 1; y < sz.y - 1; y++) {
-	    for(int x = 1; x < sz.x - 1; x++) {
-		buf.setSample(x, y, 0, 36); buf.setSample(x, y, 1, 52); buf.setSample(x, y, 2, 38); buf.setSample(x, y, 3, 125);
-	    }
-	}
-	invsq = new TexI(PUtils.rasterimg(buf));
+	/* The Hearthlight slot, also for the game's own code that draws
+	 * slots with this texture (sheds, granaries, tables...). */
+	invsq = new TexI(HlDraw.fieldimg(sqsz.add(1, 1), HlTheme.slot, HlTheme.slotedge, 3));
     }
 
     @RName("inv")
@@ -398,6 +384,41 @@ public class Inventory extends Widget implements DTarget {
 	Sorter s = sorter;
 	if(s != null)
 	    s.tick();
+	if(bar != null)
+	    clearbelow();
+    }
+
+    /* What the server puts in the window under the inventory (a table's
+     * hunger modifier and food event bonus) would lie under the search
+     * bar: it is moved down, below the bar, once. */
+    private final Set<Widget> movedbelow = Collections.newSetFromMap(new WeakHashMap<>());
+
+    private void clearbelow() {
+	if((parent == null) || (bar.parent != parent))
+	    return;
+	int bot = c.y + sz.y;
+	int dy = bar.sz.y + UI.scale(4);
+	boolean moved = false;
+	for(Widget w = parent.child; w != null; w = w.next) {
+	    if((w == this) || (w == bar) || (w == list) || !w.visible() || movedbelow.contains(w))
+		continue;
+	    /* below the inventory, and across the bar's width */
+	    if((w.c.y >= bot) && (w.c.y < bar.c.y + bar.sz.y) && (w.c.x < bar.c.x + bar.sz.x) && (w.c.x + w.sz.x > bar.c.x)) {
+		w.c = w.c.add(0, dy);
+		movedbelow.add(w);
+		moved = true;
+	    }
+	}
+	if(moved) {
+	    /* what was under those comes down with them */
+	    for(Widget w = parent.child; w != null; w = w.next) {
+		if((w != this) && (w != bar) && (w != list) && !movedbelow.contains(w) && (w.c.y >= bar.c.y + bar.sz.y)) {
+		    w.c = w.c.add(0, dy);
+		    movedbelow.add(w);
+		}
+	    }
+	    parent.pack();
+	}
     }
 
     /* A container closed while it is sorted: end the task, or

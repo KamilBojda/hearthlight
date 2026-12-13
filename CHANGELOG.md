@@ -84,6 +84,11 @@ What Hearthlight changes compared to the official Haven & Hearth client
   while it is ticked. Putting curiosities in still works (#58).
 
 ### Fixed
+- **Old-style pieces** in some windows now match the rest: item slots the
+  game draws itself (a shed's top row and others), the fill meter of
+  compost bins and the like, and a stockpile's count.
+- **Table**: the search bar under the table no longer covers the hunger
+  modifier and food event bonus; they move down below it.
 - **Choosing from the palette** could crash the client once it had learnt
   enough of your searches: what it learns had outgrown the longest
   setting Java can store. Long saved lists (the palette's, the junk list,

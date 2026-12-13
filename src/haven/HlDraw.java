@@ -101,19 +101,24 @@ public class HlDraw {
     /* A sunken parchment field. */
     public static void field(GOut g, Coord ul, Coord sz, Color col, Color border, int radius) {
 	final int r = UI.scale(radius);
-	Tex t = get(key("field", sz, r, col, border), () -> {
-		BufferedImage img = TexI.mkbuf(sz);
-		Graphics2D gr = aa(img);
-		RoundRectangle2D.Double rr = new RoundRectangle2D.Double(0, 0, sz.x, sz.y, r * 2, r * 2);
-		gr.setPaint(new GradientPaint(0, 0, darker(col, 0.14), 0, Math.min(sz.y, UI.scale(5)), col));
-		gr.fill(rr);
-		gr.setColor(border);
-		gr.setStroke(new BasicStroke(Math.max(1f, UI.scale(1))));
-		gr.draw(new RoundRectangle2D.Double(0.5, 0.5, sz.x - 1, sz.y - 1, r * 2, r * 2));
-		gr.dispose();
-		return(img);
-	    });
+	Tex t = get(key("field", sz, r, col, border), () -> fieldimg(sz, col, border, radius));
 	g.image(t, ul);
+    }
+
+    /* The image of a sunken field, for textures made once (the game's own
+     * code draws item slots with Inventory.invsq). */
+    public static BufferedImage fieldimg(Coord sz, Color col, Color border, int radius) {
+	final int r = UI.scale(radius);
+	BufferedImage img = TexI.mkbuf(sz);
+	Graphics2D gr = aa(img);
+	RoundRectangle2D.Double rr = new RoundRectangle2D.Double(0, 0, sz.x, sz.y, r * 2, r * 2);
+	gr.setPaint(new GradientPaint(0, 0, darker(col, 0.14), 0, Math.min(sz.y, UI.scale(5)), col));
+	gr.fill(rr);
+	gr.setColor(border);
+	gr.setStroke(new BasicStroke(Math.max(1f, UI.scale(1))));
+	gr.draw(new RoundRectangle2D.Double(0.5, 0.5, sz.x - 1, sz.y - 1, r * 2, r * 2));
+	gr.dispose();
+	return(img);
     }
 
     /* The image of a plain rounded panel, for widgets drawn into images. */

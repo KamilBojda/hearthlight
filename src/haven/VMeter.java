@@ -45,13 +45,22 @@ public class VMeter extends LayerMeter {
 	set(meters);
     }
 
+    /* Hearthlight: a sunken field filled from the bottom in the meters'
+     * colours (how full a compost bin, a trough... is). */
     public void draw(GOut g) {
-	g.image(bg, Coord.z);
-	int h = (sz.y - UI.scale(6));
+	HlDraw.field(g, Coord.z, sz, HlTheme.slot, HlTheme.slotedge, 3);
+	int in = UI.scale(3);
+	int h = sz.y - (in * 2);
 	for(Meter m : meters) {
+	    int mh = (int)Math.round(h * Utils.clip(m.a, 0, 1));
+	    if(mh <= 0)
+		continue;
 	    g.chcolor(m.c);
-	    int mh = (int)Math.round(h * m.a);
-	    g.image(fg, new Coord(0, 0), new Coord(0, sz.y - UI.scale(3) - mh), sz.add(0, mh));
+	    g.frect(Coord.of(in, sz.y - in - mh), Coord.of(sz.x - (in * 2), mh));
+	    /* a lighter line on top of the fill */
+	    g.chcolor(HlDraw.lighter(m.c, 0.35));
+	    g.frect(Coord.of(in, sz.y - in - mh), Coord.of(sz.x - (in * 2), Math.min(mh, Math.max(1, UI.scale(1)))));
 	}
+	g.chcolor();
     }
 }
