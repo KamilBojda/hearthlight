@@ -292,6 +292,13 @@ public class HlTests {
 	eq("back at the same size, the same place", 1280, fbmove(1280, 300, 1600, 1600));
     }
 
+    static void ctrlpick() {
+	eq("one option, just after Ctrl+right-click", true, FlowerMenu.autopick(1, 10.0, 11.0));
+	eq("two options are shown", false, FlowerMenu.autopick(2, 10.0, 11.0));
+	eq("too late: shown", false, FlowerMenu.autopick(1, 12.0, 11.0));
+	eq("not after a plain right-click", false, FlowerMenu.autopick(1, 10.0, 0));
+    }
+
     static void names() {
 	eq("crop", "Carrot crop", HlNames.objname("gfx/terobjs/plants/carrot"));
 	eq("log", "Oak log", HlNames.objname("gfx/terobjs/trees/oaklog"));
@@ -363,6 +370,7 @@ public class HlTests {
 	strangers();
 	stats();
 	names();
+	ctrlpick();
 	fbars();
 	studylock();
 	longprefs();

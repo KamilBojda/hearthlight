@@ -234,6 +234,32 @@ public class FlowerMenu extends Widget {
 	}
     }
 
+    /* Hearthlight: Ctrl+right-click on an object or an item is sent as a
+     * plain right-click, and the menu it opens is chosen at once when it
+     * has only one option (#62). Every right-click sets this anew, so a
+     * menu that comes from another click is never chosen. */
+    private static double pickuntil = 0;
+
+    /* At a right-click: the modifiers to send with it. */
+    public static int rclick(UI ui, int mods) {
+	if(HlOpts.ctrlpick && ((mods & UI.MOD_CTRL) != 0)) {
+	    pickuntil = Utils.rtime() + 2.0;
+	    return(mods & ~UI.MOD_CTRL);
+	}
+	pickuntil = 0;
+	return(mods);
+    }
+
+    /* A right-click sent by the client's own tools: what it opens is theirs. */
+    public static void nopick() {
+	pickuntil = 0;
+    }
+
+    /* Whether a menu with these options is chosen at once. */
+    static boolean autopick(int nopts, double now, double until) {
+	return((nopts == 1) && (now < until));
+    }
+
     public FlowerMenu(String... options) {
 	super(Coord.z);
 	opts = new Petal[options.length];
@@ -248,6 +274,32 @@ public class FlowerMenu extends Widget {
 	    c = parent.ui.lcc;
 	mg = ui.grabmouse(this);
 	kg = ui.grabkeys(this);
+	boolean pick = autopick(opts.length, Utils.rtime(), pickuntil);
+	pickuntil = 0;
+	if(pick) {
+	    /* not shown: the server closes it once chosen */
+	    hide();
+	    picked = Utils.rtime();
+	    wdgmsg("cl", 0, ui.modflags() & ~UI.MOD_CTRL);
+	    return;
+	}
+	lay();
+    }
+
+    /* Chosen at once, and when; shown after all should the server not
+     * close it, so that a hidden menu never keeps the mouse. */
+    private double picked = -1;
+
+    public void tick(double dt) {
+	super.tick(dt);
+	if((picked >= 0) && (Utils.rtime() - picked > 1.0)) {
+	    picked = -1;
+	    show();
+	    lay();
+	}
+    }
+
+    private void lay() {
 	if(list) {
 	    layoutlist();
 	    return;

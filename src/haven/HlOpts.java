@@ -90,6 +90,10 @@ public class HlOpts {
     public static volatile boolean flowerlist = Utils.getprefb("hl-flowerlist", false);
     public static void flowerlist(boolean v) {flowerlist = v; Utils.setprefb("hl-flowerlist", v);}
 
+    /* Ctrl+right-click: a menu with only one option is chosen at once (#62). */
+    public static volatile boolean ctrlpick = Utils.getprefb("hl-ctrlpick", true);
+    public static void ctrlpick(boolean v) {ctrlpick = v; Utils.setprefb("hl-ctrlpick", v);}
+
     /* Locked floating hotbars can be neither dragged nor turned. */
     public static volatile boolean fbarlock = Utils.getprefb("hl-fbarlock", false);
     public static void fbarlock(boolean v) {fbarlock = v; Utils.setprefb("hl-fbarlock", v);}

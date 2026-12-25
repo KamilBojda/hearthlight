@@ -2031,7 +2031,10 @@ public class MapView extends PView implements DTarget, Console.Directory {
 	}
 	
 	protected void hit(Coord pc, Coord2d mc, ClickData inf) {
-	    Object[] args = {pc, mc.floor(posres), clickb, ui.modflags()};
+	    int mods = ui.modflags();
+	    if(clickb == 3)
+		mods = FlowerMenu.rclick(ui, mods);
+	    Object[] args = {pc, mc.floor(posres), clickb, mods};
 	    if(inf != null)
 		args = Utils.extend(args, inf.clickargs());
 	    if(System.getProperty("haven.dbgclick") != null) {

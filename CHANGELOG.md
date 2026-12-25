@@ -82,6 +82,10 @@ What Hearthlight changes compared to the official Haven & Hearth client
   palette) keeps curiosities from being taken out of the study by
   accident — no click, drag, Shift+click, Ctrl+click or swap takes one out
   while it is ticked. Putting curiosities in still works (#58).
+- **Ctrl+right-click** an object or an item: when its menu has only one
+  option, that option is chosen at once, without the menu showing; with
+  more options the menu opens as usual. A switch in Settings turns it
+  off (#62).
 
 ### Fixed
 - **Floating hotbars** keep their place when the game window is moved,

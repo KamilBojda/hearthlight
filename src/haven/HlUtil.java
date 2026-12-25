@@ -76,6 +76,7 @@ public class HlUtil {
 
     /* Right-click an object, as the mouse would; mods as in UI.MOD_*. */
     public static void rclick(GameUI gui, Gob g, int mods) {
+	FlowerMenu.nopick();
 	Coord2d rc = g.rc;
 	gui.map.wdgmsg("click", screen(gui, rc), rc.floor(OCache.posres), 3, mods, 0, (int)g.id, rc.floor(OCache.posres), 0, -1);
     }

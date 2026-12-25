@@ -230,6 +230,7 @@ public class HlTools extends Widget {
 	sw("Time before every line", "clock", () -> HlOpts.chattime, HlOpts::chattime);
 	head("Flower menu", false);
 	sw("Flower menu as a numbered list", "list", () -> HlOpts.flowerlist, HlOpts::flowerlist);
+	sw("Ctrl+right-click picks a menu's only option", "hand", () -> HlOpts.ctrlpick, HlOpts::ctrlpick);
 	head("Action bar", false);
 	sw("Pouches on the action bar", "inv", () -> HlOpts.barpouches, HlOpts::barpouches);
 	sw("Belt on the action bar", "stack", () -> HlOpts.barbelt, HlOpts::barbelt);
