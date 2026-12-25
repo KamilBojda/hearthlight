@@ -708,7 +708,13 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	    int y = bar.c.y - UI.scale(48);
 	    for(HlFloatBar fb : fbars) {
 		y -= fb.sz.y + HlTheme.gap;
-		fb.c = Utils.getprefc("hl-fbar" + fb.id + "-c", Coord.of(bar.c.x, y));
+		if(!fb.load()) {
+		    /* kept by an older version as a point from the top left */
+		    Coord old = Utils.getprefc("hl-fbar" + fb.id + "-c", null);
+		    fb.c = (old != null) ? old : Coord.of(bar.c.x, y);
+		    fb.keepin();
+		    fb.anchor(old != null);
+		}
 	    }
 	    fbplaced = true;
 	}
@@ -716,7 +722,7 @@ public class GameUI extends ConsoleHost implements Console.Directory, UI.Notice.
 	    boolean want = (fb.keys ? HlOpts.fbarkeys : HlOpts.fbarplain) && (uimode != 2);
 	    if(fb.visible() != want)
 		fb.show(want);
-	    fb.keepin();
+	    fb.place();
 	}
     }
 

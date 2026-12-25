@@ -84,9 +84,16 @@ What Hearthlight changes compared to the official Haven & Hearth client
   while it is ticked. Putting curiosities in still works (#58).
 
 ### Fixed
+- **Floating hotbars** keep their place when the game window is moved,
+  resized or minimised: each is kept from the side of the screen it is
+  nearest (or from the middle), and a window made small for a moment no
+  longer pushes them into a corner for good. Bars placed with an older
+  version keep where they were (#64).
 - **Old-style pieces** in some windows now match the rest: item slots the
   game draws itself (a shed's top row and others), the fill meter of
-  compost bins and the like, and a stockpile's count.
+  compost bins and the like, a stockpile's count, barter stand cards
+  (#60) and pop-up lists such as the recipes an ingredient is made by in
+  the crafting window (#61).
 - **Table**: the search bar under the table no longer covers the hunger
   modifier and food event bonus; they move down below it.
 - **Choosing from the palette** could crash the client once it had learnt

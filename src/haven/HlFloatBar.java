@@ -114,6 +114,7 @@ public class HlFloatBar extends GameUI.Belt {
 	Utils.setprefb(pref + "-vert", vert);
 	layout();
 	keepin();
+	anchor(true);
     }
 
     /* Keep the bar on the screen. */
@@ -121,6 +122,72 @@ public class HlFloatBar extends GameUI.Belt {
 	if(parent == null)
 	    return;
 	c = Coord.of(Utils.clip(c.x, 0, Math.max(0, parent.sz.x - sz.x)), Utils.clip(c.y, 0, Math.max(0, parent.sz.y - sz.y)));
+    }
+
+    /* Where the bar is kept: in each direction, from the side of the
+     * screen it is nearest, or from the middle, so that it stays beside
+     * the edge or the action bar when the game window changes size. Only
+     * what is drawn is kept on the screen; where the bar belongs is not
+     * changed by a window made small for a moment (#64). */
+    static final int START = 0, MIDDLE = 1, END = 2;
+    private int ax = -1, ay = -1;
+    private Coord aoff = null;
+
+    static int side(int pos, int len, int plen) {
+	int mid = pos + (len / 2);
+	return((mid < plen / 3) ? START : (mid > (plen * 2) / 3) ? END : MIDDLE);
+    }
+
+    static int off(int side, int pos, int len, int plen) {
+	switch(side) {
+	case START: return(pos);
+	case MIDDLE: return(pos + (len / 2) - (plen / 2));
+	default: return(plen - (pos + len));
+	}
+    }
+
+    static int pos(int side, int off, int len, int plen) {
+	switch(side) {
+	case START: return(off);
+	case MIDDLE: return(off + (plen / 2) - (len / 2));
+	default: return(plen - len - off);
+	}
+    }
+
+    /* Note where the bar is now, and keep it with save. */
+    public void anchor(boolean save) {
+	if((parent == null) || (parent.sz.x <= 0) || (parent.sz.y <= 0))
+	    return;
+	Coord ps = parent.sz;
+	ax = side(c.x, sz.x, ps.x);
+	ay = side(c.y, sz.y, ps.y);
+	aoff = Coord.of(off(ax, c.x, sz.x, ps.x), off(ay, c.y, sz.y, ps.y));
+	if(save) {
+	    Utils.setprefi(pref + "-ax", ax);
+	    Utils.setprefi(pref + "-ay", ay);
+	    Utils.setprefc(pref + "-ao", aoff);
+	}
+    }
+
+    /* Where the bar was kept, if it was. */
+    public boolean load() {
+	int x = Utils.getprefi(pref + "-ax", -1), y = Utils.getprefi(pref + "-ay", -1);
+	Coord o = Utils.getprefc(pref + "-ao", null);
+	if((x < START) || (x > END) || (y < START) || (y > END) || (o == null))
+	    return(false);
+	ax = x; ay = y; aoff = o;
+	return(true);
+    }
+
+    /* Put the bar where it belongs for the size of the screen now. */
+    public void place() {
+	if((parent == null) || (parent.sz.x <= 0) || (parent.sz.y <= 0))
+	    return;
+	if(aoff != null) {
+	    Coord ps = parent.sz;
+	    c = Coord.of(pos(ax, aoff.x, sz.x, ps.x), pos(ay, aoff.y, sz.y, ps.y));
+	}
+	keepin();
     }
 
     public boolean mousedown(MouseDownEvent ev) {
@@ -164,7 +231,7 @@ public class HlFloatBar extends GameUI.Belt {
 	    dm.remove();
 	    dm = null;
 	    if(moved)
-		Utils.setprefc(pref + "-c", c);
+		anchor(true);
 	    return(true);
 	}
 	return(super.mouseup(ev));

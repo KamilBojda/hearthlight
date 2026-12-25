@@ -31,10 +31,13 @@ import java.util.function.*;
 import java.awt.image.BufferedImage;
 
 public abstract class SListMenu<I, W extends Widget> extends Widget {
-    public static final Text.Foundry bigf = CharWnd.attrf;
-    public static final Text.Foundry smallf = new Text.Foundry(Text.fraktur, 14).aa(true);
-    public static final Tex bg = Window.bg;
-    public static final IBox obox = Window.wbox;
+    /* Hearthlight: drawn as the client's own cards, in its own font, and
+     * not the game's parchment (the recipes an ingredient is made by in
+     * the crafting window, chat's mute menu...) (#61). */
+    public static final Text.Foundry bigf = new Text.Foundry(Text.dfont, 13, HlTheme.text).aa(true);
+    public static final Text.Foundry smallf = new Text.Foundry(Text.dfont, 11, HlTheme.text).aa(true);
+    private static final int ins = UI.scale(5);
+    private static final Coord inset = Coord.of(ins, ins), insets = Coord.of(ins * 2, ins * 2);
     public final InnerList box;
     public boolean grab = true;
     private UI.Grab mg, kg;
@@ -45,10 +48,10 @@ public abstract class SListMenu<I, W extends Widget> extends Widget {
 
     public SListMenu(Coord sz, int itemh) {
 	box = new InnerList(sz, itemh);
-	Coord osz = box.sz.add(obox.cisz());
+	Coord osz = box.sz.add(insets);
 	resize(Coord.of(osz.x, 0));
 	aresize(this.sz, osz);
-	add(box, obox.ctloff());
+	add(box, inset);
     }
 
     public class Item extends SListWidget.ItemWidget<I> {
@@ -84,23 +87,21 @@ public abstract class SListMenu<I, W extends Widget> extends Widget {
 
 	protected void drawbg(GOut g, I item, int idx, Area area) {
 	    if(area.contains(mc)) {
-		g.chcolor(255, 255, 0, 128);
+		g.chcolor(HlTheme.accent.getRed(), HlTheme.accent.getGreen(), HlTheme.accent.getBlue(), 70);
 		g.frect2(area.ul, area.br);
 		g.chcolor();
-	    } else {
-		super.drawbg(g, item, idx, area);
+	    } else if((idx % 2) == 1) {
+		g.chcolor(255, 255, 255, 10);
+		g.frect2(area.ul, area.br);
+		g.chcolor();
 	    }
 	}
     }
 
+    /* Hearthlight: straight to its size, without the springy opening (the
+     * card is drawn once per size). */
     private void aresize(Coord f, Coord t) {
-	clearanims(Anim.class);
-	new NormAnim(0.15) {
-	    public void ntick(double a) {
-		double b = (a >= 1) ? 0 : Math.cos(Math.PI * 2.5 * a) * Math.exp(-5 * a);
-		resize(t.add(f.sub(t).mul(b)));
-	    }
-	};
+	resize(t);
     }
 
     private boolean inited = false;
@@ -109,7 +110,7 @@ public abstract class SListMenu<I, W extends Widget> extends Widget {
 	    int n = items().size();
 	    if((n * box.itemh) < box.sz.y) {
 		box.resizeh(box.itemh * n);
-		aresize(this.sz, box.sz.add(obox.cisz()));
+		aresize(this.sz, box.sz.add(insets));
 	    }
 	    inited = true;
 	}
@@ -117,14 +118,7 @@ public abstract class SListMenu<I, W extends Widget> extends Widget {
     }
 
     public void draw(GOut g) {
-	Coord bgc = new Coord();
-	Coord ctl = obox.btloff();
-	Coord cbr = sz.sub(obox.cisz()).add(ctl);
-	for(bgc.y = ctl.y; bgc.y < cbr.y; bgc.y += bg.sz().y) {
-	    for(bgc.x = ctl.x; bgc.x < cbr.x; bgc.x += bg.sz().x)
-		g.image(bg, bgc, ctl, cbr);
-	}
-	obox.draw(g, Coord.z, sz);
+	HlDraw.card(g, Coord.z, sz);
 	super.draw(g);
     }
 

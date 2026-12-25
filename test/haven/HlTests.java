@@ -275,6 +275,23 @@ public class HlTests {
 	    eq("locked study allows " + m, false, GItem.removes(m));
     }
 
+    /* A floating hotbar keeps its place from the nearest side (#64). */
+    static int fbmove(int pos, int len, int from, int to) {
+	int side = HlFloatBar.side(pos, len, from);
+	return(HlFloatBar.pos(side, HlFloatBar.off(side, pos, len, from), len, to));
+    }
+
+    static void fbars() {
+	eq("left side", HlFloatBar.START, HlFloatBar.side(20, 300, 1600));
+	eq("middle", HlFloatBar.MIDDLE, HlFloatBar.side(650, 300, 1600));
+	eq("right side", HlFloatBar.END, HlFloatBar.side(1280, 300, 1600));
+	eq("left stays at its offset", 20, fbmove(20, 300, 1600, 1200));
+	eq("right keeps its gap to the edge", 1200 - 300 - 20, fbmove(1600 - 300 - 20, 300, 1600, 1200));
+	eq("middle stays centred", (1200 / 2) - 150 + 10, fbmove((1600 / 2) - 150 + 10, 300, 1600, 1200));
+	eq("near the bottom keeps its gap", 900 - 40 - 120, fbmove(1000 - 40 - 120, 40, 1000, 900));
+	eq("back at the same size, the same place", 1280, fbmove(1280, 300, 1600, 1600));
+    }
+
     static void names() {
 	eq("crop", "Carrot crop", HlNames.objname("gfx/terobjs/plants/carrot"));
 	eq("log", "Oak log", HlNames.objname("gfx/terobjs/trees/oaklog"));
@@ -346,6 +363,7 @@ public class HlTests {
 	strangers();
 	stats();
 	names();
+	fbars();
 	studylock();
 	longprefs();
 	kin();
