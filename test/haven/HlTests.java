@@ -297,6 +297,10 @@ public class HlTests {
 	eq("two options are shown", false, FlowerMenu.autopick(2, 10.0, 11.0));
 	eq("too late: shown", false, FlowerMenu.autopick(1, 12.0, 11.0));
 	eq("not after a plain right-click", false, FlowerMenu.autopick(1, 10.0, 0));
+	eq("Ctrl alone picks", true, FlowerMenu.pickmods(UI.MOD_CTRL));
+	eq("Shift+Ctrl is the game's stack control", false, FlowerMenu.pickmods(UI.MOD_CTRL | UI.MOD_SHIFT));
+	eq("Alt+Ctrl is left alone", false, FlowerMenu.pickmods(UI.MOD_CTRL | UI.MOD_META));
+	eq("plain right-click", false, FlowerMenu.pickmods(0));
     }
 
     static void names() {

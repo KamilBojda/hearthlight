@@ -181,6 +181,9 @@ public class HlFloatBar extends GameUI.Belt {
 
     /* Put the bar where it belongs for the size of the screen now. */
     public void place() {
+	/* Being dragged: the hand has it, not the anchor. */
+	if(dm != null)
+	    return;
 	if((parent == null) || (parent.sz.x <= 0) || (parent.sz.y <= 0))
 	    return;
 	if(aoff != null) {

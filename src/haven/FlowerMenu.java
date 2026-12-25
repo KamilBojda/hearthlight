@@ -242,7 +242,7 @@ public class FlowerMenu extends Widget {
 
     /* At a right-click: the modifiers to send with it. */
     public static int rclick(UI ui, int mods) {
-	if(HlOpts.ctrlpick && ((mods & UI.MOD_CTRL) != 0)) {
+	if(HlOpts.ctrlpick && pickmods(mods)) {
 	    pickuntil = Utils.rtime() + 2.0;
 	    return(mods & ~UI.MOD_CTRL);
 	}
@@ -253,6 +253,13 @@ public class FlowerMenu extends Widget {
     /* A right-click sent by the client's own tools: what it opens is theirs. */
     public static void nopick() {
 	pickuntil = 0;
+    }
+
+    /* Only Ctrl on its own: Shift+Ctrl and Alt+Ctrl right-clicks are the
+     * game's own (Shift+Ctrl+right-click empties or makes item stacks), so
+     * they reach the game as they are. */
+    static boolean pickmods(int mods) {
+	return(mods == UI.MOD_CTRL);
     }
 
     /* Whether a menu with these options is chosen at once. */
