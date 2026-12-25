@@ -1,7 +1,8 @@
 # Hearthlight changelog
 
 What Hearthlight changes compared to the official Haven & Hearth client
-(upstream commit `2fce1843`, the engine this client is built on).
+(upstream commit `2b471608`, the engine this client is built on;
+`2fce1843` before 0.3.0).
 
 ## 0.3.0 (unreleased)
 
@@ -84,10 +85,17 @@ What Hearthlight changes compared to the official Haven & Hearth client
   while it is ticked. Putting curiosities in still works (#58).
 - **Ctrl+right-click** an object or an item: when its menu has only one
   option, that option is chosen at once, without the menu showing; with
-  more options the menu opens as usual. A switch in Settings turns it
-  off (#62).
+  more options the menu opens as usual. Only Ctrl on its own does this:
+  Shift+Ctrl+right-click still empties and makes item stacks as the game
+  has it. A switch in Settings turns it off (#62, #67).
+- Up to date with the game's own client (December 2026). New from it:
+  **Shift+right-click an empty inventory square** to have the game
+  tidy that inventory, choosing the order from a list (#68).
 
 ### Fixed
+
+- Minimising the game window no longer shrinks the screen it lays
+  windows and bars out on, so nothing moves while it is minimised (#68).
 - **Floating hotbars** keep their place when the game window is moved,
   resized or minimised: each is kept from the side of the screen it is
   nearest (or from the middle), and a window made small for a moment no
